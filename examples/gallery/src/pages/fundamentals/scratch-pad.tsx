@@ -91,8 +91,13 @@ export function ScratchPadPage(context: AppContext) {
   const writeMarkup = (value: string) => {
     markup.value = value
   }
+  const createPlaceholderPreview = (message: string): TextBlock => {
+    const label = new TextBlock()
+    label.text = message
+    return label
+  }
   const replacePreview = (
-    content: unknown,
+    content: UIElement,
     ownedContent: UIElement | null,
   ) => {
     try {
@@ -126,10 +131,10 @@ export function ScratchPadPage(context: AppContext) {
   }
   const resetToDefault = () => {
     writeMarkup(defaultScratchXaml)
-    replacePreview(
+    const placeholder = createPlaceholderPreview(
       'Click the Load button to load the content below.',
-      null,
     )
+    replacePreview(placeholder, placeholder)
     status.value = ''
     context.model.recordInteraction()
   }

@@ -28,15 +28,16 @@ import {
 import { createCollectionPhotos } from './shared'
 
 function createVerticalItemsPanel(): ItemsPanelTemplate {
-  return projectAs(
-    XamlReader.load(`
+  const loaded = XamlReader.load(`
       <ItemsPanelTemplate
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
         <VirtualizingStackPanel Orientation="Vertical" />
       </ItemsPanelTemplate>
-    `),
-    ItemsPanelTemplate,
-  )
+    `)
+  if (!loaded) {
+    throw new Error('Failed to load vertical ItemsPanelTemplate.')
+  }
+  return projectAs(loaded, ItemsPanelTemplate)
 }
 
 export function FlipViewPage(context: AppContext) {

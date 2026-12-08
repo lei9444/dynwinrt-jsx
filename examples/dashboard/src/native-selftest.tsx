@@ -30,10 +30,8 @@ import {
   FocusState,
   IElementFactory,
   IObservableVector_Object,
-  IReference_Int32,
   ItemsRepeater,
   ListView,
-  PropertyValue,
   ScrollViewer,
   Selector,
   StackLayout,
@@ -101,8 +99,6 @@ const SelfTestItemsRepeater = createItemsRepeaterControl({
   ContentControl,
   IElementFactory,
   IObservableVector_Object,
-  PropertyValue,
-  IReference_Int32,
 })
 
 const ExplodingText = native<

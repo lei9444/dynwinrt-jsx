@@ -58,7 +58,6 @@ import {
   ImageIcon,
   InfoBadge,
   ItemContainer,
-  IReference_Int32,
   ItemsRepeater,
   ItemsView,
   ListView,
@@ -253,12 +252,18 @@ export const GalleryCommandBar = native<
   adapters: {
     secondaryCommands: adapter.collectionSlotFrom(
       (instance) =>
-        instance.secondaryCommands.asVector(),
+        requireCollection(
+          instance.secondaryCommands,
+          'CommandBar.secondaryCommands',
+        ).asVector(),
     ),
   },
   children: adapter.collectionSlotFrom(
     (instance) =>
-      instance.primaryCommands.asVector(),
+      requireCollection(
+        instance.primaryCommands,
+        'CommandBar.primaryCommands',
+      ).asVector(),
   ),
 })
 export const GalleryCommandBarFlyout = native<
@@ -271,12 +276,18 @@ export const GalleryCommandBarFlyout = native<
   adapters: {
     secondaryCommands: adapter.collectionSlotFrom(
       (instance) =>
-        instance.secondaryCommands.asVector(),
+        requireCollection(
+          instance.secondaryCommands,
+          'CommandBarFlyout.secondaryCommands',
+        ).asVector(),
     ),
   },
   children: adapter.collectionSlotFrom(
     (instance) =>
-      instance.primaryCommands.asVector(),
+      requireCollection(
+        instance.primaryCommands,
+        'CommandBarFlyout.primaryCommands',
+      ).asVector(),
   ),
 })
 export const GallerySwipeItems = native(SwipeItems, {
@@ -438,8 +449,6 @@ export const GalleryItemsRepeater = createItemsRepeaterControl({
   ContentControl,
   IElementFactory,
   IObservableVector_Object,
-  PropertyValue,
-  IReference_Int32,
 })
 const itemsViewMountHosts =
   new WeakMap<ItemContainer, ContentControl>()
@@ -465,8 +474,6 @@ export const GalleryItemsView =
     },
     IElementFactory,
     IObservableVector_Object,
-    PropertyValue,
-    IReference_Int32,
   }, {
     displayName: 'ItemsView',
     ownsItemMountHost: true,

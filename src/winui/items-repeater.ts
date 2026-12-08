@@ -55,6 +55,49 @@ interface ReferenceInt32Type {
   from(value: unknown): { readonly value: number }
 }
 
+export interface VirtualizedItemsBoxing {
+  toWinrtObject?(
+    value: unknown,
+    propertyType?: number,
+  ): unknown
+  unboxObject?(value: unknown): unknown
+  readonly PropertyType?: {
+    readonly Int32: number
+  }
+}
+
+import { loadConsumerDynWinRT } from '../runtime/dynwinrt-loader'
+
+function resolveItemsBoxing(
+  boxing: VirtualizedItemsBoxing | undefined,
+): {
+  readonly toWinrtObject: (
+    value: unknown,
+    propertyType?: number,
+  ) => unknown
+  readonly unboxObject: (value: unknown) => unknown
+  readonly int32Type: number
+} {
+  const provider =
+    boxing ??
+    (loadConsumerDynWinRT() as VirtualizedItemsBoxing)
+  if (
+    typeof provider !== 'object' ||
+    provider === null ||
+    typeof provider.toWinrtObject !== 'function' ||
+    typeof provider.unboxObject !== 'function'
+  ) {
+    throw new TypeError(
+      'createVirtualizedItemsControl() requires either PropertyValue + IReference_Int32 or @microsoft/dynwinrt toWinrtObject() + unboxObject().',
+    )
+  }
+  return {
+    toWinrtObject: provider.toWinrtObject,
+    unboxObject: provider.unboxObject,
+    int32Type: provider.PropertyType?.Int32 ?? 4,
+  }
+}
+
 interface VirtualizedItemsControlBindingsBase<
   Instance extends VirtualizedItemsInstance,
   Host extends object,
@@ -70,8 +113,9 @@ interface VirtualizedItemsControlBindingsBase<
   readonly IElementFactory: ElementFactoryType
   readonly IObservableVector_Object:
     ObservableObjectVectorType
-  readonly PropertyValue: PropertyValueType
-  readonly IReference_Int32: ReferenceInt32Type
+  readonly PropertyValue?: PropertyValueType
+  readonly IReference_Int32?: ReferenceInt32Type
+  readonly boxing?: VirtualizedItemsBoxing
 }
 
 export type VirtualizedItemsControlBindings<
@@ -137,6 +181,13 @@ export function createVirtualizedItemsControl<
 ) => Child {
   const displayName =
     options.displayName ?? 'VirtualizedItemsControl'
+  let cachedBoxing:
+    | ReturnType<typeof resolveItemsBoxing>
+    | undefined
+  const getBoxing = () => {
+    cachedBoxing ??= resolveItemsBoxing(bindings.boxing)
+    return cachedBoxing
+  }
   const RawControl = native<
     Instance,
     VirtualizedItemsAdapterProps<unknown>
@@ -162,14 +213,26 @@ export function createVirtualizedItemsControl<
             (args) => factory.getElement(args),
             (args) => factory.recycleElement(args),
           ),
-        createItemsSourceValue: (key) =>
-          bindings.PropertyValue.createInt32(
-            Number.parseInt(key, 10),
-          ),
-        readItemsSourceKey: (value) =>
-          String(
-            bindings.IReference_Int32.from(value).value,
-          ),
+        createItemsSourceValue: (key) => {
+          const parsed = Number.parseInt(key, 10)
+          if (bindings.PropertyValue && bindings.IReference_Int32) {
+            return bindings.PropertyValue.createInt32(parsed)
+          }
+          const resolved = getBoxing()
+          return resolved.toWinrtObject(
+            parsed,
+            resolved.int32Type,
+          )
+        },
+        readItemsSourceKey: (value) => {
+          if (bindings.PropertyValue && bindings.IReference_Int32) {
+            return String(
+              bindings.IReference_Int32.from(value).value,
+            )
+          }
+          const resolved = getBoxing()
+          return String(resolved.unboxObject(value))
+        },
         createItemsSource: (values) =>
           bindings.IObservableVector_Object.create([
             ...values,
@@ -252,8 +315,9 @@ export interface ItemsRepeaterControlBindings<
   readonly IElementFactory: ElementFactoryType
   readonly IObservableVector_Object:
     ObservableObjectVectorType
-  readonly PropertyValue: PropertyValueType
-  readonly IReference_Int32: ReferenceInt32Type
+  readonly PropertyValue?: PropertyValueType
+  readonly IReference_Int32?: ReferenceInt32Type
+  readonly boxing?: VirtualizedItemsBoxing
 }
 
 export type ItemsRepeaterProps<
@@ -277,8 +341,13 @@ export function createItemsRepeaterControl<
     IElementFactory: bindings.IElementFactory,
     IObservableVector_Object:
       bindings.IObservableVector_Object,
-    PropertyValue: bindings.PropertyValue,
-    IReference_Int32: bindings.IReference_Int32,
+    ...(bindings.PropertyValue
+      ? { PropertyValue: bindings.PropertyValue }
+      : {}),
+    ...(bindings.IReference_Int32
+      ? { IReference_Int32: bindings.IReference_Int32 }
+      : {}),
+    ...(bindings.boxing ? { boxing: bindings.boxing } : {}),
   }
   return createVirtualizedItemsControl(virtualizedBindings, {
     displayName: 'ItemsRepeater',

@@ -87,11 +87,16 @@ export function PageTransitionsPage(context: AppContext) {
     'Common',
     'Continuum',
   ] as const
-  const root = projectAs(XamlReader.load(frameXaml), Grid)
-  const frame = projectAs(
-    root.findName('ContentFrame'),
-    Frame,
-  )
+  const loadedRoot = XamlReader.load(frameXaml)
+  if (!loadedRoot) {
+    throw new Error('Failed to load PageTransitions root Grid.')
+  }
+  const root = projectAs(loadedRoot, Grid)
+  const foundFrame = root.findName('ContentFrame')
+  if (!foundFrame) {
+    throw new Error('Failed to find ContentFrame in PageTransitions root.')
+  }
+  const frame = projectAs(foundFrame, Frame)
   const defaultTransition =
     new NavigationThemeTransition()
   const configuredTransition =
@@ -120,10 +125,11 @@ export function PageTransitionsPage(context: AppContext) {
     continuum,
   ]
   const createPage = (pageNumber: number) => {
-    return projectAs(
-      XamlReader.load(pageXaml(pageNumber)),
-      UIElement,
-    )
+    const loaded = XamlReader.load(pageXaml(pageNumber))
+    if (!loaded) {
+      throw new Error(`Failed to load PageTransitions page ${pageNumber}.`)
+    }
+    return projectAs(loaded, UIElement)
   }
   const pages = [createPage(0), createPage(1)] as const
   const history = [0]

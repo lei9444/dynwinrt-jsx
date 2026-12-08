@@ -25,6 +25,9 @@ export function loadNativeContent(
   const value = validateTemplates
     ? XamlReader.loadWithInitialTemplateValidation(xaml)
     : XamlReader.load(xaml)
+  if (!value) {
+    throw new Error('XamlReader returned null.')
+  }
   return projectAs(value, UIElement)
 }
 

@@ -31,7 +31,7 @@ import { requireCollection } from '../../native-collection'
 function createTreeNodeFactory(context: AppContext) {
   const labelByNativeIdentity = new Map<string, string>()
   const createNode = (
-    content: string | object,
+    content: string | StackPanel,
     children: readonly TreeViewNode[] = [],
     isExpanded = false,
     label = typeof content === 'string' ? content : '',
@@ -111,7 +111,10 @@ export function TreeViewPage(context: AppContext) {
       () => new StackPanel(),
     )
     panel.orientation = Orientation.Horizontal
-    const children = panel.children
+    const children = requireCollection(
+      panel.children,
+      'StackPanel.children',
+    )
     try {
       if (folder) {
         const image = context.createProjected(() => new Image())

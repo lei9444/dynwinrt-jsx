@@ -469,3 +469,49 @@ test('ItemsRepeater rejects duplicate keys before mutating the source', () => {
   assert.equal(repeater.itemsSource, previousSource)
   handle.dispose()
 })
+
+test('ItemsRepeater supports Wave 5 toWinrtObject/unboxObject boxing without PropertyValue or IReference_Int32', () => {
+  const boxedCalls = []
+  const Repeater = createItemsRepeaterControl({
+    ItemsRepeater: FakeItemsRepeater,
+    ContentControl: FakeContentControl,
+    IElementFactory: {
+      create(getElement, recycleElement) {
+        return {
+          getElement,
+          recycleElement,
+          releaseCallbacks() {},
+        }
+      },
+    },
+    IObservableVector_Object: {
+      create(values) {
+        return new FakeItemsSource(values)
+      },
+    },
+    boxing: {
+      PropertyType: { Int32: 4 },
+      toWinrtObject(value, propertyType) {
+        boxedCalls.push([value, propertyType])
+        return { boxed: value }
+      },
+      unboxObject(value) {
+        return value.boxed
+      },
+    },
+  })
+  const items = signal([{ id: 'a', label: 'Alpha' }])
+  const window = new FakeWindow()
+  const handle = createRenderer({}).render(
+    jsx(Repeater, {
+      each: items,
+      key: (item) => item.id,
+      children: (item) => jsx(UI.TextBlock, { text: item.label }),
+    }),
+    window,
+  )
+  const host = window.content.realize(0)
+  assert.equal(host.content.text, 'Alpha')
+  assert.deepEqual(boxedCalls, [[1, 4]])
+  handle.dispose()
+})
