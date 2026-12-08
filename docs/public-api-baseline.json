@@ -106,6 +106,11 @@
           "signature": "(expected: Value, actual: Value): boolean"
         },
         {
+          "name": "bindWindowOwner",
+          "kind": "function",
+          "signature": "<Target extends object>(target: Target, owner: import(\"<repo>/src/winui/windowing\").WinUIWindowLike | import(\"<repo>/src/winui/windowing\").WinUIWindowId | import(\"<repo>/src/winui/windowing\").WinUIWindowHandleInput, interop?: import(\"<repo>/src/winui/windowing\").WinUIWindowInterop): Target"
+        },
+        {
           "name": "BitmapIconOptions",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/values\").BitmapIconOptions"
@@ -197,7 +202,7 @@
         },
         {
           "name": "CompositionTargetBinding",
-          "kind": "interface",
+          "kind": "type",
           "signature": "import(\"<repo>/src/winui/event-coalescing\").CompositionTargetBinding<Token>"
         },
         {
@@ -263,7 +268,7 @@
         {
           "name": "createCompositionFrameScheduler",
           "kind": "function",
-          "signature": "<Token>(compositionTarget: import(\"<repo>/src/winui/event-coalescing\").CompositionTargetBinding<Token>): import(\"<repo>/src/core/coalescing\").CoalescingScheduler"
+          "signature": "<Token = unknown>(compositionTarget: import(\"<repo>/src/winui/event-coalescing\").CompositionTargetBinding<Token>): import(\"<repo>/src/core/coalescing\").CoalescingScheduler"
         },
         {
           "name": "createCompositionOwner",
@@ -393,7 +398,7 @@
         {
           "name": "createProjectedOwnership",
           "kind": "function",
-          "signature": "<Result = void>(release: Extract<Result, PromiseLike<unknown>> extends never ? (value: object) => Result : never): import(\"<repo>/src/runtime/projected-owner\").ProjectedOwnership"
+          "signature": "<Result = void>(release: Extract<Result, PromiseLike<unknown>> extends never ? { bivariance(value: object): Result; }[\"bivariance\"] : never): import(\"<repo>/src/runtime/projected-owner\").ProjectedOwnership"
         },
         {
           "name": "createProjectedValueOwner",
@@ -824,6 +829,11 @@
           "name": "Fragment",
           "kind": "value",
           "signature": "typeof import(\"<repo>/src/core/vnode\").Fragment"
+        },
+        {
+          "name": "getWindowHandle",
+          "kind": "function",
+          "signature": "(target: import(\"<repo>/src/winui/windowing\").WinUIWindowLike | import(\"<repo>/src/winui/windowing\").WinUIWindowId, interop?: Pick<import(\"<repo>/src/winui/windowing\").WinUIWindowInterop, \"getWindowFromWindowId\">): bigint"
         },
         {
           "name": "GridControlBindings",
@@ -1931,6 +1941,11 @@
           "signature": "import(\"<repo>/src/core/control-flow\").VirtualForProps<Item>"
         },
         {
+          "name": "VirtualizedItemsBoxing",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/items-repeater\").VirtualizedItemsBoxing"
+        },
+        {
           "name": "VirtualizedItemsControlBindings",
           "kind": "type",
           "signature": "import(\"<repo>/src/winui/items-repeater\").VirtualizedItemsControlBindings<Instance, Host, MountHost>"
@@ -2054,6 +2069,26 @@
           "name": "WinUITypographyToken",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/style\").WinUITypographyToken"
+        },
+        {
+          "name": "WinUIWindowHandleInput",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/winui/windowing\").WinUIWindowHandleInput"
+        },
+        {
+          "name": "WinUIWindowId",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/windowing\").WinUIWindowId"
+        },
+        {
+          "name": "WinUIWindowInterop",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/windowing\").WinUIWindowInterop"
+        },
+        {
+          "name": "WinUIWindowLike",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/winui/windowing\").WinUIWindowLike"
         },
         {
           "name": "XamlAnimationTarget",
@@ -3171,6 +3206,11 @@
           "signature": "(): import(\"<repo>/src/winui/style\").StyleRecipeResult<Props>"
         },
         {
+          "name": "bindWindowOwner",
+          "kind": "function",
+          "signature": "<Target extends object>(target: Target, owner: import(\"<repo>/src/winui/windowing\").WinUIWindowLike | import(\"<repo>/src/winui/windowing\").WinUIWindowId | import(\"<repo>/src/winui/windowing\").WinUIWindowHandleInput, interop?: import(\"<repo>/src/winui/windowing\").WinUIWindowInterop): Target"
+        },
+        {
           "name": "BitmapIconOptions",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/values\").BitmapIconOptions"
@@ -3249,6 +3289,11 @@
           "name": "FontFamilyConstructor",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/values\").FontFamilyConstructor<Instance>"
+        },
+        {
+          "name": "getWindowHandle",
+          "kind": "function",
+          "signature": "(target: import(\"<repo>/src/winui/windowing\").WinUIWindowLike | import(\"<repo>/src/winui/windowing\").WinUIWindowId, interop?: Pick<import(\"<repo>/src/winui/windowing\").WinUIWindowInterop, \"getWindowFromWindowId\">): bigint"
         },
         {
           "name": "isThemeResourceReference",
@@ -3429,6 +3474,26 @@
           "name": "WinUITypographyToken",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/style\").WinUITypographyToken"
+        },
+        {
+          "name": "WinUIWindowHandleInput",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/winui/windowing\").WinUIWindowHandleInput"
+        },
+        {
+          "name": "WinUIWindowId",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/windowing\").WinUIWindowId"
+        },
+        {
+          "name": "WinUIWindowInterop",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/windowing\").WinUIWindowInterop"
+        },
+        {
+          "name": "WinUIWindowLike",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/winui/windowing\").WinUIWindowLike"
         }
       ]
     },
@@ -3487,7 +3552,7 @@
         },
         {
           "name": "CompositionTargetBinding",
-          "kind": "interface",
+          "kind": "type",
           "signature": "import(\"<repo>/src/winui/event-coalescing\").CompositionTargetBinding<Token>"
         },
         {
@@ -3503,7 +3568,7 @@
         {
           "name": "createCompositionFrameScheduler",
           "kind": "function",
-          "signature": "<Token>(compositionTarget: import(\"<repo>/src/winui/event-coalescing\").CompositionTargetBinding<Token>): import(\"<repo>/src/core\").CoalescingScheduler"
+          "signature": "<Token = unknown>(compositionTarget: import(\"<repo>/src/winui/event-coalescing\").CompositionTargetBinding<Token>): import(\"<repo>/src/core\").CoalescingScheduler"
         },
         {
           "name": "createCompositionOwner",
@@ -3528,7 +3593,7 @@
         {
           "name": "createProjectedOwnership",
           "kind": "function",
-          "signature": "<Result = void>(release: Extract<Result, PromiseLike<unknown>> extends never ? (value: object) => Result : never): import(\"<repo>/src/runtime/projected-owner\").ProjectedOwnership"
+          "signature": "<Result = void>(release: Extract<Result, PromiseLike<unknown>> extends never ? { bivariance(value: object): Result; }[\"bivariance\"] : never): import(\"<repo>/src/runtime/projected-owner\").ProjectedOwnership"
         },
         {
           "name": "createProjectedValueOwner",
@@ -4656,6 +4721,11 @@
           "signature": "(snapshot: RendererInspectionSnapshot, label?: string): void"
         },
         {
+          "name": "bindWindowOwner",
+          "kind": "function",
+          "signature": "<Target extends object>(target: Target, owner: import(\"<repo>/src/winui/windowing\").WinUIWindowLike | import(\"<repo>/src/winui/windowing\").WinUIWindowId | import(\"<repo>/src/winui/windowing\").WinUIWindowHandleInput, interop?: import(\"<repo>/src/winui/windowing\").WinUIWindowInterop): Target"
+        },
+        {
           "name": "createDiagnosticBuffer",
           "kind": "function",
           "signature": "(options?: import(\"<repo>/src/runtime/diagnostic-evidence\").DiagnosticBufferOptions): import(\"<repo>/src/runtime/diagnostic-evidence\").DiagnosticBuffer"
@@ -4678,7 +4748,7 @@
         {
           "name": "createProjectedOwnership",
           "kind": "function",
-          "signature": "<Result = void>(release: Extract<Result, PromiseLike<unknown>> extends never ? (value: object) => Result : never): ProjectedOwnership"
+          "signature": "<Result = void>(release: Extract<Result, PromiseLike<unknown>> extends never ? { bivariance(value: object): Result; }[\"bivariance\"] : never): ProjectedOwnership"
         },
         {
           "name": "createProjectedValueOwner",
@@ -4976,6 +5046,11 @@
           "signature": "(buffer: SharedArrayBuffer): BigInt64Array"
         },
         {
+          "name": "getWindowHandle",
+          "kind": "function",
+          "signature": "(target: import(\"<repo>/src/winui/windowing\").WinUIWindowLike | import(\"<repo>/src/winui/windowing\").WinUIWindowId, interop?: Pick<import(\"<repo>/src/winui/windowing\").WinUIWindowInterop, \"getWindowFromWindowId\">): bigint"
+        },
+        {
           "name": "hasActiveRendererInspection",
           "kind": "function",
           "signature": "(snapshot: RendererInspectionSnapshot): boolean"
@@ -5043,7 +5118,7 @@
         {
           "name": "runWinUIWorkerApp",
           "kind": "function",
-          "signature": "<Window extends WinUIWorkerActivatableWindow<AppWindow>, AppWindow extends WinUIWorkerAppWindow, ProjectionScope extends { dispose(): void; }>(options: RunWinUIWorkerAppOptions<Window, AppWindow, ProjectionScope>): Promise<number>"
+          "signature": "<Window extends WinUIWorkerActivatableWindow<AppWindow>, AppWindow extends WinUIWorkerAppWindow, ProjectionScope extends { readonly disposed?: boolean; dispose(): void; disposeAsync?(timeoutMs?: number): Promise<void>; }>(options: RunWinUIWorkerAppOptions<Window, AppWindow, ProjectionScope>): Promise<number>"
         },
         {
           "name": "RunWinUIWorkerAppOptions",
@@ -5091,6 +5166,21 @@
           "signature": "WinUIProjectedLifetimeScope"
         },
         {
+          "name": "WinUIWindowHandleInput",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/winui/windowing\").WinUIWindowHandleInput"
+        },
+        {
+          "name": "WinUIWindowId",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/windowing\").WinUIWindowId"
+        },
+        {
+          "name": "WinUIWindowInterop",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/windowing\").WinUIWindowInterop"
+        },
+        {
           "name": "WinUIWindowLifecycleController",
           "kind": "interface",
           "signature": "WinUIWindowLifecycleController"
@@ -5099,6 +5189,11 @@
           "name": "WinUIWindowLifecycleOptions",
           "kind": "interface",
           "signature": "WinUIWindowLifecycleOptions"
+        },
+        {
+          "name": "WinUIWindowLike",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/winui/windowing\").WinUIWindowLike"
         },
         {
           "name": "WinUIWorkerActivatableWindow",
@@ -5164,6 +5259,11 @@
           "name": "WinUIWorkerRuntime",
           "kind": "interface",
           "signature": "WinUIWorkerRuntime<State, Data, Patch, Command, Event>"
+        },
+        {
+          "name": "WinUIWorkerRuntimeCleanup",
+          "kind": "type",
+          "signature": "WinUIWorkerRuntimeCleanup"
         },
         {
           "name": "WinUIWorkerRuntimeData",
@@ -5316,7 +5416,7 @@
     },
     {
       "file": "index.d.ts",
-      "sha256": "25174b32770fd41a64ac76832b32ac10125e0d77a6630d00550fcdf61f70208b"
+      "sha256": "18d3929d259c890a44e0a594c9a56a1e1ca07e09cb7e9d56bbb08c0c5da4233e"
     },
     {
       "file": "jsx-dev-runtime.d.ts",
@@ -5344,7 +5444,7 @@
     },
     {
       "file": "renderer/native.d.ts",
-      "sha256": "ac648823b98c6730791253a2f684052cbcc20f0b9275613d05a5628433bfd4f9"
+      "sha256": "c4f3d42f91a5ce9bf0be420ea85d0e1fb058f2addd253cd85e1b345634710d2e"
     },
     {
       "file": "renderer/renderer-children.d.ts",
@@ -5356,7 +5456,7 @@
     },
     {
       "file": "renderer/renderer.d.ts",
-      "sha256": "12147514f180e8bf149a27f0b680bac9d57958d26e682956ccab69d1796a6ae0"
+      "sha256": "3f06a36425ea310fa6744aecdd09e1d9313418f36782131ffebdcf3ab8c39806"
     },
     {
       "file": "runtime/bridge.d.ts",
@@ -5384,7 +5484,7 @@
     },
     {
       "file": "runtime/host-app.d.ts",
-      "sha256": "99502c360e1cc4908daf97fc639fbc197a92fc1c46c2b24d24ed0de562b80553"
+      "sha256": "e17be1b3a6537f862e4cee2e956ba02d18c3f3f2393049005cc6836519ef2575"
     },
     {
       "file": "runtime/host-evidence.d.ts",
@@ -5392,7 +5492,7 @@
     },
     {
       "file": "runtime/native-resource.d.ts",
-      "sha256": "cc1b8a37496f09ecfc813adfba738b09854dc7d5ce4f6544a1a5c1ca9078262a"
+      "sha256": "e36b682a283c76f9451730a65c8be9967cbad327c982c307614d14005dc443df"
     },
     {
       "file": "runtime/persistence.d.ts",
@@ -5400,7 +5500,7 @@
     },
     {
       "file": "runtime/projected-owner.d.ts",
-      "sha256": "c043580072f9bc507e176b022a4ba20443c41f7c82e6b9a745a130506ea33635"
+      "sha256": "acbf905221b45701e57941cb7073a2f8f1eaa86caea0b75ddcfb49e4a2cca1b9"
     },
     {
       "file": "runtime/worker-session.d.ts",
@@ -5408,7 +5508,7 @@
     },
     {
       "file": "winui.d.ts",
-      "sha256": "ea93089c310d757513d2ce5019f6a2ca5b5da5054d20e3494870543add22af06"
+      "sha256": "d137c78d8f89f1ec41677afb82e00210e5a27e51eb4bd57492cbca4af712c86e"
     },
     {
       "file": "winui/combo-box.d.ts",
@@ -5424,7 +5524,7 @@
     },
     {
       "file": "winui/event-coalescing.d.ts",
-      "sha256": "b2f218dc2f1a4b8a6100e3c191016ee65d2779eed7911a11d9b2571766eb263d"
+      "sha256": "8a79b64149f1b55e4593110b3439894b77a4e47fbbd66e1ba09b2ff259e3d78d"
     },
     {
       "file": "winui/focus.d.ts",
@@ -5440,7 +5540,7 @@
     },
     {
       "file": "winui/items-repeater.d.ts",
-      "sha256": "ace93e10ab7ef8f723b3ae4c3d94fcf09b29cc1d01d874922659e1879534cb4a"
+      "sha256": "8c5d414a8a89fd2d3ec8ddc8645a25840d580cc3e06b02b962aeb32dba76bf71"
     },
     {
       "file": "winui/list-view.d.ts",
@@ -5464,7 +5564,7 @@
     },
     {
       "file": "winui/router.d.ts",
-      "sha256": "cc4e7bcc9003d30a0b5d4d9067c16efc5dd2c1df5e6104a9c6ed171f148722e6"
+      "sha256": "868d44b5fa3cae487e6bbf128a7715226ef0480ea4ee88cf769343a1612c8032"
     },
     {
       "file": "winui/scroll-viewer.d.ts",
@@ -5496,7 +5596,7 @@
     },
     {
       "file": "winui/windowing.d.ts",
-      "sha256": "f2d88f9b08a71daca31e71dc242892f5f0250007a24e8041c445c3f84751b340"
+      "sha256": "af52789891e5ff2604f6d0ec4249542eede3226c3ee611d5f4dd45c4481b9703"
     },
     {
       "file": "winui/winui-resources.d.ts",
@@ -5508,7 +5608,7 @@
     },
     {
       "file": "worker.d.ts",
-      "sha256": "ffaff85fc235a12604353a5d8d815c875812afd7810a0717eb2c483b708fd5b9"
+      "sha256": "8d68fc9714a7eda6ba2fc77ec72319f546896e5f86f659e280bebe039d139568"
     }
   ]
 }

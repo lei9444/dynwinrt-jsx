@@ -5,22 +5,22 @@ import {
   createWinUIWorkerRuntime,
   defineWinUIApp,
 } from 'dynwinrt-jsx/worker'
-import { roInitialize } from '@microsoft/dynwinrt'
+import { enterRoApartment } from '@microsoft/dynwinrt'
 import {
   Application,
-} from '#winapp/bindings/Application'
+} from '#winapp/bindings/microsoft/ui/xaml/Application'
 import {
   CompositionTarget,
-} from '#winapp/bindings/CompositionTarget'
+} from '#winapp/bindings/microsoft/ui/xaml/media/CompositionTarget'
 import {
   DispatcherQueuePriority,
-} from '#winapp/bindings/DispatcherQueuePriority'
+} from '#winapp/bindings/microsoft/ui/dispatching/DispatcherQueuePriority'
 import {
   TextBlock,
-} from '#winapp/bindings/TextBlock'
+} from '#winapp/bindings/microsoft/ui/xaml/controls/TextBlock'
 import {
   Window,
-} from '#winapp/bindings/Window'
+} from '#winapp/bindings/microsoft/ui/xaml/Window'
 import {
   createProjectedLifetimeScope,
   releaseProjected,
@@ -76,8 +76,9 @@ const app = defineWinUIApp({
   bindings: StartupBindings,
   initializeRuntime() {
     markStartup('runtimeInitializeStarted')
-    roInitialize(0)
+    const apartment = enterRoApartment(0)
     markStartup('runtimeInitialized')
+    return apartment
   },
   configureWindow({ window }) {
     markStartup('windowConfigureStarted')
@@ -90,11 +91,7 @@ const app = defineWinUIApp({
   },
   mount({ window }) {
     markStartup('mountEntered')
-    let renderingToken:
-      | ReturnType<
-          typeof CompositionTarget.add_Rendering
-        >
-      | undefined
+    let stopRendering: (() => void) | undefined
     let reported = false
     const child = (
       <UI.TextBlock
@@ -102,20 +99,16 @@ const app = defineWinUIApp({
         fontSize={14}
         onLoaded={() => {
           markStartup('rootLoaded')
-          renderingToken =
-            CompositionTarget.add_Rendering(() => {
+          stopRendering =
+            CompositionTarget.onRendering(() => {
               if (reported) {
                 return
               }
               reported = true
               const firstFrameAt = Date.now()
               markStartup('firstFrame')
-              if (renderingToken !== undefined) {
-                CompositionTarget.remove_Rendering(
-                  renderingToken,
-                )
-                renderingToken = undefined
-              }
+              stopRendering?.()
+              stopRendering = undefined
               const queued =
                 window.dispatcherQueue.tryEnqueue(
                   DispatcherQueuePriority.Low,
@@ -170,12 +163,8 @@ const app = defineWinUIApp({
         markStartup('afterActivate')
       },
       disposeAfterRender() {
-        if (renderingToken !== undefined) {
-          CompositionTarget.remove_Rendering(
-            renderingToken,
-          )
-          renderingToken = undefined
-        }
+        stopRendering?.()
+        stopRendering = undefined
       },
     }
   },

@@ -494,3 +494,205 @@ test('Worker runtime owns bridge, module loading, and exit', async (t) => {
     },
   )
 })
+
+test('defined WinUI Host uses enterWinappsdk with OnPackageIdentityNoop and shuts down after Worker exit', async (t) => {
+  const directory = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'dynwinrt-jsx-host-sdk-'),
+  )
+  t.after(() => {
+    fs.rmSync(directory, { recursive: true, force: true })
+  })
+  const arch = process.arch === 'arm64' ? 'arm64' : 'x64'
+  const dllDir = path.join(directory, '.winapp', 'bin', arch)
+  fs.mkdirSync(dllDir, { recursive: true })
+  const dllPath = path.join(
+    dllDir,
+    'Microsoft.WindowsAppRuntime.Bootstrap.dll',
+  )
+  fs.writeFileSync(dllPath, '')
+  fs.writeFileSync(
+    path.join(directory, 'package.json'),
+    JSON.stringify({ name: 'host-sdk-test', private: true }),
+  )
+  const mockDynwinrtDir = path.join(
+    directory,
+    'node_modules',
+    '@microsoft',
+    'dynwinrt',
+  )
+  fs.mkdirSync(mockDynwinrtDir, { recursive: true })
+  const eventsPath = path.join(directory, 'sdk-events.json')
+  fs.writeFileSync(
+    path.join(mockDynwinrtDir, 'package.json'),
+    JSON.stringify({
+      name: '@microsoft/dynwinrt',
+      main: 'index.js',
+    }),
+  )
+  fs.writeFileSync(
+    path.join(mockDynwinrtDir, 'index.js'),
+    `
+const fs = require('node:fs');
+const events = [];
+const write = () => fs.writeFileSync(${JSON.stringify(eventsPath)}, JSON.stringify(events));
+exports.WinAppSdkInitializeOptions = { OnPackageIdentityNoop: 16, OnNoMatchShowUi: 8 };
+exports.enterWinappsdk = (options) => {
+  events.push({ kind: 'enter', options, envSet: process.env.WINAPPSDK_BOOTSTRAP_DLL_PATH ?? null });
+  write();
+  return {
+    disposed: false,
+    shutdown() {
+      this.disposed = true;
+      events.push({ kind: 'shutdown' });
+      write();
+    },
+  };
+};
+`,
+  )
+
+  const previousEnv = process.env.WINAPPSDK_BOOTSTRAP_DLL_PATH
+  delete process.env.WINAPPSDK_BOOTSTRAP_DLL_PATH
+  t.after(() => {
+    if (previousEnv === undefined) {
+      delete process.env.WINAPPSDK_BOOTSTRAP_DLL_PATH
+    }
+    else {
+      process.env.WINAPPSDK_BOOTSTRAP_DLL_PATH = previousEnv
+    }
+  })
+
+  const { defineWinUIHost } = require('../dist/host.js')
+  const host = defineWinUIHost({
+    rootDirectory: directory,
+    workerPath: path.join(
+      __dirname,
+      'fixtures',
+      'host-worker.js',
+    ),
+    bootstrap: {
+      major: 2,
+      minor: 2,
+      versionTag: 'preview',
+      options: 8,
+    },
+    logger: { log() {}, warn() {}, error() {} },
+    state: {
+      path: path.join(directory, 'state.json'),
+      defaultState: () => ({ version: 1, count: 3 }),
+      validate: (value) =>
+        typeof value === 'object' &&
+        value !== null &&
+        value.version === 1 &&
+        Number.isInteger(value.count),
+      initialize: (loaded) => ({
+        ...loaded.state,
+        status: 'starting',
+      }),
+      validateState: (value) =>
+        typeof value === 'object' &&
+        value !== null &&
+        value.version === 1 &&
+        Number.isInteger(value.count) &&
+        typeof value.status === 'string',
+      persist: (state) => ({
+        version: 1,
+        count: state.count,
+      }),
+    },
+  })
+
+  assert.equal(await host.run(), 0)
+  assert.equal(process.env.WINAPPSDK_BOOTSTRAP_DLL_PATH, undefined)
+  const events = JSON.parse(fs.readFileSync(eventsPath, 'utf8'))
+  assert.equal(events.length, 2)
+  assert.equal(events[0].kind, 'enter')
+  assert.equal(events[0].envSet, null)
+  assert.deepEqual(events[0].options, {
+    major: 2,
+    minor: 2,
+    bootstrapDllPath: dllPath,
+    versionTag: 'preview',
+    options: 24,
+  })
+  assert.equal(events[1].kind, 'shutdown')
+})
+
+test('defined WinUI Host keeps disposed false until failed WinAppSDK shutdown retry succeeds', async (t) => {
+  const directory = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'dynwinrt-jsx-host-sdk-retry-'),
+  )
+  t.after(() => {
+    fs.rmSync(directory, { recursive: true, force: true })
+  })
+  const arch = process.arch === 'arm64' ? 'arm64' : 'x64'
+  const dllDir = path.join(directory, '.winapp', 'bin', arch)
+  fs.mkdirSync(dllDir, { recursive: true })
+  fs.writeFileSync(
+    path.join(dllDir, 'Microsoft.WindowsAppRuntime.Bootstrap.dll'),
+    '',
+  )
+  fs.writeFileSync(
+    path.join(directory, 'package.json'),
+    JSON.stringify({ name: 'host-sdk-retry-test', private: true }),
+  )
+  const mockDynwinrtDir = path.join(
+    directory,
+    'node_modules',
+    '@microsoft',
+    'dynwinrt',
+  )
+  fs.mkdirSync(mockDynwinrtDir, { recursive: true })
+  const countPath = path.join(directory, 'shutdown-attempts.txt')
+  fs.writeFileSync(
+    path.join(mockDynwinrtDir, 'package.json'),
+    JSON.stringify({ name: '@microsoft/dynwinrt', main: 'index.js' }),
+  )
+  fs.writeFileSync(
+    path.join(mockDynwinrtDir, 'index.js'),
+    `
+const fs = require('node:fs');
+let attempts = 0;
+exports.enterWinappsdk = () => ({
+  disposed: false,
+  shutdown() {
+    attempts += 1;
+    fs.writeFileSync(${JSON.stringify(countPath)}, String(attempts));
+    if (attempts === 1) {
+      throw new Error('shutdown failed once');
+    }
+    this.disposed = true;
+  },
+});
+`,
+  )
+
+  const { defineWinUIHost } = require('../dist/host.js')
+  const host = defineWinUIHost({
+    rootDirectory: directory,
+    workerPath: path.join(__dirname, 'fixtures', 'host-worker.js'),
+    logger: { log() {}, warn() {}, error() {} },
+    state: {
+      path: path.join(directory, 'state.json'),
+      defaultState: () => ({ version: 1, count: 3 }),
+      validate: (value) =>
+        typeof value === 'object' &&
+        value !== null &&
+        value.version === 1 &&
+        Number.isInteger(value.count),
+      initialize() {
+        throw new Error('startup init failure')
+      },
+      validateState: () => true,
+      persist: (state) => state,
+    },
+  })
+
+  await assert.rejects(() => host.run(), /startup and cleanup failed/)
+  assert.equal(host.disposed, false)
+  assert.equal(fs.readFileSync(countPath, 'utf8'), '1')
+
+  await host.dispose()
+  assert.equal(host.disposed, true)
+  assert.equal(fs.readFileSync(countPath, 'utf8'), '2')
+})

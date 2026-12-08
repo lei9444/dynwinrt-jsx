@@ -925,3 +925,46 @@ test('secondary window async teardown reports queue rejection', async () => {
   assert.equal(manager.disposed, false)
   manager.dispose()
 })
+
+test('getWindowHandle and bindWindowOwner wrap Wave 5 HWND interop helpers', () => {
+  const {
+    bindWindowOwner,
+    getWindowHandle,
+  } = require('../dist')
+  const calls = []
+  const interop = {
+    getWindowFromWindowId(windowId) {
+      calls.push(['getWindowFromWindowId', windowId])
+      return 0x1234n
+    },
+    initializeWithWindow(target, hwnd) {
+      calls.push(['initializeWithWindow', target, hwnd])
+    },
+  }
+  const appWindow = { id: { value: 99n } }
+  const window = { appWindow }
+
+  assert.equal(getWindowHandle(window, interop), 0x1234n)
+  assert.equal(getWindowHandle(appWindow, interop), 0x1234n)
+  assert.equal(getWindowHandle({ value: 42n }, interop), 0x1234n)
+  assert.throws(
+    () => getWindowHandle({ appWindow: {} }, interop),
+    /WindowId with a bigint value/,
+  )
+
+  const picker = { kind: 'FileOpenPicker' }
+  assert.equal(bindWindowOwner(picker, window, interop), picker)
+  assert.equal(bindWindowOwner(picker, 0x5678n, interop), picker)
+  const bufferHwnd = new Uint8Array(8)
+  assert.equal(bindWindowOwner(picker, bufferHwnd, interop), picker)
+
+  assert.deepEqual(calls, [
+    ['getWindowFromWindowId', { value: 99n }],
+    ['getWindowFromWindowId', { value: 99n }],
+    ['getWindowFromWindowId', { value: 42n }],
+    ['getWindowFromWindowId', { value: 99n }],
+    ['initializeWithWindow', picker, 0x1234n],
+    ['initializeWithWindow', picker, 0x5678n],
+    ['initializeWithWindow', picker, bufferHwnd],
+  ])
+})

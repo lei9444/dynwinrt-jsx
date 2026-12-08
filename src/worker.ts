@@ -131,11 +131,21 @@ export {
   rendererHeartbeatSharedStateLength,
 } from './runtime/heartbeat'
 
+export {
+  bindWindowOwner,
+  getWindowHandle,
+  type WinUIWindowHandleInput,
+  type WinUIWindowId,
+  type WinUIWindowInterop,
+  type WinUIWindowLike,
+} from './winui/windowing'
+
 export interface WinUIWorkerClosingArgs {
   cancel: boolean
 }
 
 export interface WinUIWorkerAppWindow {
+  readonly id?: { readonly value: bigint }
   onClosing(
     callback: (
       sender: unknown,
@@ -249,12 +259,18 @@ export type WinUIWorkerStage =
 export interface RunWinUIWorkerAppOptions<
   Window extends WinUIWorkerActivatableWindow<AppWindow>,
   AppWindow extends WinUIWorkerAppWindow,
-  ProjectionScope extends { dispose(): void },
+  ProjectionScope extends {
+    readonly disposed?: boolean
+    dispose(): void
+    disposeAsync?(timeoutMs?: number): Promise<void>
+  },
 > {
   readonly application: WinUIWorkerApplicationHost
   readonly createRenderer: () => Renderer
   readonly createWindow: () => Window
-  readonly releaseProjectedValue?: (value: object) => void
+  readonly releaseProjectedValue?: {
+    bivariance(value: object): void
+  }['bivariance']
   readonly configureWindow?: (
     context: WinUIWorkerAppContext<
       Window,
@@ -290,7 +306,12 @@ export interface RunWinUIWorkerAppOptions<
 export interface WinUIProjectedLifetimeScope {
   readonly disposed: boolean
   dispose(): void
+  disposeAsync?(timeoutMs?: number): Promise<void>
 }
+
+export type WinUIWorkerRuntimeCleanup =
+  | (() => void)
+  | { dispose(): void }
 
 type WinUIAppApplicationBinding =
   WinUIWorkerApplicationHost &
@@ -303,7 +324,12 @@ export interface WinUIAppBindingNamespace
     WinUIWorkerActivatableWindow<WinUIWorkerAppWindow>
   readonly createProjectedLifetimeScope:
     () => WinUIProjectedLifetimeScope
-  readonly releaseProjected: (value: object) => void
+  readonly releaseProjected: {
+    bivariance(value: object): void
+  }['bivariance']
+  readonly disposeComposition?: {
+    bivariance(value: object): void
+  }['bivariance']
 }
 
 type WinUIAppWindow<
@@ -380,7 +406,8 @@ export interface DefineWinUIAppOptions<
   Bindings extends WinUIAppBindingNamespace,
 > {
   readonly bindings: Bindings
-  readonly initializeRuntime?: () => void
+  readonly initializeRuntime?: () =>
+    void | WinUIWorkerRuntimeCleanup
   readonly rendererOptions?: Omit<
     WinUIRendererOptions,
     'releaseNative'
@@ -463,9 +490,15 @@ export function defineWinUIApp<
   } = options
   const rendererPreset =
     createWinUIRendererPreset(bindings)
+  const releaseProjectedObject =
+    bindings.releaseProjected as (value: object) => void
+  const disposeCompositionObject =
+    bindings.disposeComposition as
+      | ((value: object) => void)
+      | undefined
   const projectedOwnership =
     createProjectedOwnership(
-      bindings.releaseProjected,
+      releaseProjectedObject,
     )
   let started = false
 
@@ -635,8 +668,12 @@ export function defineWinUIApp<
         state: 'starting',
         stage: lastStage,
       })
+      let runtimeCleanup:
+        | WinUIWorkerRuntimeCleanup
+        | undefined
       try {
-        options.initializeRuntime?.()
+        runtimeCleanup =
+          options.initializeRuntime?.() ?? undefined
       }
       catch (error) {
         reportError(error)
@@ -648,20 +685,43 @@ export function defineWinUIApp<
         return 1
       }
 
-      const exitCode = await runWinUIWorkerApp<
-        WinUIAppWindow<Bindings>,
-        WinUIAppAppWindow<Bindings>,
-        WinUIAppProjectionScope<Bindings>
-      >({
-        application: bindings.Application,
-        releaseProjectedValue: bindings.releaseProjected,
-        createRenderer() {
-          renderer = rendererPreset.createRenderer({
-            ...options.rendererOptions,
-            releaseNative: bindings.releaseProjected,
-          })
-          return renderer
-        },
+      const releaseNative = disposeCompositionObject
+        ? (value: object) => {
+            let firstError: unknown
+            try {
+              disposeCompositionObject(value)
+            }
+            catch (error) {
+              firstError = error
+            }
+            try {
+              releaseProjectedObject(value)
+            }
+            catch (error) {
+              firstError ??= error
+            }
+            if (firstError !== undefined) {
+              throw firstError
+            }
+          }
+        : releaseProjectedObject
+
+      let exitCode = 1
+      try {
+        exitCode = await runWinUIWorkerApp<
+          WinUIAppWindow<Bindings>,
+          WinUIAppAppWindow<Bindings>,
+          WinUIAppProjectionScope<Bindings>
+        >({
+          application: bindings.Application,
+          releaseProjectedValue: releaseProjectedObject,
+          createRenderer() {
+            renderer = rendererPreset.createRenderer({
+              ...options.rendererOptions,
+              releaseNative,
+            })
+            return renderer
+          },
         createWindow() {
           return options.createWindow
             ? options.createWindow(bindings)
@@ -742,6 +802,23 @@ export function defineWinUIApp<
         onError: reportError,
         onStage: reportStage,
       })
+      }
+      finally {
+        if (runtimeCleanup !== undefined) {
+          try {
+            if (typeof runtimeCleanup === 'function') {
+              runtimeCleanup()
+            }
+            else {
+              runtimeCleanup.dispose()
+            }
+          }
+          catch (error) {
+            exitCode = 1
+            reportError(error)
+          }
+        }
+      }
 
       const finalInspection =
         renderer?.inspector.snapshot()
@@ -831,7 +908,11 @@ export function defineWinUIApp<
 export async function runWinUIWorkerApp<
   Window extends WinUIWorkerActivatableWindow<AppWindow>,
   AppWindow extends WinUIWorkerAppWindow,
-  ProjectionScope extends { dispose(): void },
+  ProjectionScope extends {
+    readonly disposed?: boolean
+    dispose(): void
+    disposeAsync?(timeoutMs?: number): Promise<void>
+  },
 >(
   options: RunWinUIWorkerAppOptions<
     Window,
@@ -1112,10 +1193,36 @@ export async function runWinUIWorkerApp<
               },
               disposeAfterRender,
               disposeProjection() {
+                if (projectionScope?.disposed) {
+                  projectionScope = undefined
+                  onProjectionDisposed?.()
+                  return
+                }
                 projectionScope?.dispose()
                 projectionScope = undefined
                 onProjectionDisposed?.()
               },
+              ...(projectionScope &&
+              typeof projectionScope.disposeAsync === 'function'
+                ? {
+                    shouldDeferProjectionError:
+                      isPendingCancelledProjectionError,
+                    disposeProjectionAsync() {
+                      const current = projectionScope
+                      if (!current || current.disposed) {
+                        projectionScope = undefined
+                        onProjectionDisposed?.()
+                        return Promise.resolve()
+                      }
+                      return Promise.resolve()
+                        .then(() => current.disposeAsync!())
+                        .then(() => {
+                          projectionScope = undefined
+                          onProjectionDisposed?.()
+                        })
+                    },
+                  }
+                : {}),
               onDiagnostics: options.onDiagnostics,
               onError: reportLifecycleError,
               getRequestedExitCode() {
@@ -1173,6 +1280,17 @@ export async function runWinUIWorkerApp<
   return exitCode
 }
 
+function isPendingCancelledProjectionError(
+  error: unknown,
+): boolean {
+  return (
+    error instanceof Error &&
+    /pending cancelled|cancelled WinRT async operation|disposeAsync\(\)/i.test(
+      error.message,
+    )
+  )
+}
+
 export interface WinUIWindowLifecycleOptions {
   readonly application: WinUIWorkerApplication
   readonly applicationCurrent?:
@@ -1192,6 +1310,11 @@ export interface WinUIWindowLifecycleOptions {
   readonly disposeRender: () => void
   readonly disposeAfterRender?: () => void
   readonly disposeProjection?: () => void
+  readonly disposeProjectionAsync?: (
+  ) => WinUIAsyncCloseOperation
+  readonly shouldDeferProjectionError?: (
+    error: unknown,
+  ) => boolean
   readonly onDiagnostics?: (
     diagnostics: RendererDiagnostics,
   ) => void
@@ -1216,6 +1339,11 @@ export function installWinUIWindowLifecycle(
   let asyncCloseCompleted = false
   let asyncCloseInFlight = false
   let asyncCloseFailed = false
+  let teardownFailed = false
+  let projectionAsyncDrainAttempted = false
+  let projectionAsyncDrainInFlight = false
+  let projectionDrainStartedInFinalClose = false
+  let diagnosticsReported = false
   let closedWhileAsyncCleanup = false
   let finalCloseInProgress = false
   let closedDuringFinalClose = false
@@ -1271,7 +1399,7 @@ export function installWinUIWindowLifecycle(
   const performSynchronousTeardown = (
     cancel?: () => void,
     unsubscribeClosing = true,
-  ): boolean => {
+  ): 'completed' | 'deferred' | 'failed' => {
     let firstError: unknown
     const attempt = (action: (() => void) | undefined) => {
       if (!action) {
@@ -1304,15 +1432,40 @@ export function installWinUIWindowLifecycle(
         )
       }
     })
-    attempt(() => {
-      options.onDiagnostics?.(diagnostics)
-    })
+    if (!diagnosticsReported) {
+      if (
+        attempt(() => {
+          options.onDiagnostics?.(diagnostics)
+        })
+      ) {
+        diagnosticsReported = true
+      }
+    }
 
+    const preProjectionError = firstError
     let projectionError: unknown
     try {
       options.disposeProjection?.()
     }
     catch (error) {
+      const shouldDefer =
+        options.shouldDeferProjectionError
+          ? options.shouldDeferProjectionError(error)
+          : isPendingCancelledProjectionError(error)
+      const canDeferProjection =
+        cancel !== undefined &&
+        options.disposeProjectionAsync !== undefined &&
+        !projectionAsyncDrainAttempted &&
+        shouldDefer
+      if (canDeferProjection) {
+        cancel()
+        if (preProjectionError !== undefined) {
+          teardownFailed = true
+          options.setExitCode(1)
+          options.onError(preProjectionError)
+        }
+        return 'deferred'
+      }
       projectionError = error
       firstError ??= error
     }
@@ -1328,6 +1481,9 @@ export function installWinUIWindowLifecycle(
       cancel?.()
     }
 
+    if (preProjectionError !== undefined) {
+      teardownFailed = true
+    }
     if (firstError !== undefined) {
       options.setExitCode(1)
       options.onError(firstError)
@@ -1340,10 +1496,14 @@ export function installWinUIWindowLifecycle(
     }
     if (firstError === undefined) {
       options.setExitCode(
-        asyncCloseFailed ? 1 : options.getRequestedExitCode(),
+        asyncCloseFailed || teardownFailed
+          ? 1
+          : options.getRequestedExitCode(),
       )
     }
     return projectionError === undefined
+      ? 'completed'
+      : 'failed'
   }
 
   const reportClosedCleanupError = (error: unknown) => {
@@ -1357,10 +1517,12 @@ export function installWinUIWindowLifecycle(
     }
     try {
       if (!teardownCompleted) {
-        if (performSynchronousTeardown(
-          undefined,
-          false,
-        )) {
+        if (
+          performSynchronousTeardown(
+            undefined,
+            false,
+          ) === 'completed'
+        ) {
           teardownCompleted = true
         }
         else {
@@ -1413,6 +1575,166 @@ export function installWinUIWindowLifecycle(
     }
   }
 
+  const failAsyncClose = (error: unknown) => {
+    asyncCloseFailed = true
+    asyncCloseCompleted = false
+    asyncCloseInFlight = false
+    projectionAsyncDrainInFlight = false
+    if (!finalCloseInProgress) {
+      closedRootCompletionAllowed = true
+    }
+    options.setExitCode(1)
+    options.onError(error)
+    if (closedWhileAsyncCleanup) {
+      closedRootCompletionAllowed = true
+      runClosedTeardown()
+    }
+  }
+
+  const closeAfterAsyncStep = () => {
+    asyncCloseCompleted = true
+    asyncCloseInFlight = false
+    if (
+      closedWhileAsyncCleanup ||
+      closedCompleted
+    ) {
+      closedRootCompletionAllowed = true
+      runClosedTeardown()
+      return
+    }
+    try {
+      if (closingSubscription) {
+        closingSubscription()
+        closingSubscription =
+          options.appWindow.onClosing(onClosing)
+      }
+      finalCloseInProgress = true
+      closedDuringFinalClose = false
+      closedRootCompletionAllowed = false
+      projectionDrainStartedInFinalClose = false
+      let closeError: unknown
+      try {
+        options.window.close()
+      }
+      catch (error) {
+        closeError = error
+      }
+      if (projectionDrainStartedInFinalClose) {
+        closedRootCompletionAllowed = true
+        if (closeError !== undefined) {
+          teardownFailed = true
+          options.setExitCode(1)
+          options.onError(closeError)
+        }
+        return
+      }
+      if (!closedDuringFinalClose) {
+        closedRootCompletionAllowed = true
+        failAsyncClose(
+          closeError ?? new Error(
+            'The final Window.close() call returned without raising Window.Closed.',
+          ),
+        )
+        return
+      }
+      let unsubscribeError: unknown
+      if (closingSubscription) {
+        try {
+          closingSubscription()
+          closingSubscription = undefined
+        }
+        catch (error) {
+          unsubscribeError = error
+        }
+      }
+      closedRootCompletionAllowed = true
+      runClosedTeardown()
+      if (
+        closeError !== undefined &&
+        unsubscribeError !== undefined
+      ) {
+        failAsyncClose(new AggregateError(
+          [closeError, unsubscribeError],
+          'Window close and Closing unsubscribe failed.',
+        ))
+      }
+      else if (closeError !== undefined) {
+        failAsyncClose(closeError)
+      }
+      else if (unsubscribeError !== undefined) {
+        failAsyncClose(unsubscribeError)
+      }
+    }
+    catch (error) {
+      closedRootCompletionAllowed = true
+      failAsyncClose(error)
+    }
+    finally {
+      finalCloseInProgress = false
+    }
+  }
+
+  const enqueueFinalClose = () => {
+    if (closedWhileAsyncCleanup) {
+      asyncCloseCompleted = true
+      asyncCloseInFlight = false
+      projectionAsyncDrainInFlight = false
+      closedRootCompletionAllowed = true
+      runClosedTeardown()
+      return
+    }
+    let queued = false
+    try {
+      queued =
+        options.window.dispatcherQueue?.tryEnqueue(
+          closeAfterAsyncStep,
+        ) ?? false
+    }
+    catch (error) {
+      failAsyncClose(error)
+      return
+    }
+    if (
+      options.window.dispatcherQueue &&
+      !queued
+    ) {
+      failAsyncClose(
+        new Error(
+          'The async close continuation could not be queued.',
+        ),
+      )
+      return
+    }
+    if (!options.window.dispatcherQueue) {
+      closeAfterAsyncStep()
+    }
+  }
+
+  const startProjectionAsyncDrain = () => {
+    if (
+      projectionAsyncDrainInFlight ||
+      !options.disposeProjectionAsync
+    ) {
+      return
+    }
+    if (finalCloseInProgress) {
+      projectionDrainStartedInFinalClose = true
+    }
+    projectionAsyncDrainAttempted = true
+    projectionAsyncDrainInFlight = true
+    const finishDrain = () => {
+      projectionAsyncDrainInFlight = false
+      enqueueFinalClose()
+    }
+    try {
+      const result = options.disposeProjectionAsync()
+      void result.then(finishDrain, failAsyncClose)
+    }
+    catch (error) {
+      failAsyncClose(error)
+    }
+  }
+
   const onClosing = (
     _sender: unknown,
     args: WinUIWorkerClosingArgs,
@@ -1421,17 +1743,25 @@ export function installWinUIWindowLifecycle(
         if (args.cancel) {
           return
         }
-        if (performSynchronousTeardown(
+        const outcome = performSynchronousTeardown(
           () => {
             args.cancel = true
           },
           false,
-        )) {
+        )
+        if (outcome === 'completed') {
           teardownCompleted = true
+        }
+        else if (outcome === 'deferred') {
+          startProjectionAsyncDrain()
         }
         return
       }
       if (args.cancel) {
+        return
+      }
+      if (projectionAsyncDrainInFlight) {
+        args.cancel = true
         return
       }
       if (
@@ -1443,132 +1773,16 @@ export function installWinUIWindowLifecycle(
           return
         }
         asyncCloseInFlight = true
-        const failAsyncClose = (error: unknown) => {
-          asyncCloseFailed = true
-          asyncCloseCompleted = false
-          asyncCloseInFlight = false
-          options.setExitCode(1)
-          options.onError(error)
-          if (closedWhileAsyncCleanup) {
-            closedRootCompletionAllowed = true
-            runClosedTeardown()
-          }
-        }
-        const close = () => {
-          asyncCloseCompleted = true
-          asyncCloseInFlight = false
-          if (
-            closedWhileAsyncCleanup ||
-            closedCompleted
-          ) {
-            closedRootCompletionAllowed = true
-            runClosedTeardown()
-            return
-          }
-          try {
-            if (closingSubscription) {
-              closingSubscription()
-              closingSubscription =
-                options.appWindow.onClosing(onClosing)
-            }
-            finalCloseInProgress = true
-            closedDuringFinalClose = false
-            closedRootCompletionAllowed = false
-            let closeError: unknown
-            try {
-              options.window.close()
-            }
-            catch (error) {
-              closeError = error
-            }
-            if (!closedDuringFinalClose) {
-              closedRootCompletionAllowed = true
-              failAsyncClose(
-                closeError ?? new Error(
-                  'The final Window.close() call returned without raising Window.Closed.',
-                ),
-              )
-              return
-            }
-            let unsubscribeError: unknown
-            if (closingSubscription) {
-              try {
-                closingSubscription()
-                closingSubscription = undefined
-              }
-              catch (error) {
-                unsubscribeError = error
-              }
-            }
-            closedRootCompletionAllowed = true
-            runClosedTeardown()
-            if (
-              closeError !== undefined &&
-              unsubscribeError !== undefined
-            ) {
-              failAsyncClose(new AggregateError(
-                [closeError, unsubscribeError],
-                'Window close and Closing unsubscribe failed.',
-              ))
-            }
-            else if (closeError !== undefined) {
-              failAsyncClose(closeError)
-            }
-            else if (unsubscribeError !== undefined) {
-              failAsyncClose(unsubscribeError)
-            }
-          }
-          catch (error) {
-            closedRootCompletionAllowed = true
-            failAsyncClose(error)
-          }
-          finally {
-            finalCloseInProgress = false
-          }
-        }
-        const finishAsyncClose = () => {
-          if (closedWhileAsyncCleanup) {
-            asyncCloseCompleted = true
-            asyncCloseInFlight = false
-            closedRootCompletionAllowed = true
-            runClosedTeardown()
-            return
-          }
-          let queued = false
-          try {
-            queued =
-              options.window.dispatcherQueue?.tryEnqueue(close) ??
-              false
-          }
-          catch (error) {
-            failAsyncClose(error)
-            return
-          }
-          if (
-            options.window.dispatcherQueue &&
-            !queued
-          ) {
-            failAsyncClose(
-              new Error(
-                'The async close continuation could not be queued.',
-              ),
-            )
-            return
-          }
-          if (!options.window.dispatcherQueue) {
-            close()
-          }
-        }
         try {
           const result = options.beforeCloseAsync()
           if (result) {
             void result.then(
-              finishAsyncClose,
+              enqueueFinalClose,
               failAsyncClose,
             )
           }
           else {
-            finishAsyncClose()
+            enqueueFinalClose()
           }
         }
         catch (error) {
@@ -1576,17 +1790,21 @@ export function installWinUIWindowLifecycle(
         }
         return
       }
-      if (performSynchronousTeardown(() => {
+      const outcome = performSynchronousTeardown(() => {
         args.cancel = true
-      })) {
+      })
+      if (outcome === 'completed') {
         teardownCompleted = true
+      }
+      else if (outcome === 'deferred') {
+        startProjectionAsyncDrain()
       }
     }
   closingSubscription = options.appWindow.onClosing(onClosing)
 
   closeSubscription = options.window.onClosed(() => {
     if (
-      asyncCloseInFlight &&
+      (asyncCloseInFlight || projectionAsyncDrainInFlight) &&
       !finalCloseInProgress
     ) {
       closedWhileAsyncCleanup = true
@@ -1607,6 +1825,7 @@ export function installWinUIWindowLifecycle(
     get closePending() {
       return (
         asyncCloseInFlight ||
+        projectionAsyncDrainInFlight ||
         finalCloseInProgress ||
         closedTeardownRetryQueued
       )

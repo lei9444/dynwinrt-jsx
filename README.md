@@ -237,7 +237,7 @@ import {
 const app = defineWinUIApp({
   bindings: WinUIBindings,
   initializeRuntime() {
-    roInitialize(0)
+    return enterRoApartment(0)
   },
   configureWindow({ window }) {
     window.title = 'My WinUI app'
@@ -1011,6 +1011,11 @@ handler cancels a forced XAML close. Call
 `secondaryWindows.disposeAsync(enqueue)` from `beforeCloseAsync()` so forced
 child teardown runs after the main window's active Closing callback. The call
 is idempotent after successful shutdown and remains retryable after failure.
+
+Use `getWindowHandle(window)` and `bindWindowOwner(target, window)` from
+`dynwinrt-jsx`, `dynwinrt-jsx/winui`, or `dynwinrt-jsx/worker` to resolve a
+Win32 `HWND` via `getWindowFromWindowId()` or bind desktop interop objects via
+`initializeWithWindow()`.
 
 Use `Capability<T>` for prerequisites that may be absent because of package
 identity, registration, permissions, hardware/services, or the current host:
@@ -1855,7 +1860,18 @@ same lookup chain plus theme dictionaries and automatic theme refresh.
 
 ## WinUI lifecycle
 
-Bootstrap the Windows App SDK in the main process before creating the UI Worker. The Worker must call `roInitialize(0)`, enter `Application.startScheduled()`, create resources with `Application.create()`, and create/render all WinUI objects from that STA.
+Bootstrap the Windows App SDK in the main process before creating the UI Worker
+(`defineWinUIHost()` prefers `enterWinappsdk()` with `OnPackageIdentityNoop`
+and shuts it down after the Worker exits, falling back to `initWinappsdk()` on
+older `@microsoft/dynwinrt` releases). The Worker should initialize its STA via
+`enterRoApartment(0)` (returned from `defineWinUIApp({ initializeRuntime })` so
+the lease disposes after `Application.startScheduled()` returns; legacy
+`roInitialize(0)` remains supported), create resources with
+`Application.create()`, and create/render all WinUI objects from that STA.
+When bindings expose `disposeComposition()` or
+`ProjectedLifetimeScope.disposeAsync()`, `defineWinUIApp()` disposes composed
+subclass owners before `releaseProjected()` and drains pending cancelled WinRT
+async operations asynchronously during `AppWindow.Closing`.
 
 Generated bindings include a package-local lifetime module. Tracking remains
 inactive until the UI host explicitly creates a scope:
