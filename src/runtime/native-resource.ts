@@ -10,7 +10,9 @@ interface NativeResourceEntry<Value extends object> {
 }
 
 export interface NativeResourceOwnerOptions {
-  readonly releaseProjected?: (value: object) => void
+  readonly releaseProjected?: {
+    bivariance(value: object): void
+  }['bivariance']
 }
 
 export interface NativeResourceOwner {
@@ -140,7 +142,10 @@ export function createNativeResourceOwner(
           'ownProjected() requires releaseProjected.',
         )
       }
-      return own(value, options.releaseProjected)
+      return own(
+        value,
+        options.releaseProjected as (value: object) => void,
+      )
     },
     defer,
     release(value) {

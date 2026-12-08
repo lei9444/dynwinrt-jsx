@@ -170,7 +170,7 @@ export interface RouterNavigationViewShellOptions<
     ReleaseResult,
     PromiseLike<unknown>
   > extends never
-    ? (value: object) => ReleaseResult
+    ? { bivariance(value: object): ReleaseResult }['bivariance']
     : never
   readonly createProjectedOwner?: <
     Value extends object,

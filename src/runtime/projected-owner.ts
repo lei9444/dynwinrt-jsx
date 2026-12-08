@@ -138,7 +138,7 @@ export function createProjectedOwnership<
     Result,
     PromiseLike<unknown>
   > extends never
-    ? (value: object) => Result
+    ? { bivariance(value: object): Result }['bivariance']
     : never,
 ): ProjectedOwnership
 export function createProjectedOwnership(

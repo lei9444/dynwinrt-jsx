@@ -97,7 +97,9 @@ export type NativePropertyConverter = (
 
 export interface RendererOptions {
   inspector?: RendererInspectorOptions
-  releaseNative?: (value: object) => void
+  releaseNative?: {
+    bivariance(value: object): void
+  }['bivariance']
   asCollection?: (
     value: unknown,
     owner: object,
@@ -653,7 +655,7 @@ export class Renderer {
         },
         releaseNative: (value, id, owned) => {
           if (owned) {
-            this.options.releaseNative?.(value)
+            this.options.releaseNative?.(value as never)
           }
           this.counters.nativeDisposed += 1
           this.counters.activeNative -= 1
@@ -974,7 +976,7 @@ export class Renderer {
     this.counters.activeNative += 1
     const record = new RecordState(onNodesChanged, () => {
       scope.dispose()
-      this.options.releaseNative?.(nativeValue)
+      this.options.releaseNative?.(nativeValue as never)
       this.counters.nativeDisposed += 1
       this.counters.activeNative -= 1
       this.inspection.releaseNode(inspectionNode)
@@ -1378,7 +1380,7 @@ export class Renderer {
         }
         if (!nativeReleased) {
           try {
-            this.options.releaseNative?.(instance)
+            this.options.releaseNative?.(instance as never)
             nativeReleased = true
           }
           catch (error) {
