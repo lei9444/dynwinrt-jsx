@@ -109,10 +109,114 @@ test('binding pruner keeps application and framework runtime closure', (t) => {
     path.join(output, 'index.js'),
     'utf8',
   )
-  assert.match(runtimeIndex, /__exportLazy\("A"/)
+  assert.match(runtimeIndex, /__exportLazy\("A",\s*\(\)\s*=>\s*require\("\.\/A\.js"\)\)/)
   assert.doesNotMatch(runtimeIndex, /__exportLazy\("B"/)
+  const loaded = require(path.join(output, 'index.js'))
+  assert.equal(typeof loaded.A, 'function')
+  assert.equal(typeof loaded.Application, 'function')
   const summary = JSON.parse(fs.readFileSync(report, 'utf8'))
   assert.equal(summary.runtime.files, 6)
   assert.ok(summary.saved.files > 0)
   assert.ok(summary.saved.bytes > 0)
+})
+
+test('binding pruner parses Wave 5 static-getter barrels with nested namespaces', (t) => {
+  const root = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'dynwinrt-binding-prune-wave5-'),
+  )
+  t.after(() => {
+    fs.rmSync(root, { recursive: true, force: true })
+  })
+  const bindings = path.join(root, 'bindings')
+  const source = path.join(root, 'src')
+  const output = path.join(root, 'runtime')
+  const report = path.join(root, 'report.json')
+  const xamlDir = path.join(bindings, 'microsoft', 'ui', 'xaml')
+  fs.mkdirSync(xamlDir, { recursive: true })
+  fs.mkdirSync(source)
+  fs.writeFileSync(
+    path.join(bindings, 'index.js'),
+    [
+      "const __exportLazy = (name, load) => { let mod; Object.defineProperty(exports, name, { enumerable: true, configurable: true, get() { return (mod ??= load())[name]; } }); };",
+      "__exportLazy('Button', () => require('./microsoft/ui/xaml/Button.js'));",
+      "__exportLazy('UnusedControl', () => require('./microsoft/ui/xaml/UnusedControl.js'));",
+      "__exportLazy('Application', () => require('./microsoft/ui/xaml/Application.js'));",
+      "__exportLazy('Window', () => require('./microsoft/ui/xaml/Window.js'));",
+      "__exportLazy('createProjectedLifetimeScope', () => require('./lifetime.js'));",
+      "__exportLazy('releaseProjected', () => require('./lifetime.js'));",
+      "__exportLazy('disposeComposition', () => require('./lifetime.js'));",
+      '0 && (module.exports = { Button, UnusedControl, Application, Window, createProjectedLifetimeScope, releaseProjected, disposeComposition });',
+      '',
+    ].join('\n'),
+  )
+  fs.writeFileSync(
+    path.join(xamlDir, 'Button.js'),
+    "exports.Button = class Button {};\n",
+  )
+  fs.writeFileSync(
+    path.join(xamlDir, 'UnusedControl.js'),
+    "exports.UnusedControl = class UnusedControl {};\n",
+  )
+  fs.writeFileSync(
+    path.join(xamlDir, 'Application.js'),
+    "exports.Application = class Application {};\n",
+  )
+  fs.writeFileSync(
+    path.join(xamlDir, 'Window.js'),
+    "exports.Window = class Window {};\n",
+  )
+  fs.writeFileSync(
+    path.join(bindings, 'lifetime.js'),
+    [
+      'exports.createProjectedLifetimeScope = () => ({ disposed: false, dispose() {} });',
+      'exports.releaseProjected = () => {};',
+      'exports.disposeComposition = () => {};',
+      '',
+    ].join('\n'),
+  )
+  fs.writeFileSync(
+    path.join(source, 'app.tsx'),
+    [
+      "import { Button } from '#winapp/bindings'",
+      'void Button',
+      '',
+    ].join('\n'),
+  )
+
+  const result = spawnSync(
+    process.execPath,
+    [
+      path.join(
+        __dirname,
+        '..',
+        'examples',
+        'dashboard',
+        'scripts',
+        'prune-winrt-bindings.js',
+      ),
+      bindings,
+      output,
+      source,
+      report,
+    ],
+    { encoding: 'utf8' },
+  )
+  assert.equal(result.status, 0, result.stderr)
+
+  const runtimeIndex = fs.readFileSync(
+    path.join(output, 'index.js'),
+    'utf8',
+  )
+  assert.match(
+    runtimeIndex,
+    /__exportLazy\("Button",\s*\(\)\s*=>\s*require\("\.\/microsoft\/ui\/xaml\/Button\.js"\)\)/,
+  )
+  assert.match(runtimeIndex, /__exportLazy\("disposeComposition"/)
+  assert.doesNotMatch(runtimeIndex, /UnusedControl/)
+  assert.match(runtimeIndex, /0 && \(module\.exports = \{/)
+
+  const loaded = require(path.join(output, 'index.js'))
+  assert.equal(typeof loaded.Button, 'function')
+  assert.equal(typeof loaded.disposeComposition, 'function')
+  assert.equal(loaded.UnusedControl, undefined)
 })
