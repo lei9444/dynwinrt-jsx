@@ -5444,7 +5444,7 @@
     },
     {
       "file": "renderer/native.d.ts",
-      "sha256": "c4f3d42f91a5ce9bf0be420ea85d0e1fb058f2addd253cd85e1b345634710d2e"
+      "sha256": "d13122b58235855db2659ae8aa24502ca6cc77501aec1d71f8830459b4611fe7"
     },
     {
       "file": "renderer/renderer-children.d.ts",

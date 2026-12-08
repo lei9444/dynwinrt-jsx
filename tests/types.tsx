@@ -1860,3 +1860,33 @@ createProjectedOwnership((value) => {
 })
 // @ts-expect-error Primitive callbacks are rejected by createProjectedOwnership.
 createProjectedOwnership((_value: string) => {})
+
+interface Wave5DualButton {
+  readonly _obj: Wave5DynWinRtValue
+  isEnabled: boolean
+}
+
+class Wave5DualButtonComposable implements Wave5DualButton {
+  readonly _obj!: Wave5DynWinRtValue
+  isEnabled = true
+  protected measureOverride(): void {}
+  dispose(): void {}
+}
+
+const Wave5DualUI = createControls({
+  Button: Wave5DualButtonComposable,
+})
+const dualButtonRef: { current: Wave5DualButton | null } = {
+  current: null,
+}
+const wrongTextRef: { current: Wave5ProjectedTextBlock | null } = {
+  current: null,
+}
+const dualRefTree: Child = (
+  <>
+    <Wave5DualUI.Button ref={dualButtonRef} isEnabled />
+    {/* @ts-expect-error Unrelated ref types remain rejected by Ref. */}
+    <Wave5DualUI.Button ref={wrongTextRef} />
+  </>
+)
+void dualRefTree

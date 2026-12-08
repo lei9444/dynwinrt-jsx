@@ -51,7 +51,14 @@ export interface RefObject<Value> {
   current: Value | null
 }
 
-export type Ref<Value> = RefObject<Value> | ((value: Value | null) => void)
+type PublicNativeInstance<Value> = {
+  [Key in Exclude<keyof Value, 'dispose' | symbol>]: Value[Key]
+}
+
+export type Ref<Value> =
+  | RefObject<Value>
+  | RefObject<PublicNativeInstance<Value>>
+  | ((value: Value | null) => void)
 
 export type NativeValue<Value> = Value | ResourceReference
 
