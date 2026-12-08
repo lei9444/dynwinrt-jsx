@@ -11,20 +11,20 @@ import {
   type ReadonlySignal,
 } from 'dynwinrt-jsx'
 import {
-  CompositionTarget,
   ContentControl,
   HorizontalAlignment,
   IElementFactory,
   IObservableVector_Object,
-  IReference_Int32,
   ItemsRepeater,
   Orientation,
-  PropertyValue,
   SolidColorBrush,
   StackLayout,
   VerticalAlignment,
   type ScrollViewer,
 } from '#winapp/bindings'
+import {
+  CompositionTarget,
+} from '#winapp/bindings/microsoft/ui/xaml/media/CompositionTarget'
 import type {
   BenchmarkContext,
   BenchmarkController,
@@ -51,8 +51,6 @@ const Repeater = createItemsRepeaterControl({
   ContentControl,
   IElementFactory,
   IObservableVector_Object,
-  PropertyValue,
-  IReference_Int32,
 })
 
 function hslColor(hueDegrees: number) {
@@ -245,11 +243,7 @@ function VirtualBenchmark(props: {
     ),
   }
   let scrollViewer: ScrollViewer | null = null
-  let renderingToken:
-    | ReturnType<
-        typeof CompositionTarget.add_Rendering
-      >
-    | undefined
+  let stopRendering: (() => void) | undefined
   let editTimer:
     | ReturnType<
         BenchmarkContext['window']['dispatcherQueue']['createTimer']
@@ -267,12 +261,8 @@ function VirtualBenchmark(props: {
   const stop = () => {
     if (!running) return
     running = false
-    if (renderingToken !== undefined) {
-      CompositionTarget.remove_Rendering(
-        renderingToken,
-      )
-      renderingToken = undefined
-    }
+    stopRendering?.()
+    stopRendering = undefined
     editTimer?.stop()
     unsubscribeEdit?.()
     unsubscribeEdit = undefined
@@ -379,8 +369,8 @@ function VirtualBenchmark(props: {
         lastFrameAt = 0
         running = true
         startEdits()
-        renderingToken =
-          CompositionTarget.add_Rendering(() => {
+        stopRendering =
+          CompositionTarget.onRendering(() => {
             if (!running || !scrollViewer) {
               return
             }

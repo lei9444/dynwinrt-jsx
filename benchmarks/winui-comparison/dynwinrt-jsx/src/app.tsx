@@ -17,7 +17,6 @@ import {
 import {
   Button,
   ColumnDefinition,
-  CompositionTarget,
   Grid,
   Orientation,
   RowDefinition,
@@ -31,6 +30,9 @@ import {
   VerticalAlignment,
   type Window,
 } from '#winapp/bindings'
+import {
+  CompositionTarget,
+} from '#winapp/bindings/microsoft/ui/xaml/media/CompositionTarget'
 import {
   StockDataSource,
   formatCell,
@@ -242,11 +244,7 @@ function BenchmarkApp(props: {
       >
     | undefined
   let unsubscribeUpdate: (() => void) | undefined
-  let renderingToken:
-    | ReturnType<
-        typeof CompositionTarget.add_Rendering
-      >
-    | undefined
+  let stopRendering: (() => void) | undefined
   let running = false
   let completed = false
   let totalRenders = 0
@@ -274,12 +272,8 @@ function BenchmarkApp(props: {
     updateTimer?.stop()
     unsubscribeUpdate?.()
     unsubscribeUpdate = undefined
-    if (renderingToken !== undefined) {
-      CompositionTarget.remove_Rendering(
-        renderingToken,
-      )
-      renderingToken = undefined
-    }
+    stopRendering?.()
+    stopRendering = undefined
   }
 
   const finish = () => {
@@ -408,8 +402,8 @@ function BenchmarkApp(props: {
       lastFrameSampleAt = startedAt
       cpuBaseline = process.cpuUsage()
       memoryBaseline = sampleMemory()
-      renderingToken =
-        CompositionTarget.add_Rendering(() => {
+      stopRendering =
+        CompositionTarget.onRendering(() => {
           const now = performance.now()
           if (firstFrameAt === null) {
             firstFrameAt = Date.now()

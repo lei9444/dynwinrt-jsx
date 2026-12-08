@@ -42,16 +42,13 @@ export function SoundPage(context: AppContext) {
   const soundToggle: RefObject<ToggleInstance> = { current: null }
   const setSound = (enabled: boolean) => {
     soundOn.value = enabled
-    ElementSoundPlayer.put_State(
-      enabled
-        ? ElementSoundPlayerState.On
-        : ElementSoundPlayerState.Off,
-    )
+    ElementSoundPlayer.state = enabled
+      ? ElementSoundPlayerState.On
+      : ElementSoundPlayerState.Off
     if (!enabled) {
       spatialOn.value = false
-      ElementSoundPlayer.put_SpatialAudioMode(
-        ElementSpatialAudioMode.Off,
-      )
+      ElementSoundPlayer.spatialAudioMode =
+        ElementSpatialAudioMode.Off
     }
     status.value = enabled ? 'UI sound is on.' : 'UI sound is off.'
     context.model.recordInteraction()
@@ -69,11 +66,9 @@ export function SoundPage(context: AppContext) {
         automationId="GalleryMediaSoundToggleSample"
         title="Toggle UI sound"
         description="ElementSoundPlayer.State controls whether WinUI control sounds play."
-        code={`ElementSoundPlayer.put_State(
-  enabled
-    ? ElementSoundPlayerState.On
-    : ElementSoundPlayerState.Off,
-)`}
+        code={`ElementSoundPlayer.state = enabled
+  ? ElementSoundPlayerState.On
+  : ElementSoundPlayerState.Off`}
       >
         <UI.ToggleSwitch
           ref={soundToggle}
@@ -91,9 +86,8 @@ export function SoundPage(context: AppContext) {
         automationId="GalleryMediaSpatialSoundSample"
         title="Toggle spatial audio"
         description="Spatial audio can be enabled only while UI sound is on."
-        code={`ElementSoundPlayer.put_SpatialAudioMode(
-  ElementSpatialAudioMode.On,
-)`}
+        code={`ElementSoundPlayer.spatialAudioMode =
+  ElementSpatialAudioMode.On`}
       >
         <UI.StackPanel spacing={5}>
           <UI.CheckBox
@@ -102,17 +96,15 @@ export function SoundPage(context: AppContext) {
             isChecked={spatialOn}
             onChecked={() => {
               spatialOn.value = true
-              ElementSoundPlayer.put_SpatialAudioMode(
-                ElementSpatialAudioMode.On,
-              )
+              ElementSoundPlayer.spatialAudioMode =
+                ElementSpatialAudioMode.On
               status.value = 'Spatial audio is on.'
               context.model.recordInteraction()
             }}
             onUnchecked={() => {
               spatialOn.value = false
-              ElementSoundPlayer.put_SpatialAudioMode(
-                ElementSpatialAudioMode.Off,
-              )
+              ElementSoundPlayer.spatialAudioMode =
+                ElementSpatialAudioMode.Off
               status.value = 'Spatial audio is off.'
               context.model.recordInteraction()
             }}

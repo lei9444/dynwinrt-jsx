@@ -8,11 +8,13 @@ import {
   type Child,
 } from 'dynwinrt-jsx'
 import {
-  CompositionTarget,
   Orientation,
   ScrollBarVisibility,
   VerticalAlignment,
 } from '#winapp/bindings'
+import {
+  CompositionTarget,
+} from '#winapp/bindings/microsoft/ui/xaml/media/CompositionTarget'
 import {
   type BenchmarkContext,
   type BenchmarkController,
@@ -88,11 +90,7 @@ function KeyedBenchmark(props: {
       >
     | undefined
   let unsubscribeUpdate: (() => void) | undefined
-  let renderingToken:
-    | ReturnType<
-        typeof CompositionTarget.add_Rendering
-      >
-    | undefined
+  let stopRendering: (() => void) | undefined
   let running = false
   let completed = false
   let renders = 0
@@ -123,12 +121,8 @@ function KeyedBenchmark(props: {
     updateTimer?.stop()
     unsubscribeUpdate?.()
     unsubscribeUpdate = undefined
-    if (renderingToken !== undefined) {
-      CompositionTarget.remove_Rendering(
-        renderingToken,
-      )
-      renderingToken = undefined
-    }
+    stopRendering?.()
+    stopRendering = undefined
   }
   const finish = () => {
     if (completed) {
@@ -228,8 +222,8 @@ function KeyedBenchmark(props: {
       lastFrameAt = startedAt
       memoryBaseline = sampleMemory()
       cpuBaseline = process.cpuUsage()
-      renderingToken =
-        CompositionTarget.add_Rendering(() => {
+      stopRendering =
+        CompositionTarget.onRendering(() => {
           const now = performance.now()
           firstFrameAt ??= Date.now()
           frameCount += 1
