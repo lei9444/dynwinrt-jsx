@@ -27,6 +27,9 @@ const outputRoot = path.resolve(outputRootValue)
 const applicationSource = path.resolve(applicationSourceValue)
 const reportPath = path.resolve(reportPathValue)
 const indexPath = path.join(sourceRoot, 'index.js')
+const runtimeClassesPath = path.join(sourceRoot, '_runtime_classes.js')
+const runtimeClassRegisterPattern =
+  /^__register\(\s*['"][^'"]+['"]\s*,\s*\(\)\s*=>\s*require\(\s*['"](\.[^'"]+\.[cm]?js)['"]\s*\)/
 
 const frameworkRequired = new Set([
   'Application',
@@ -172,7 +175,14 @@ function collectRuntimeFiles(seedFiles) {
       continue
     }
     const source = fs.readFileSync(filePath, 'utf8')
-    for (const match of source.matchAll(requirePattern)) {
+    const scanSource =
+      filePath === runtimeClassesPath
+        ? source
+            .split(/\r?\n/)
+            .filter((line) => !runtimeClassRegisterPattern.test(line))
+            .join('\n')
+        : source
+    for (const match of scanSource.matchAll(requirePattern)) {
       const dependency = resolveRelativeModule(
         filePath,
         match[1],
@@ -195,6 +205,19 @@ function copyRuntimeFiles(files) {
     const relativePath = path.relative(sourceRoot, sourcePath)
     const destination = path.join(outputRoot, relativePath)
     fs.mkdirSync(path.dirname(destination), { recursive: true })
+    if (sourcePath === runtimeClassesPath) {
+      const sourceText = fs.readFileSync(sourcePath, 'utf8')
+      const filteredLines = sourceText.split(/\r?\n/).filter((line) => {
+        const match = runtimeClassRegisterPattern.exec(line)
+        if (!match) {
+          return true
+        }
+        const target = resolveRelativeModule(sourcePath, match[1])
+        return files.has(target)
+      })
+      fs.writeFileSync(destination, filteredLines.join('\n'), 'utf8')
+      continue
+    }
     fs.copyFileSync(sourcePath, destination)
   }
 }

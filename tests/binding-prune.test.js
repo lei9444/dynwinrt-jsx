@@ -220,3 +220,121 @@ test('binding pruner parses Wave 5 static-getter barrels with nested namespaces'
   assert.equal(typeof loaded.disposeComposition, 'function')
   assert.equal(loaded.UnusedControl, undefined)
 })
+
+test('binding pruner prunes Wave 6 _runtime_classes.js registrations to reachable modules', (t) => {
+  const root = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'dynwinrt-binding-prune-wave6-'),
+  )
+  t.after(() => {
+    fs.rmSync(root, { recursive: true, force: true })
+  })
+  const bindings = path.join(root, 'bindings')
+  const source = path.join(root, 'src')
+  const output = path.join(root, 'runtime')
+  const report = path.join(root, 'report.json')
+  const xamlDir = path.join(bindings, 'microsoft', 'ui', 'xaml')
+  fs.mkdirSync(xamlDir, { recursive: true })
+  fs.mkdirSync(source)
+  fs.writeFileSync(
+    path.join(bindings, 'index.js'),
+    [
+      "const __exportLazy = (name, load) => { let mod; Object.defineProperty(exports, name, { enumerable: true, configurable: true, get() { return (mod ??= load())[name]; } }); };",
+      "__exportLazy('Button', () => require('./microsoft/ui/xaml/Button.js'));",
+      "__exportLazy('UnusedOAuth', () => require('./microsoft/ui/xaml/UnusedOAuth.js'));",
+      "__exportLazy('Application', () => require('./microsoft/ui/xaml/Application.js'));",
+      "__exportLazy('Window', () => require('./microsoft/ui/xaml/Window.js'));",
+      "__exportLazy('createProjectedLifetimeScope', () => require('./lifetime.js'));",
+      "__exportLazy('releaseProjected', () => require('./lifetime.js'));",
+      '',
+    ].join('\n'),
+  )
+  fs.writeFileSync(
+    path.join(bindings, '_runtime_classes.js'),
+    [
+      "'use strict';",
+      "const { releaseProjected } = require('./lifetime.js');",
+      'const __classes = Object.create(null);',
+      'const __register = (fullName, load, ancestors) => { __classes[fullName] = { load, ancestors: ancestors || null }; };',
+      '__register("Microsoft.UI.Xaml.Button", () => require("./microsoft/ui/xaml/Button.js").Button, ["Microsoft.UI.Xaml.UIElement"]);',
+      '__register("Microsoft.UI.Xaml.UnusedOAuth", () => require("./microsoft/ui/xaml/UnusedOAuth.js").UnusedOAuth);',
+      'exports.registeredNames = () => Object.keys(__classes);',
+      'exports.loadButton = () => __classes["Microsoft.UI.Xaml.Button"].load();',
+      'exports.releaseProjected = releaseProjected;',
+      '',
+    ].join('\n'),
+  )
+  fs.writeFileSync(
+    path.join(xamlDir, 'Button.js'),
+    [
+      "const rc = require('../../../_runtime_classes.js');",
+      'exports.Button = class Button {};',
+      'exports.rc = rc;',
+      '',
+    ].join('\n'),
+  )
+  fs.writeFileSync(
+    path.join(xamlDir, 'UnusedOAuth.js'),
+    `exports.UnusedOAuth = ${JSON.stringify('unused'.repeat(1_000))};\n`,
+  )
+  fs.writeFileSync(
+    path.join(xamlDir, 'Application.js'),
+    'exports.Application = class Application {};\n',
+  )
+  fs.writeFileSync(
+    path.join(xamlDir, 'Window.js'),
+    'exports.Window = class Window {};\n',
+  )
+  fs.writeFileSync(
+    path.join(bindings, 'lifetime.js'),
+    [
+      'exports.createProjectedLifetimeScope = () => ({ disposed: false, dispose() {} });',
+      'exports.releaseProjected = () => {};',
+      '',
+    ].join('\n'),
+  )
+  fs.writeFileSync(
+    path.join(source, 'app.tsx'),
+    [
+      "import { Button } from '#winapp/bindings'",
+      'void Button',
+      '',
+    ].join('\n'),
+  )
+
+  const result = spawnSync(
+    process.execPath,
+    [
+      path.join(
+        __dirname,
+        '..',
+        'examples',
+        'dashboard',
+        'scripts',
+        'prune-winrt-bindings.js',
+      ),
+      bindings,
+      output,
+      source,
+      report,
+    ],
+    { encoding: 'utf8' },
+  )
+  assert.equal(result.status, 0, result.stderr)
+
+  assert.equal(
+    fs.existsSync(
+      path.join(output, 'microsoft', 'ui', 'xaml', 'UnusedOAuth.js'),
+    ),
+    false,
+  )
+  const prunedRc = fs.readFileSync(
+    path.join(output, '_runtime_classes.js'),
+    'utf8',
+  )
+  assert.match(prunedRc, /Microsoft\.UI\.Xaml\.Button/)
+  assert.doesNotMatch(prunedRc, /UnusedOAuth/)
+
+  const loadedRc = require(path.join(output, '_runtime_classes.js'))
+  assert.deepEqual(loadedRc.registeredNames(), ['Microsoft.UI.Xaml.Button'])
+  assert.equal(typeof loadedRc.loadButton(), 'function')
+})

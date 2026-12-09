@@ -14,6 +14,7 @@ import type { Child } from '../core/vnode'
 import type { NativeCollection } from '../renderer/renderer'
 import {
   createProjectedValueOwner,
+  type ProjectedReleaseCallback,
   type ProjectedValueOwner,
 } from '../runtime/projected-owner'
 
@@ -170,7 +171,10 @@ export interface RouterNavigationViewShellOptions<
     ReleaseResult,
     PromiseLike<unknown>
   > extends never
-    ? { bivariance(value: object): ReleaseResult }['bivariance']
+    ? ProjectedReleaseCallback<
+        object | null | undefined,
+        ReleaseResult
+      >
     : never
   readonly createProjectedOwner?: <
     Value extends object,

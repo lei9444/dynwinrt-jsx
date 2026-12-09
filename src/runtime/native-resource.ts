@@ -2,6 +2,7 @@ import {
   registerScopedCleanup,
   type Cleanup,
 } from '../core/reactive'
+import type { ProjectedReleaseCallback } from './projected-owner'
 
 interface NativeResourceEntry<Value extends object> {
   readonly value: Value
@@ -9,10 +10,10 @@ interface NativeResourceEntry<Value extends object> {
   completed: boolean
 }
 
-export interface NativeResourceOwnerOptions {
-  readonly releaseProjected?: {
-    bivariance(value: object): void
-  }['bivariance']
+export interface NativeResourceOwnerOptions<
+  ReleaseValue = object | null | undefined,
+> {
+  readonly releaseProjected?: ProjectedReleaseCallback<ReleaseValue>
 }
 
 export interface NativeResourceOwner {
@@ -35,8 +36,10 @@ export interface NativeResourceOwner {
   dispose(): void
 }
 
-export function createNativeResourceOwner(
-  options: NativeResourceOwnerOptions = {},
+export function createNativeResourceOwner<
+  ReleaseValue = object,
+>(
+  options: NativeResourceOwnerOptions<ReleaseValue> = {},
 ): NativeResourceOwner {
   const entries: NativeResourceEntry<object>[] = []
   const byValue = new Map<
@@ -144,7 +147,9 @@ export function createNativeResourceOwner(
       }
       return own(
         value,
-        options.releaseProjected as (value: object) => void,
+        options.releaseProjected as unknown as (
+          value: object,
+        ) => void,
       )
     },
     defer,

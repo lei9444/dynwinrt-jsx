@@ -18,6 +18,7 @@ import {
 import {
   type ResourceReference,
 } from '../winui/resource'
+import type { ProjectedReleaseCallback } from '../runtime/projected-owner'
 import {
   Fragment,
   isDynamicNode,
@@ -95,11 +96,11 @@ export type NativePropertyConverter = (
   property: string,
 ) => unknown
 
-export interface RendererOptions {
+export interface RendererOptions<
+  ReleaseValue = object | null | undefined,
+> {
   inspector?: RendererInspectorOptions
-  releaseNative?: {
-    bivariance(value: object): void
-  }['bivariance']
+  releaseNative?: ProjectedReleaseCallback<ReleaseValue>
   asCollection?: (
     value: unknown,
     owner: object,
@@ -1531,6 +1532,8 @@ export class Renderer {
 
 }
 
-export function createRenderer(options: RendererOptions = {}): Renderer {
-  return new Renderer(options)
+export function createRenderer<
+  ReleaseValue = object,
+>(options: RendererOptions<ReleaseValue> = {}): Renderer {
+  return new Renderer(options as RendererOptions)
 }

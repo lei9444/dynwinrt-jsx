@@ -43,8 +43,10 @@ extends NativeResourceOwner {
   stopAll(target: object): void
 }
 
-export function createCompositionOwner(
-  options: NativeResourceOwnerOptions = {},
+export function createCompositionOwner<
+  ReleaseValue = object,
+>(
+  options: NativeResourceOwnerOptions<ReleaseValue> = {},
 ): CompositionOwner {
   const resources = createNativeResourceOwner(options)
   const xamlCleanups =

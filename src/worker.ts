@@ -32,6 +32,7 @@ import {
 import {
   createProjectedOwnership,
   type ProjectedOwnership,
+  type ProjectedReleaseCallback,
 } from './runtime/projected-owner'
 import {
   createWinUIWorkerRuntimeBase,
@@ -268,9 +269,7 @@ export interface RunWinUIWorkerAppOptions<
   readonly application: WinUIWorkerApplicationHost
   readonly createRenderer: () => Renderer
   readonly createWindow: () => Window
-  readonly releaseProjectedValue?: {
-    bivariance(value: object): void
-  }['bivariance']
+  readonly releaseProjectedValue?: ProjectedReleaseCallback
   readonly configureWindow?: (
     context: WinUIWorkerAppContext<
       Window,
@@ -324,12 +323,8 @@ export interface WinUIAppBindingNamespace
     WinUIWorkerActivatableWindow<WinUIWorkerAppWindow>
   readonly createProjectedLifetimeScope:
     () => WinUIProjectedLifetimeScope
-  readonly releaseProjected: {
-    bivariance(value: object): void
-  }['bivariance']
-  readonly disposeComposition?: {
-    bivariance(value: object): void
-  }['bivariance']
+  readonly releaseProjected: ProjectedReleaseCallback
+  readonly disposeComposition?: ProjectedReleaseCallback
 }
 
 type WinUIAppWindow<

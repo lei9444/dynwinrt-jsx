@@ -131,14 +131,24 @@ export function ownProjectedValue<
   return value
 }
 
+export type ProjectedReleaseCallback<
+  Value = object | null | undefined,
+  Result = void,
+> = [NonNullable<Value>] extends [never]
+  ? never
+  : [NonNullable<Value>] extends [object]
+    ? { bivariance(value: Value): Result }['bivariance']
+    : never
+
 export function createProjectedOwnership<
+  ReleaseValue = object,
   Result = void,
 >(
   release: Extract<
     Result,
     PromiseLike<unknown>
   > extends never
-    ? { bivariance(value: object): Result }['bivariance']
+    ? ProjectedReleaseCallback<ReleaseValue, Result>
     : never,
 ): ProjectedOwnership
 export function createProjectedOwnership(

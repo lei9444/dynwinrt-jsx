@@ -80,13 +80,17 @@ export type WinUIRendererCapabilities = Readonly<
   Record<WinUIRendererCapability, boolean>
 >
 
-export interface WinUIRendererOptions extends RendererOptions {
+export interface WinUIRendererOptions<
+  ReleaseValue = object | null | undefined,
+> extends RendererOptions<ReleaseValue> {
   readonly attachedProperties?: AttachedPropertyRegistrations
 }
 
 export interface WinUIRendererPreset {
   readonly capabilities: WinUIRendererCapabilities
-  createRenderer(options?: WinUIRendererOptions): Renderer
+  createRenderer<ReleaseValue = object>(
+    options?: WinUIRendererOptions<ReleaseValue>,
+  ): Renderer
 }
 
 function hasStaticMethods(
@@ -206,7 +210,9 @@ export function createWinUIRendererPreset(
   const capabilities = createCapabilities(bindings)
   return Object.freeze({
     capabilities,
-    createRenderer(options: WinUIRendererOptions = {}) {
+    createRenderer<ReleaseValue = object>(
+      options: WinUIRendererOptions<ReleaseValue> = {},
+    ) {
       return createWinUIRenderer(bindings, options)
     },
   })
@@ -684,9 +690,11 @@ export function color(
   return { a, r, g, b }
 }
 
-export function createWinUIRenderer(
+export function createWinUIRenderer<
+  ReleaseValue = object,
+>(
   bindings: WinUIBindings,
-  options: WinUIRendererOptions = {},
+  options: WinUIRendererOptions<ReleaseValue> = {},
 ): Renderer {
   const resourceRuntime = createWinUIResourceRuntime(
     bindings,
@@ -761,7 +769,7 @@ export function createWinUIRenderer(
   }
 
   return createRenderer({
-    ...options,
+    ...(options as WinUIRendererOptions),
     propertySetters,
     propertyConverters,
     asCollection:

@@ -273,7 +273,7 @@
         {
           "name": "createCompositionOwner",
           "kind": "function",
-          "signature": "(options?: import(\"<repo>/src/runtime/native-resource\").NativeResourceOwnerOptions): import(\"<repo>/src/winui/composition\").CompositionOwner"
+          "signature": "<ReleaseValue = object>(options?: import(\"<repo>/src/runtime/native-resource\").NativeResourceOwnerOptions<ReleaseValue>): import(\"<repo>/src/winui/composition\").CompositionOwner"
         },
         {
           "name": "createContext",
@@ -373,7 +373,7 @@
         {
           "name": "createNativeResourceOwner",
           "kind": "function",
-          "signature": "(options?: import(\"<repo>/src/runtime/native-resource\").NativeResourceOwnerOptions): import(\"<repo>/src/runtime/native-resource\").NativeResourceOwner"
+          "signature": "<ReleaseValue = object>(options?: import(\"<repo>/src/runtime/native-resource\").NativeResourceOwnerOptions<ReleaseValue>): import(\"<repo>/src/runtime/native-resource\").NativeResourceOwner"
         },
         {
           "name": "createNavigationHost",
@@ -398,7 +398,7 @@
         {
           "name": "createProjectedOwnership",
           "kind": "function",
-          "signature": "<Result = void>(release: Extract<Result, PromiseLike<unknown>> extends never ? { bivariance(value: object): Result; }[\"bivariance\"] : never): import(\"<repo>/src/runtime/projected-owner\").ProjectedOwnership"
+          "signature": "<ReleaseValue = object, Result = void>(release: Extract<Result, PromiseLike<unknown>> extends never ? import(\"<repo>/src/runtime/projected-owner\").ProjectedReleaseCallback<ReleaseValue, Result> : never): import(\"<repo>/src/runtime/projected-owner\").ProjectedOwnership"
         },
         {
           "name": "createProjectedValueOwner",
@@ -418,7 +418,7 @@
         {
           "name": "createRenderer",
           "kind": "function",
-          "signature": "(options?: import(\"<repo>/src/renderer/renderer\").RendererOptions): import(\"<repo>/src/renderer/renderer\").Renderer"
+          "signature": "<ReleaseValue = object>(options?: import(\"<repo>/src/renderer/renderer\").RendererOptions<ReleaseValue>): import(\"<repo>/src/renderer/renderer\").Renderer"
         },
         {
           "name": "createRendererOwnershipCounts",
@@ -523,7 +523,7 @@
         {
           "name": "createWinUIRenderer",
           "kind": "function",
-          "signature": "(bindings: import(\"<repo>/src/winui/winui\").WinUIBindings, options?: import(\"<repo>/src/winui/winui\").WinUIRendererOptions): import(\"<repo>/src/renderer/renderer\").Renderer"
+          "signature": "<ReleaseValue = object>(bindings: import(\"<repo>/src/winui/winui\").WinUIBindings, options?: import(\"<repo>/src/winui/winui\").WinUIRendererOptions<ReleaseValue>): import(\"<repo>/src/renderer/renderer\").Renderer"
         },
         {
           "name": "createWinUIRendererPreset",
@@ -1118,7 +1118,7 @@
         {
           "name": "NativeResourceOwnerOptions",
           "kind": "interface",
-          "signature": "import(\"<repo>/src/runtime/native-resource\").NativeResourceOwnerOptions"
+          "signature": "import(\"<repo>/src/runtime/native-resource\").NativeResourceOwnerOptions<ReleaseValue>"
         },
         {
           "name": "NativeSlotAdapter",
@@ -1398,7 +1398,7 @@
         {
           "name": "RendererOptions",
           "kind": "interface",
-          "signature": "import(\"<repo>/src/renderer/renderer\").RendererOptions"
+          "signature": "import(\"<repo>/src/renderer/renderer\").RendererOptions<ReleaseValue>"
         },
         {
           "name": "RendererOwnershipCounts",
@@ -2028,7 +2028,7 @@
         {
           "name": "WinUIRendererOptions",
           "kind": "interface",
-          "signature": "import(\"<repo>/src/winui/winui\").WinUIRendererOptions"
+          "signature": "import(\"<repo>/src/winui/winui\").WinUIRendererOptions<ReleaseValue>"
         },
         {
           "name": "WinUIRendererPreset",
@@ -3433,7 +3433,7 @@
         {
           "name": "WinUIRendererOptions",
           "kind": "interface",
-          "signature": "import(\"<repo>/src/winui/winui\").WinUIRendererOptions"
+          "signature": "import(\"<repo>/src/winui/winui\").WinUIRendererOptions<ReleaseValue>"
         },
         {
           "name": "WinUIRendererPreset",
@@ -3573,7 +3573,7 @@
         {
           "name": "createCompositionOwner",
           "kind": "function",
-          "signature": "(options?: import(\"<repo>/src/runtime/native-resource\").NativeResourceOwnerOptions): import(\"<repo>/src/winui/composition\").CompositionOwner"
+          "signature": "<ReleaseValue = object>(options?: import(\"<repo>/src/runtime/native-resource\").NativeResourceOwnerOptions<ReleaseValue>): import(\"<repo>/src/winui/composition\").CompositionOwner"
         },
         {
           "name": "createHotReloadSession",
@@ -3588,12 +3588,12 @@
         {
           "name": "createNativeResourceOwner",
           "kind": "function",
-          "signature": "(options?: import(\"<repo>/src/runtime/native-resource\").NativeResourceOwnerOptions): import(\"<repo>/src/runtime/native-resource\").NativeResourceOwner"
+          "signature": "<ReleaseValue = object>(options?: import(\"<repo>/src/runtime/native-resource\").NativeResourceOwnerOptions<ReleaseValue>): import(\"<repo>/src/runtime/native-resource\").NativeResourceOwner"
         },
         {
           "name": "createProjectedOwnership",
           "kind": "function",
-          "signature": "<Result = void>(release: Extract<Result, PromiseLike<unknown>> extends never ? { bivariance(value: object): Result; }[\"bivariance\"] : never): import(\"<repo>/src/runtime/projected-owner\").ProjectedOwnership"
+          "signature": "<ReleaseValue = object, Result = void>(release: Extract<Result, PromiseLike<unknown>> extends never ? import(\"<repo>/src/runtime/projected-owner\").ProjectedReleaseCallback<ReleaseValue, Result> : never): import(\"<repo>/src/runtime/projected-owner\").ProjectedOwnership"
         },
         {
           "name": "createProjectedValueOwner",
@@ -3603,7 +3603,7 @@
         {
           "name": "createRenderer",
           "kind": "function",
-          "signature": "(options?: import(\"<repo>/src/renderer/renderer\").RendererOptions): import(\"<repo>/src/renderer/renderer\").Renderer"
+          "signature": "<ReleaseValue = object>(options?: import(\"<repo>/src/renderer/renderer\").RendererOptions<ReleaseValue>): import(\"<repo>/src/renderer/renderer\").Renderer"
         },
         {
           "name": "createWinUIAttachedPropertyRegistrations",
@@ -3618,7 +3618,7 @@
         {
           "name": "createWinUIRenderer",
           "kind": "function",
-          "signature": "(bindings: import(\"<repo>/src/winui/winui\").WinUIBindings, options?: import(\"<repo>/src/winui/winui\").WinUIRendererOptions): import(\"<repo>/src/renderer/renderer\").Renderer"
+          "signature": "<ReleaseValue = object>(bindings: import(\"<repo>/src/winui/winui\").WinUIBindings, options?: import(\"<repo>/src/winui/winui\").WinUIRendererOptions<ReleaseValue>): import(\"<repo>/src/renderer/renderer\").Renderer"
         },
         {
           "name": "HotReloadOptions",
@@ -3748,7 +3748,7 @@
         {
           "name": "NativeResourceOwnerOptions",
           "kind": "interface",
-          "signature": "import(\"<repo>/src/runtime/native-resource\").NativeResourceOwnerOptions"
+          "signature": "import(\"<repo>/src/runtime/native-resource\").NativeResourceOwnerOptions<ReleaseValue>"
         },
         {
           "name": "NativeSlotAdapter",
@@ -3808,7 +3808,7 @@
         {
           "name": "RendererOptions",
           "kind": "interface",
-          "signature": "import(\"<repo>/src/renderer/renderer\").RendererOptions"
+          "signature": "import(\"<repo>/src/renderer/renderer\").RendererOptions<ReleaseValue>"
         },
         {
           "name": "RenderHandle",
@@ -4748,7 +4748,7 @@
         {
           "name": "createProjectedOwnership",
           "kind": "function",
-          "signature": "<Result = void>(release: Extract<Result, PromiseLike<unknown>> extends never ? { bivariance(value: object): Result; }[\"bivariance\"] : never): ProjectedOwnership"
+          "signature": "<ReleaseValue = object, Result = void>(release: Extract<Result, PromiseLike<unknown>> extends never ? ProjectedReleaseCallback<ReleaseValue, Result> : never): ProjectedOwnership"
         },
         {
           "name": "createProjectedValueOwner",
@@ -5456,7 +5456,7 @@
     },
     {
       "file": "renderer/renderer.d.ts",
-      "sha256": "3f06a36425ea310fa6744aecdd09e1d9313418f36782131ffebdcf3ab8c39806"
+      "sha256": "fede8d8403ee9e5d4bac484e6340f9f742508bccecacd7ccf35df360ee8b4ca3"
     },
     {
       "file": "runtime/bridge.d.ts",
@@ -5492,7 +5492,7 @@
     },
     {
       "file": "runtime/native-resource.d.ts",
-      "sha256": "e36b682a283c76f9451730a65c8be9967cbad327c982c307614d14005dc443df"
+      "sha256": "11a280af1e90b979cacddaeb8153093e4ca41c07f1954422738907dd52b78c17"
     },
     {
       "file": "runtime/persistence.d.ts",
@@ -5500,7 +5500,7 @@
     },
     {
       "file": "runtime/projected-owner.d.ts",
-      "sha256": "acbf905221b45701e57941cb7073a2f8f1eaa86caea0b75ddcfb49e4a2cca1b9"
+      "sha256": "55813b985797a9025ba36b1cf476b0f371778ab2fbfd444236d6e858217dd89d"
     },
     {
       "file": "runtime/worker-session.d.ts",
@@ -5516,7 +5516,7 @@
     },
     {
       "file": "winui/composition.d.ts",
-      "sha256": "16898e0c408cc1d1400cde1c4c18b11fa82ced4e94a91767dc64f2a393059068"
+      "sha256": "ec4baaac6bf33e5a7f858a7134e39c58d7c88ec4d9e62af8ea94e5f0d5e8625d"
     },
     {
       "file": "winui/dialog.d.ts",
@@ -5564,7 +5564,7 @@
     },
     {
       "file": "winui/router.d.ts",
-      "sha256": "868d44b5fa3cae487e6bbf128a7715226ef0480ea4ee88cf769343a1612c8032"
+      "sha256": "24693f4fc8ebb4072215a16f5c11da67629c4b477d49a0bf1a76616954d7e343"
     },
     {
       "file": "winui/scroll-viewer.d.ts",
@@ -5604,11 +5604,11 @@
     },
     {
       "file": "winui/winui.d.ts",
-      "sha256": "739813f5ddbba9c0fd238f4f5b5ccabd6874db5b12f778e0277233a4164181a0"
+      "sha256": "5ac3fcecbf10dee8ba52a8b1ed08c39a021c6dfc1e6c9504d033eda40061dfab"
     },
     {
       "file": "worker.d.ts",
-      "sha256": "8d68fc9714a7eda6ba2fc77ec72319f546896e5f86f659e280bebe039d139568"
+      "sha256": "e507228c01906293a23f02645b6574dc0dfeb3a9c9359ec9341914e285d18b49"
     }
   ]
 }

@@ -1839,8 +1839,16 @@ const wave5BoundPicker = bindWindowOwner(
 void wave5BoundPicker
 
 const releaseWave5Object = (_value: Wave5DynWinRtObject): void => {}
+const releaseWave6Variadic = (
+  ..._values: Array<
+    Wave5DynWinRtValue | Wave5DynWinRtObject | null | undefined
+  >
+): void => {}
 layeredCreateRenderer({
   releaseNative: releaseWave5Object,
+})
+layeredCreateRenderer({
+  releaseNative: releaseWave6Variadic,
 })
 layeredCreateRenderer({
   releaseNative(value) {
@@ -1854,7 +1862,11 @@ layeredCreateRenderer({
 createNativeResourceOwner({
   releaseProjected: releaseWave5Object,
 })
+createNativeResourceOwner({
+  releaseProjected: releaseWave6Variadic,
+})
 createProjectedOwnership(releaseWave5Object)
+createProjectedOwnership(releaseWave6Variadic)
 createProjectedOwnership((value) => {
   void value.constructor
 })
