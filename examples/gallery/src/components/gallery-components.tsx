@@ -1,6 +1,5 @@
 import {
   computed,
-  createFontFamily,
   gridLength,
   readSignal,
   signal,
@@ -17,7 +16,6 @@ import {
 import {
   Clipboard,
   DataPackage,
-  FontFamily,
   Grid,
   HorizontalAlignment,
   Orientation,
@@ -74,10 +72,6 @@ export function CodeBlock(props: {
   readonly copied: ReadonlySignal<boolean>
   readonly onCopy: () => void
 }) {
-  const codeFont = createFontFamily(
-    FontFamily,
-    'Cascadia Code, Consolas',
-  )
   return (
     <LayoutGrid>
       <UI.ScrollViewer
@@ -93,7 +87,7 @@ export function CodeBlock(props: {
       >
         <UI.TextBlock
           padding={thickness(16, 16, 56, 16)}
-          fontFamily={codeFont}
+          fontFamily="Cascadia Code, Consolas"
           isTextSelectionEnabled
           text={props.code.trim()}
           textWrapping={TextWrapping.NoWrap}

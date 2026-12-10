@@ -1,5 +1,5 @@
-import { createSymbolIcon, signal } from 'dynwinrt-jsx'
-import { Symbol, SymbolIcon } from '#winapp/bindings'
+import { signal, symbolIcon } from 'dynwinrt-jsx'
+import { Symbol } from '#winapp/bindings'
 import {
   type AppContext,
   GalleryAppBarButton,
@@ -42,7 +42,7 @@ export function CommandBarFlyoutPage(context: AppContext) {
       >
         <GalleryAppBarButton
           automationId="GalleryCommandBarFlyoutShow"
-          icon={createSymbolIcon(SymbolIcon, Symbol.OpenWith)}
+          icon={symbolIcon(Symbol.OpenWith)}
           label="Open commands"
         >
           <GalleryCommandBarFlyout
@@ -51,23 +51,23 @@ export function CommandBarFlyoutPage(context: AppContext) {
                 key="settings"
                 automationId="GalleryCommandBarFlyoutSettings"
                 label="Settings"
-                icon={createSymbolIcon(SymbolIcon, Symbol.Setting)}
+                icon={symbolIcon(Symbol.Setting)}
               />,
               <UI.AppBarButton
                 key="help"
                 label="Help"
-                icon={createSymbolIcon(SymbolIcon, Symbol.Help)}
+                icon={symbolIcon(Symbol.Help)}
               />,
             ]}
           >
             <UI.AppBarButton
               automationId="GalleryCommandBarFlyoutCopy"
               label="Copy"
-              icon={createSymbolIcon(SymbolIcon, Symbol.Copy)}
+              icon={symbolIcon(Symbol.Copy)}
             />
             <UI.AppBarButton
               label="Share"
-              icon={createSymbolIcon(SymbolIcon, Symbol.Share)}
+              icon={symbolIcon(Symbol.Share)}
             />
           </GalleryCommandBarFlyout>
         </GalleryAppBarButton>

@@ -5,7 +5,10 @@ import {
 } from '../renderer/native'
 import { adapter } from '../renderer/adapters'
 import type { MaybeSignal } from '../core/reactive'
-import type { NativeCollection } from '../renderer/renderer'
+import {
+  ownedPropertyValue,
+  type NativeCollection,
+} from '../renderer/renderer'
 
 export type WinUIGridUnitType = 0 | 1 | 2
 
@@ -170,7 +173,7 @@ export function createGridControl<
           if (track.max !== undefined) {
             row.maxHeight = track.max
           }
-          return row
+          return ownedPropertyValue(row)
         },
       }),
       columnDefinitions: adapter.collection<Grid>({
@@ -191,7 +194,7 @@ export function createGridControl<
           if (track.max !== undefined) {
             column.maxWidth = track.max
           }
-          return column
+          return ownedPropertyValue(column)
         },
       }),
     },

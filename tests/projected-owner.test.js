@@ -103,3 +103,150 @@ test('scoped ownership releases when no scope is active', () => {
   )
   assert.deepEqual(released, [value])
 })
+
+test('ownProjected and useProjected automatically bind to renderer scope including Show and For unmount', () => {
+  const {
+    For,
+    Show,
+    ownProjected,
+    signal,
+    useProjected,
+  } = require('../dist/index.js')
+  const { FakePanel } = require('./fakes')
+  const UI = createControls({
+    Panel: FakePanel,
+    TextBlock: FakeTextBlock,
+  })
+  const released = []
+  const showVisible = signal(true)
+  const items = signal([{ id: 'a' }, { id: 'b' }])
+  const ownedObjects = []
+
+  function App() {
+    const rootOwned = ownProjected({ label: 'root' })
+    ownedObjects.push(rootOwned)
+    return jsx(UI.Panel, {
+      children: [
+        jsx(Show, {
+          when: showVisible,
+          children: () => {
+            const branchObj = useProjected(() => ({ label: 'show' }))
+            ownedObjects.push(branchObj)
+            return jsx(UI.TextBlock, { text: 'Shown' })
+          },
+        }),
+        jsx(For, {
+          each: items,
+          key: (item) => item.id,
+          children: (item) => {
+            const entryObj = ownProjected({ label: `item:${item.peek().id}` })
+            ownedObjects.push(entryObj)
+            return jsx(UI.TextBlock, { text: item.peek().id })
+          },
+        }),
+      ],
+    })
+  }
+
+  const renderer = createRenderer({
+    releaseProjected(value) {
+      released.push(value)
+    },
+  })
+  const handle = renderer.render(jsx(App, {}), new FakeWindow())
+
+  showVisible.value = false
+  assert.deepEqual(released, [ownedObjects[1]])
+
+  items.value = [{ id: 'a' }]
+  assert.deepEqual(released, [ownedObjects[1], ownedObjects[3]])
+
+  handle.dispose()
+  assert.ok(released.includes(ownedObjects[0]))
+  assert.ok(released.includes(ownedObjects[2]))
+  assert.equal(released.length, 4)
+})
+
+test('ownProjected and useProjected feature-detect ProjectedLifetimeScope.createChildScope() and sameWinrtObject', () => {
+  const {
+    provideProjectedScope,
+    ownProjected,
+    sameProjectedObject,
+    useProjected,
+    createRoot,
+  } = require('../dist/index.js')
+
+  const disposedScopes = []
+  const trackedInScopes = new Map()
+  const fallbackReleased = []
+  let activeScope = null
+
+  const createMockProjectionScope = (name) => {
+    const tracked = []
+    const scope = {
+      name,
+      disposed: false,
+      tracked,
+      createChildScope() {
+        return createMockProjectionScope(`${name}.child`)
+      },
+      run(callback) {
+        const previous = activeScope
+        activeScope = scope
+        try {
+          return callback()
+        }
+        finally {
+          activeScope = previous
+        }
+      },
+      track(value) {
+        tracked.push(value)
+        return value
+      },
+      dispose() {
+        scope.disposed = true
+        disposedScopes.push(name)
+        trackedInScopes.set(name, [...tracked])
+      },
+    }
+    return scope
+  }
+
+  const rootProjectionScope = createMockProjectionScope('root')
+  let createdByUse
+  let createdByOwn
+
+  createRoot((dispose) => {
+    provideProjectedScope({
+      releaseProjected(value) {
+        fallbackReleased.push(value)
+      },
+      projectionScope: rootProjectionScope,
+      sameWinrtObject(left, right) {
+        return left?.comPtr !== undefined && left.comPtr === right?.comPtr
+      },
+    })
+
+    createdByUse = useProjected(() => {
+      const created = { comPtr: 42 }
+      activeScope?.track(created)
+      return created
+    })
+    createdByOwn = ownProjected({ comPtr: 42 })
+
+    assert.equal(sameProjectedObject(createdByUse, createdByOwn), true)
+    assert.equal(sameProjectedObject(createdByUse, { comPtr: 99 }), false)
+    assert.equal(disposedScopes.length, 0)
+
+    dispose()
+  })
+
+  assert.deepEqual(disposedScopes, ['root.child'])
+  assert.deepEqual(trackedInScopes.get('root.child'), [
+    createdByUse,
+    createdByOwn,
+  ])
+  assert.deepEqual(fallbackReleased, [])
+})
+

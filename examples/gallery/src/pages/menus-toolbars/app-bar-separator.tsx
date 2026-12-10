@@ -1,8 +1,7 @@
-import { createSymbolIcon, signal } from 'dynwinrt-jsx'
+import { signal, symbolIcon } from 'dynwinrt-jsx'
 import {
   CommandBarDefaultLabelPosition,
   Symbol,
-  SymbolIcon,
 } from '#winapp/bindings'
 import {
   type AppContext,
@@ -44,19 +43,19 @@ export function AppBarSeparatorPage(context: AppContext) {
             <UI.AppBarButton
               key="settings"
               label="Settings"
-              icon={createSymbolIcon(SymbolIcon, Symbol.Setting)}
+              icon={symbolIcon(Symbol.Setting)}
             />,
             <UI.AppBarSeparator key="separator" />,
             <UI.AppBarButton
               key="about"
               label="About"
-              icon={createSymbolIcon(SymbolIcon, Symbol.Help)}
+              icon={symbolIcon(Symbol.Help)}
             />,
           ]}
         >
           <UI.AppBarButton
             label="Add"
-            icon={createSymbolIcon(SymbolIcon, Symbol.Add)}
+            icon={symbolIcon(Symbol.Add)}
           />
         </GalleryCommandBar>
       </SampleCard>

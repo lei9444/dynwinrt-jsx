@@ -5,7 +5,9 @@ import {
   For,
   createUri,
   gridLength,
+  onBeforeCleanup,
   onCleanup,
+  ownProjected,
   signal,
   type Capability,
   type RefObject,
@@ -61,7 +63,7 @@ export function CaptureElementPreviewPage(context: AppContext) {
   const mirrorToggle: RefObject<ToggleInstance> = { current: null }
   const snapshots = signal<readonly BitmapImage[]>([])
   const abort = new AbortController()
-  const mirrorTransform = new ScaleTransform()
+  const mirrorTransform = ownProjected(new ScaleTransform())
   mirrorTransform.scaleX = -1
   let activePreview: { source: MediaSource; capture: MediaCapture } | null = null
   let disposed = false
@@ -213,39 +215,40 @@ export function CaptureElementPreviewPage(context: AppContext) {
       stream.close()
     }
   }
-  const setPreviewHost = (next: MediaPlayerElement | null) => {
+  onBeforeCleanup(() => {
     const host = preview.current
-    preview.current = next
-    if (!host || host === next || !activePreview) return
-
-    // ref(null) runs before the renderer releases the host; page cleanup may run later.
+    if (!activePreview) {
+      return
+    }
     const { source, capture } = activePreview
     activePreview = null
     let firstError: unknown
-    try {
-      host.mediaPlayer?.pause()
-    }
-    catch (error: unknown) {
-      firstError = error
-    }
-    try {
-      host.setValue(MediaPlayerElement.sourceProperty, null)
-      for (const resource of [source, capture]) {
-        try {
-          resource.close()
-        }
-        catch (error: unknown) {
-          firstError ??= error
-        }
+    if (host) {
+      try {
+        host.mediaPlayer?.pause()
+      }
+      catch (error: unknown) {
+        firstError = error
+      }
+      try {
+        host.setValue(MediaPlayerElement.sourceProperty, null)
+      }
+      catch (error: unknown) {
+        firstError ??= error
       }
     }
-    catch (error: unknown) {
-      firstError ??= error
+    for (const resource of [source, capture]) {
+      try {
+        resource.close()
+      }
+      catch (error: unknown) {
+        firstError ??= error
+      }
     }
     if (firstError !== undefined) {
       throw firstError
     }
-  }
+  })
   onCleanup(() => {
     disposed = true
     abort.abort()
@@ -357,7 +360,7 @@ preview.source = MediaSource.createFromMediaFrameSource(frameSource)`}
             verticalAlignment={1}
           />
           <UI.MediaPlayerElement
-            ref={setPreviewHost}
+            ref={preview}
             automationId="GalleryMediaCameraPreview"
             gridRow={1}
             autoPlay

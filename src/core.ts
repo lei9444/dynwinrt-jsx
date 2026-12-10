@@ -5,6 +5,7 @@ export {
   createScope,
   effect,
   isSignal,
+  onBeforeCleanup,
   onCleanup,
   onMount,
   readSignal,

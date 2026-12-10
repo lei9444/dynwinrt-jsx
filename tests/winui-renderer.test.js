@@ -524,3 +524,249 @@ test('WinUI renderer supports Wave 6 auto-boxing without PropertyValue or IRefer
     Module._load = originalLoad
   }
 })
+
+test('primitiveText reuses owned TextBlock across reactive updates and releases without releasing user objects', () => {
+  const { signal } = require('../dist/index.js')
+  const createdTextBlocks = []
+  const released = []
+
+  class TrackedTextBlock {
+    text = ''
+    constructor() {
+      createdTextBlocks.push(this)
+    }
+  }
+
+  class TrackedButton {
+    content = null
+  }
+
+  const UI = createControls({ Button: TrackedButton })
+  const renderer = createWinUIRenderer(
+    {
+      TextBlock: TrackedTextBlock,
+      releaseProjected(value) {
+        released.push(value)
+      },
+    },
+    {
+      releaseNative(value) {
+        released.push(value)
+      },
+    },
+  )
+
+  const label = signal('Step 0')
+  const window = new TestWindow()
+  const handle = renderer.render(
+    UI.Button({ content: label }),
+    window,
+  )
+  const button = window.content
+  const initialTextBlock = button.content
+  assert.equal(createdTextBlocks.length, 1)
+  assert.equal(initialTextBlock.text, 'Step 0')
+
+  for (let i = 1; i <= 10; i += 1) {
+    label.value = `Step ${i}`
+    assert.equal(button.content, initialTextBlock)
+    assert.equal(initialTextBlock.text, `Step ${i}`)
+  }
+  assert.equal(createdTextBlocks.length, 1)
+  assert.equal(released.length, 0)
+
+  // Switching to a user-owned object releases the framework-owned TextBlock, never the user object.
+  const userTextBlock = new TrackedTextBlock()
+  userTextBlock.text = 'User owned'
+  label.value = userTextBlock
+  assert.equal(button.content, userTextBlock)
+  assert.deepEqual(released, [initialTextBlock])
+
+  // Switching back to a primitive creates a new owned TextBlock and releases it on unmount.
+  label.value = 'Back to primitive'
+  const secondOwned = button.content
+  assert.notEqual(secondOwned, userTextBlock)
+  assert.equal(secondOwned.text, 'Back to primitive')
+
+  handle.dispose()
+  assert.ok(released.includes(initialTextBlock))
+  assert.ok(released.includes(secondOwned))
+  assert.ok(released.includes(button))
+  assert.equal(released.includes(userTextBlock), false)
+})
+
+test('declarative brush, fontFamily, icon, and boxed converters release on update, rollback, and unmount', () => {
+  const {
+    color,
+    fontIcon,
+    signal,
+    symbolIcon,
+  } = require('../dist/index.js')
+  const allocated = new Set()
+  const released = []
+  const track = (instance) => {
+    allocated.add(instance)
+    return instance
+  }
+
+  class TrackedSolidColorBrush {
+    constructor(value) {
+      this.color = value
+      track(this)
+    }
+  }
+  class TrackedFontFamily {
+    constructor(name) {
+      this.source = name
+      track(this)
+    }
+  }
+  class TrackedSymbolIcon {
+    constructor(symbol) {
+      this.symbol = symbol
+      track(this)
+    }
+  }
+  class TrackedFontIcon {
+    glyph = ''
+    fontFamily = null
+    fontSize = 0
+    constructor() {
+      track(this)
+    }
+  }
+  class TrackedControl {
+    isThreeState = false
+    isChecked = null
+    _background = null
+    foreground = null
+    borderBrush = null
+    fontFamily = null
+    icon = null
+    queryIcon = null
+    failBackground = false
+
+    get background() {
+      return this._background
+    }
+
+    set background(value) {
+      if (this.failBackground) {
+        throw new Error('background rejected')
+      }
+      this._background = value
+    }
+  }
+
+  const bindings = {
+    SolidColorBrush: TrackedSolidColorBrush,
+    FontFamily: TrackedFontFamily,
+    SymbolIcon: TrackedSymbolIcon,
+    FontIcon: TrackedFontIcon,
+    PropertyValue: {
+      createBoolean(value) {
+        return track({ rawBool: value })
+      },
+    },
+    IReference_Boolean: {
+      from(raw) {
+        return track({ refBool: raw.rawBool })
+      },
+    },
+    releaseProjected(value) {
+      released.push(value)
+    },
+  }
+
+  const UI = createControls({ Control: TrackedControl })
+  const bg = signal(color(10, 20, 30))
+  const font = signal('Cascadia Code')
+  const icon = signal(symbolIcon(7))
+  const queryIcon = signal(
+    fontIcon('\uE73E', { fontFamily: 'Segoe Fluent Icons', fontSize: 16 }),
+  )
+  const checked = signal(true)
+
+  const userBrush = new TrackedSolidColorBrush(color(1, 2, 3))
+  const userFont = new TrackedFontFamily('User Font')
+  const userIcon = new TrackedSymbolIcon(99)
+  allocated.delete(userBrush)
+  allocated.delete(userFont)
+  allocated.delete(userIcon)
+
+  const window = new TestWindow()
+  const renderer = createWinUIRenderer(bindings, {
+    releaseNative(value) {
+      released.push(value)
+    },
+  })
+  const handle = renderer.render(
+    UI.Control({
+      background: bg,
+      foreground: userBrush,
+      fontFamily: font,
+      icon,
+      queryIcon,
+      isChecked: checked,
+    }),
+    window,
+  )
+
+  const control = window.content
+  const firstBg = control.background
+  const firstFont = control.fontFamily
+  const firstIcon = control.icon
+  const firstQueryIcon = control.queryIcon
+  const firstQueryFont = firstQueryIcon.fontFamily
+  const firstChecked = control.isChecked
+
+  assert.ok(firstBg instanceof TrackedSolidColorBrush)
+  assert.equal(control.foreground, userBrush)
+  assert.ok(firstFont instanceof TrackedFontFamily)
+  assert.equal(firstFont.source, 'Cascadia Code')
+  assert.ok(firstIcon instanceof TrackedSymbolIcon)
+  assert.equal(firstIcon.symbol, 7)
+  assert.ok(firstQueryIcon instanceof TrackedFontIcon)
+  assert.equal(firstQueryIcon.glyph, '\uE73E')
+  assert.ok(firstQueryFont instanceof TrackedFontFamily)
+  assert.deepEqual(firstChecked, { refBool: true })
+
+  // Reactive updates release previous converted objects (and intermediate PropertyValues immediately).
+  bg.value = color(40, 50, 60)
+  font.value = userFont
+  icon.value = userIcon
+  queryIcon.value = symbolIcon(11)
+  checked.value = false
+
+  assert.ok(released.includes(firstBg))
+  assert.ok(released.includes(firstFont))
+  assert.ok(released.includes(firstIcon))
+  assert.ok(released.includes(firstQueryIcon))
+  assert.ok(released.includes(firstQueryFont))
+  assert.ok(released.includes(firstChecked))
+  assert.equal(control.fontFamily, userFont)
+  assert.equal(control.icon, userIcon)
+
+  // Failed assignment rolls back and immediately releases newly allocated brush while keeping previous owned brush.
+  const stableBg = control.background
+  control.failBackground = true
+  assert.throws(() => {
+    bg.value = color(99, 99, 99)
+  }, /background rejected/)
+  control.failBackground = false
+  assert.equal(control.background, stableBg)
+  assert.equal(released.includes(stableBg), false)
+
+  handle.dispose()
+
+  // Every framework-allocated projected object was released exactly once; user objects were never released.
+  const releasedSet = new Set(released)
+  assert.equal(released.length, releasedSet.size)
+  for (const item of allocated) {
+    assert.ok(releasedSet.has(item), 'Expected framework-allocated object to be released')
+  }
+  assert.equal(releasedSet.has(userBrush), false)
+  assert.equal(releasedSet.has(userFont), false)
+  assert.equal(releasedSet.has(userIcon), false)
+})
+

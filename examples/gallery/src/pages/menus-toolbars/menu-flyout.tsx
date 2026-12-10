@@ -1,5 +1,5 @@
-import { createSymbolIcon, signal } from 'dynwinrt-jsx'
-import { Symbol, SymbolIcon } from '#winapp/bindings'
+import { signal, symbolIcon } from 'dynwinrt-jsx'
+import { Symbol } from '#winapp/bindings'
 import {
   type AppContext,
   GalleryAppBarButton,
@@ -39,19 +39,19 @@ export function MenuFlyoutPage(context: AppContext) {
       >
         <GalleryAppBarButton
           automationId="GalleryMenuFlyoutBasicShow"
-          icon={createSymbolIcon(SymbolIcon, Symbol.More)}
+          icon={symbolIcon(Symbol.More)}
           label="Options"
         >
           <UI.MenuFlyout>
             <UI.MenuFlyoutItem
               automationId="GalleryMenuFlyoutOpen"
               text="Open"
-              icon={createSymbolIcon(SymbolIcon, Symbol.OpenFile)}
+              icon={symbolIcon(Symbol.OpenFile)}
               onClick={() => select('Open selected.')}
             />
             <UI.MenuFlyoutItem
               text="Save"
-              icon={createSymbolIcon(SymbolIcon, Symbol.Save)}
+              icon={symbolIcon(Symbol.Save)}
               keyboardAcceleratorTextOverride="Ctrl+S"
               onClick={() => select('Save selected.')}
             />
@@ -77,7 +77,7 @@ export function MenuFlyoutPage(context: AppContext) {
       >
         <GalleryAppBarButton
           automationId="GalleryMenuFlyoutCascadeShow"
-          icon={createSymbolIcon(SymbolIcon, Symbol.Send)}
+          icon={symbolIcon(Symbol.Send)}
           label="Send"
         >
           <UI.MenuFlyout>

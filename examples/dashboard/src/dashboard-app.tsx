@@ -32,7 +32,6 @@ import {
   type RouterNavigationViewRouteHandle,
 } from 'dynwinrt-jsx/controls'
 import {
-  createFontFamily,
   createWinUIThemeController,
   styles,
   thickness,
@@ -57,7 +56,6 @@ import {
   DispatchingDispatcherQueuePriority as DispatcherQueuePriority,
   Flyout,
   FocusState,
-  FontFamily,
   Grid,
   HorizontalAlignment,
   IElementFactory,
@@ -242,10 +240,6 @@ function OverlayShowcase(context: DashboardAppContext) {
   onCleanup(() => {
     flyoutSession?.dispose()
   })
-  const headingFont = createFontFamily(
-    FontFamily,
-    'Segoe UI Variable Text',
-  )
   return (
     <Card>
       <UI.StackPanel spacing={10}>
@@ -255,7 +249,7 @@ function OverlayShowcase(context: DashboardAppContext) {
             tone: 'accent',
           })}
           text="Scoped guidance"
-          fontFamily={headingFont}
+          fontFamily="Segoe UI Variable Text"
         />
         <UI.StackPanel orientation={1} spacing={10}>
           <UI.Button

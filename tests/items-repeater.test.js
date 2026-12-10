@@ -648,3 +648,144 @@ test('ItemsRepeater synchronizeSource uses LIS to perform minimal mutations on s
 
   handle.dispose()
 })
+
+test('ItemsRepeater releases source, temporary IReference wrappers, and removed/unmounted sourceValues without double-release', () => {
+  const allocated = new Set()
+  const released = []
+  const track = (value) => {
+    allocated.add(value)
+    return value
+  }
+
+  const ItemsRepeater = createItemsRepeaterControl({
+    ItemsRepeater: FakeItemsRepeater,
+    ContentControl: FakeContentControl,
+    IElementFactory: {
+      create(getElement, recycleElement) {
+        let isReleased = false
+        return {
+          getElement,
+          recycleElement,
+          get released() {
+            return isReleased
+          },
+          releaseCallbacks() {
+            isReleased = true
+          },
+        }
+      },
+    },
+    IObservableVector_Object: {
+      create(items) {
+        return track(new FakeItemsSource(items))
+      },
+    },
+    PropertyValue: {
+      createInt32(value) {
+        return track({ rawInt32: value })
+      },
+    },
+    IReference_Int32: {
+      from(raw) {
+        return track({ value: raw.rawInt32 })
+      },
+    },
+  })
+
+  const items = signal([
+    { id: 'a', label: 'Alpha' },
+    { id: 'b', label: 'Beta' },
+    { id: 'c', label: 'Gamma' },
+  ])
+  const window = new FakeWindow()
+  const nativeRenderer = renderer({
+    releaseNative(value) {
+      released.push(value)
+    },
+  })
+
+  const handle = nativeRenderer.render(
+    jsx(ItemsRepeater, {
+      each: items,
+      key: (item) => item.id,
+      children: (item) =>
+        jsx(UI.TextBlock, { text: computed(() => item.value.label) }),
+    }),
+    window,
+  )
+
+  const repeater = window.content
+  const initialSource = repeater.itemsSource
+  const initialValues = [...initialSource.items]
+
+  // Realize triggers IReference_Int32.from() — temporary ref should be released immediately.
+  repeater.realize(0)
+  assert.equal(released.length, 1)
+
+  // Removing 'b' releases only 'b's sourceValue.
+  items.value = [
+    { id: 'a', label: 'Alpha' },
+    { id: 'c', label: 'Gamma' },
+  ]
+  assert.ok(released.includes(initialValues[1]))
+  assert.equal(released.includes(initialValues[0]), false)
+  assert.equal(released.includes(initialValues[2]), false)
+
+  // Duplicate key error rolls back and releases newly created sourceValue(s) for failed build.
+  assert.throws(() => {
+    items.value = [
+      { id: 'd', label: 'Delta' },
+      { id: 'd', label: 'Dup' },
+    ]
+  }, /Duplicate ItemsRepeater key/)
+
+  handle.dispose()
+
+  const releasedSet = new Set(released)
+  assert.equal(released.length, releasedSet.size)
+  assert.ok(releasedSet.has(initialSource))
+  for (const item of allocated) {
+    assert.ok(releasedSet.has(item), 'Expected ItemsRepeater projected object to be released')
+  }
+})
+
+test('ItemsRepeater runs onBeforeCleanup while item native refs are still live', () => {
+  const { onBeforeCleanup } = require('../dist')
+  const ItemsRepeater = createRepeater()
+  const items = signal([{ id: 1, label: 'One' }])
+  const released = new Set()
+  const observed = []
+  const window = new FakeWindow()
+  const nativeRenderer = renderer({
+    releaseNative(value) {
+      released.add(value)
+    },
+  })
+
+  const handle = nativeRenderer.render(
+    jsx(ItemsRepeater, {
+      each: items,
+      key: (item) => item.id,
+      children: (item) => {
+        const textRef = { current: null }
+        onBeforeCleanup(() => {
+          observed.push([
+            textRef.current !== null,
+            released.has(textRef.current),
+          ])
+        })
+        return jsx(UI.TextBlock, {
+          ref: textRef,
+          text: computed(() => item.value.label),
+        })
+      },
+    }),
+    window,
+  )
+
+  window.content.realize(0)
+  handle.dispose()
+
+  assert.deepEqual(observed, [[true, false]])
+})
+

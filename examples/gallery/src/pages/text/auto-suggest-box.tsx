@@ -1,6 +1,7 @@
 import {
-  createSymbolIcon,
+  ownProjected,
   signal,
+  symbolIcon,
   type RefObject,
 } from 'dynwinrt-jsx'
 import {
@@ -8,7 +9,6 @@ import {
   AutoSuggestionBoxTextChangeReason,
   IObservableVector_Object,
   Symbol,
-  SymbolIcon,
 } from '#winapp/bindings'
 import { type AppContext, UI } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -26,8 +26,8 @@ export function AutoSuggestBoxPage(context: AppContext) {
     current: null,
   }
   const status = signal('Type a control name.')
-  const items = IObservableVector_Object.create(
-    [...suggestions],
+  const items = ownProjected(
+    IObservableVector_Object.create([...suggestions]),
   )
 
   return (
@@ -45,7 +45,7 @@ export function AutoSuggestBoxPage(context: AppContext) {
         code={`
 <UI.AutoSuggestBox
   itemsSource={suggestions}
-  queryIcon={createSymbolIcon(SymbolIcon, Symbol.Find)}
+  queryIcon={symbolIcon(Symbol.Find)}
   onTextChanged={(sender) => status.value = sender.text}
   onQuerySubmitted={(sender) => submit(sender.text)}
 />
@@ -77,10 +77,7 @@ export function AutoSuggestBoxPage(context: AppContext) {
           automationId="GalleryAutoSuggestBoxInput"
           width={420}
           placeholderText="Type a control name"
-          queryIcon={createSymbolIcon(
-            SymbolIcon,
-            Symbol.Find,
-          )}
+          queryIcon={symbolIcon(Symbol.Find)}
           itemsSource={items}
           onTextChanged={(sender, args) => {
             if (
