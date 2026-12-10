@@ -360,6 +360,99 @@ test('defined WinUI Host debounces fs.watch changes and pushes hot reload withou
   })
 })
 
+test('defined WinUI Host canonicalizes hotReload directory via realpathSync.native before fs.watch', async (t) => {
+  const directory = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'dynwinrt-jsx-host-realpath-'),
+  )
+  t.after(() => {
+    fs.rmSync(directory, {
+      recursive: true,
+      force: true,
+    })
+  })
+  const realDistDirectory = path.join(directory, 'real-dist')
+  const junctionDirectory = path.join(directory, 'dist-junction')
+  fs.mkdirSync(realDistDirectory, { recursive: true })
+  const appFile = path.join(realDistDirectory, 'app.js')
+  fs.writeFileSync(appFile, 'module.exports = { v: 1 }\n')
+  fs.symlinkSync(realDistDirectory, junctionDirectory, 'junction')
+
+  const expectedWatchDirectory = fs.realpathSync.native(junctionDirectory)
+  assert.notEqual(junctionDirectory, expectedWatchDirectory)
+
+  const watchedPaths = []
+  const originalWatch = fs.watch
+  fs.watch = function (...args) {
+    watchedPaths.push(args[0])
+    return originalWatch.apply(this, args)
+  }
+  t.after(() => {
+    fs.watch = originalWatch
+  })
+
+  const workerMessages = []
+  let probeReadyResolve
+  const probeReady = new Promise((resolve) => {
+    probeReadyResolve = resolve
+  })
+  const { defineWinUIHost } =
+    require('../dist/host.js')
+  const host = defineWinUIHost({
+    rootDirectory: directory,
+    workerPath: path.join(
+      __dirname,
+      'fixtures',
+      'host-hot-worker.js',
+    ),
+    bootstrap: false,
+    hotReload: {
+      enabled: true,
+      directory: junctionDirectory,
+      reloadFiles: ['app.js'],
+      restartFiles: [],
+      debounceMs: 20,
+    },
+    logger: {
+      log() {},
+      warn() {},
+      error() {},
+    },
+    state: {
+      path: path.join(directory, 'state.json'),
+      defaultState: () => ({
+        version: 1,
+        status: 'starting',
+      }),
+      validate: () => true,
+      initialize: (loaded) => loaded.state,
+      validateState: () => true,
+      persist: (state) => state,
+    },
+    onWorkerMessage(message) {
+      workerMessages.push(message)
+      if (message?.type === 'hot-reload-probe-ready') {
+        probeReadyResolve()
+      }
+    },
+  })
+
+  const runPromise = host.run()
+  await probeReady
+  fs.writeFileSync(appFile, 'module.exports = { v: 2 }\n')
+
+  assert.equal(await runPromise, 0)
+  assert.deepEqual(watchedPaths, [expectedWatchDirectory])
+  const probes = workerMessages.filter(
+    (message) => message?.type === 'hot-reload-probe',
+  )
+  assert.equal(probes.length, 1)
+  assert.deepEqual(probes[0].value, {
+    type: 'hot-reload',
+    version: 1,
+    changedFiles: ['app.js'],
+  })
+})
+
 test('Worker runtime receives pushed host status via dispatcherQueue.tryEnqueue without polling timers when heartbeat is disabled', async (t) => {
   const directory = fs.mkdtempSync(
     path.join(os.tmpdir(), 'dynwinrt-jsx-runtime-push-'),

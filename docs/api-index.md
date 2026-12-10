@@ -1079,9 +1079,9 @@ Source: `src/host.ts`
 | `createRendererHeartbeatSharedState` | function | `(): SharedArrayBuffer` | `src/runtime/heartbeat.ts:23` |
 | `createRendererOwnershipCounts` | function | `(snapshot: import("<repo>/src/diagnostics").RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostics").RendererOwnershipCounts` | `src/runtime/diagnostics.ts:503` |
 | `createStateBridge` | function | `<State, Patch = never, Command = never, Event = never>(transport: import("<repo>/src/runtime/bridge").MessageTransport, options: import("<repo>/src/runtime/bridge").StateBridgeOptions<State, Patch, Command, Event>): imp…` | `src/runtime/bridge.ts:286` |
-| `DefinedWinUIHost` | interface | `import("<repo>/src/runtime/host-app").DefinedWinUIHost<State, Patch, Command, Event>` | `src/runtime/host-app.ts:241` |
-| `defineWinUIHost` | function | `<State, PersistedState, Patch = never, Command = never, Event = never>(options: import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>): import("<repo>/src/runtime/hos…` | `src/runtime/host-app.ts:423` |
-| `DefineWinUIHostOptions` | interface | `import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>` | `src/runtime/host-app.ts:207` |
+| `DefinedWinUIHost` | interface | `import("<repo>/src/runtime/host-app").DefinedWinUIHost<State, Patch, Command, Event>` | `src/runtime/host-app.ts:247` |
+| `defineWinUIHost` | function | `<State, PersistedState, Patch = never, Command = never, Event = never>(options: import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>): import("<repo>/src/runtime/hos…` | `src/runtime/host-app.ts:443` |
+| `DefineWinUIHostOptions` | interface | `import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>` | `src/runtime/host-app.ts:213` |
 | `describeDiagnosticError` | function | `(error: unknown, detail?: import("<repo>/src/runtime/diagnostics").DiagnosticErrorDetail): import("<repo>/src/runtime/diagnostics").DiagnosticErrorDescription` | `src/runtime/diagnostics.ts:461` |
 | `DiagnosticBuffer` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBuffer` | `src/runtime/diagnostic-evidence.ts:35` |
 | `DiagnosticBufferOptions` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBufferOptions` | `src/runtime/diagnostic-evidence.ts:21` |
@@ -1158,17 +1158,17 @@ Source: `src/host.ts`
 | `summarizeRendererHeartbeatTimeout` | function | `(status: import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitorStatus): import("<repo>/src/runtime/heartbeat").RendererHeartbeatTimeoutSummary` | `src/runtime/heartbeat.ts:99` |
 | `summarizeRendererInspectionIdle` | function | `(snapshot: import("<repo>/src/diagnostics").RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostic-evidence").RendererInspectionIdleSummary` | `src/runtime/diagnostic-evidence.ts:245` |
 | `UnavailableCapability` | interface | `import("<repo>/src/runtime/capability").UnavailableCapability<Details>` | `src/runtime/capability.ts:10` |
-| `WinUIHostBootstrapOptions` | interface | `import("<repo>/src/runtime/host-app").WinUIHostBootstrapOptions` | `src/runtime/host-app.ts:150` |
+| `WinUIHostBootstrapOptions` | interface | `import("<repo>/src/runtime/host-app").WinUIHostBootstrapOptions` | `src/runtime/host-app.ts:156` |
 | `WinUIHostEvidenceFileOptions` | interface | `import("<repo>/src/runtime/host-evidence").WinUIHostEvidenceFileOptions` | `src/runtime/host-evidence.ts:56` |
 | `WinUIHostEvidenceOptions` | interface | `import("<repo>/src/runtime/host-evidence").WinUIHostEvidenceOptions` | `src/runtime/host-evidence.ts:73` |
 | `WinUIHostEvidencePaths` | interface | `import("<repo>/src/runtime/host-evidence").WinUIHostEvidencePaths` | `src/runtime/host-evidence.ts:93` |
 | `WinUIHostFinalEvidenceOptions` | interface | `import("<repo>/src/runtime/host-evidence").WinUIHostFinalEvidenceOptions` | `src/runtime/host-evidence.ts:67` |
 | `WinUIHostHeartbeatEvidenceOptions` | interface | `import("<repo>/src/runtime/host-evidence").WinUIHostHeartbeatEvidenceOptions` | `src/runtime/host-evidence.ts:60` |
-| `WinUIHostHotReloadOptions` | interface | `import("<repo>/src/runtime/host-app").WinUIHostHotReloadOptions` | `src/runtime/host-app.ts:192` |
-| `WinUIHostLogger` | interface | `import("<repo>/src/runtime/host-app").WinUIHostLogger` | `src/runtime/host-app.ts:140` |
-| `WinUIHostStateOptions` | interface | `import("<repo>/src/runtime/host-app").WinUIHostStateOptions<State, PersistedState, Patch, Command, Event>` | `src/runtime/host-app.ts:164` |
-| `WinUIHostWorker` | interface | `import("<repo>/src/runtime/host-app").WinUIHostWorker` | `src/runtime/host-app.ts:88` |
-| `WinUIHostWorkerContext` | interface | `import("<repo>/src/runtime/host-app").WinUIHostWorkerContext<State>` | `src/runtime/host-app.ts:200` |
+| `WinUIHostHotReloadOptions` | interface | `import("<repo>/src/runtime/host-app").WinUIHostHotReloadOptions` | `src/runtime/host-app.ts:198` |
+| `WinUIHostLogger` | interface | `import("<repo>/src/runtime/host-app").WinUIHostLogger` | `src/runtime/host-app.ts:146` |
+| `WinUIHostStateOptions` | interface | `import("<repo>/src/runtime/host-app").WinUIHostStateOptions<State, PersistedState, Patch, Command, Event>` | `src/runtime/host-app.ts:170` |
+| `WinUIHostWorker` | interface | `import("<repo>/src/runtime/host-app").WinUIHostWorker` | `src/runtime/host-app.ts:94` |
+| `WinUIHostWorkerContext` | interface | `import("<repo>/src/runtime/host-app").WinUIHostWorkerContext<State>` | `src/runtime/host-app.ts:206` |
 
 ## `dynwinrt-jsx/worker`
 

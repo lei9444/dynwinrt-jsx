@@ -394,8 +394,14 @@ if (hotEnabled) {
     hotDebounceTimer.unref()
   }
   if (fs.existsSync(distDirectory)) {
+    const watchDirectory =
+      typeof fs.realpathSync?.native === 'function'
+        ? fs.realpathSync.native(distDirectory)
+        : typeof fs.realpathSync === 'function'
+          ? fs.realpathSync(distDirectory)
+          : distDirectory
     hotWatcher = fs.watch(
-      distDirectory,
+      watchDirectory,
       { recursive: true },
       (_eventType, rawFilename) => {
         if (hotWatcher === null || workerExited || !rawFilename) {

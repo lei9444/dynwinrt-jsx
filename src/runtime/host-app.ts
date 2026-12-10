@@ -47,8 +47,14 @@ interface HostTimers {
   clearTimeout(timer: HostTimer): void
 }
 
+interface HostRealpathSync {
+  (path: string): string
+  native?(path: string): string
+}
+
 interface HostFileSystem {
   existsSync(path: string): boolean
+  realpathSync?: HostRealpathSync
   watch(
     path: string,
     options: { readonly recursive?: boolean },
@@ -262,6 +268,20 @@ interface HostRuntimeModules {
   readonly path: HostPath
   readonly timers: HostTimers
   readonly workerThreads: HostWorkerThreads
+}
+
+function resolveWatchDirectory(
+  fs: HostFileSystem,
+  directory: string,
+): string {
+  const realpath = fs.realpathSync
+  if (typeof realpath?.native === 'function') {
+    return realpath.native(directory)
+  }
+  if (typeof realpath === 'function') {
+    return realpath(directory)
+  }
+  return directory
 }
 
 function loadHostRuntime(): HostRuntimeModules {
@@ -1164,8 +1184,12 @@ export function defineWinUIHost<
               )
               hotDebounceTimer.unref?.()
             }
-            hotWatcher = runtime.fs.watch(
+            const watchDirectory = resolveWatchDirectory(
+              runtime.fs,
               directory,
+            )
+            hotWatcher = runtime.fs.watch(
+              watchDirectory,
               { recursive: true },
               (_eventType, rawFilename) => {
                 if (
