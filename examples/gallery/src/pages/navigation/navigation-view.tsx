@@ -16,8 +16,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
-  Navigation,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -90,14 +88,14 @@ export function NavigationViewPage(context: AppContext) {
         title="Left and top navigation modes"
         description="Switch the pane orientation while selection keeps the content area synchronized."
         code={`
-<Navigation
+<UI.NavigationView
   paneDisplayMode={paneDisplayMode}
   menuItems={menuItems}
   selectedItem={selectedItem}
   onSelectionChanged={(sender) => select(sender.selectedItem)}
 >
   <PageContent />
-</Navigation>
+</UI.NavigationView>
         `}
         output={
           <UI.TextBlock
@@ -106,7 +104,7 @@ export function NavigationViewPage(context: AppContext) {
           />
         }
         options={
-          <GalleryComboBox
+          <UI.ComboBox
             automationId="GalleryNavigationViewPaneMode"
             header={<UI.TextBlock text="PaneDisplayMode" />}
             selectedIndex={paneModeIndex}
@@ -119,10 +117,10 @@ export function NavigationViewPage(context: AppContext) {
             {paneModes.map((mode) => (
               <UI.TextBlock key={mode.name} text={mode.name} />
             ))}
-          </GalleryComboBox>
+          </UI.ComboBox>
         }
       >
-        <Navigation
+        <UI.NavigationView
           automationId="GalleryNavigationViewControl"
           height={360}
           paneTitle="Navigation"
@@ -160,7 +158,7 @@ export function NavigationViewPage(context: AppContext) {
               />
             </UI.StackPanel>
           </UI.Border>
-        </Navigation>
+        </UI.NavigationView>
       </SampleCard>
     </Page>
   )

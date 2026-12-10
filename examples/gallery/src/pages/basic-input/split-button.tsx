@@ -7,7 +7,6 @@ import {
 import { SolidColorBrush } from '#winapp/bindings'
 import {
   type AppContext,
-  GallerySplitButton,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -52,7 +51,7 @@ export function SplitButtonPage(context: AppContext) {
         title="Font color"
         description="The primary side reapplies the current color, while the flyout chooses the color used by the preview text."
         code={`
-<GallerySplitButton
+<UI.SplitButton
   content={computed(() => \`Apply \${selectedColor.value}\`)}
   onClick={() => applied.value += 1}
 >
@@ -60,11 +59,11 @@ export function SplitButtonPage(context: AppContext) {
     <UI.MenuFlyoutItem text="Green" onClick={() => chooseColor('Green')} />
     <UI.MenuFlyoutItem text="Blue" onClick={() => chooseColor('Blue')} />
   </UI.MenuFlyout>
-</GallerySplitButton>
+</UI.SplitButton>
         `}
       >
         <UI.StackPanel spacing={12}>
-          <GallerySplitButton
+          <UI.SplitButton
             automationId="GalleryBasicInputSplitButtonControl"
             content={computed(
               () => `Apply ${selectedColor.value}`,
@@ -101,7 +100,7 @@ export function SplitButtonPage(context: AppContext) {
                 onClick={() => chooseColor('Gray')}
               />
             </UI.MenuFlyout>
-          </GallerySplitButton>
+          </UI.SplitButton>
           <UI.TextBlock
             foreground={selectedBrush}
             text="Lorem ipsum dolor sit amet, consectetur adipiscing elit."
@@ -118,16 +117,16 @@ export function SplitButtonPage(context: AppContext) {
         title="Text label with color choices"
         description="A text-labeled SplitButton exposes the same secondary choices and closes its MenuFlyout after selection."
         code={`
-<GallerySplitButton content="Choose color">
+<UI.SplitButton content="Choose color">
   <UI.MenuFlyout>
     <UI.MenuFlyoutItem text="Red" onClick={() => revealColor.value = 'Red'} />
     <UI.MenuFlyoutItem text="Blue" onClick={() => revealColor.value = 'Blue'} />
   </UI.MenuFlyout>
-</GallerySplitButton>
+</UI.SplitButton>
         `}
       >
         <UI.StackPanel spacing={12}>
-          <GallerySplitButton
+          <UI.SplitButton
             content={computed(() => `Choose color: ${revealColor.value}`)}
             onClick={() => {
               context.model.recordInteraction()
@@ -177,7 +176,7 @@ export function SplitButtonPage(context: AppContext) {
                 }}
               />
             </UI.MenuFlyout>
-          </GallerySplitButton>
+          </UI.SplitButton>
           <UI.TextBlock
             foreground={computed(() => brushes[revealColor.value])}
             text={computed(() => `Selected: ${revealColor.value}`)}

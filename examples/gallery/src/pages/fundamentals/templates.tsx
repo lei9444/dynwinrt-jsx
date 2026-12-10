@@ -16,7 +16,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
   type TextBoxInstance,
   UI,
 } from '../../gallery-ui'
@@ -165,9 +164,9 @@ function ComboOption({ text }) {
   )
 }
 
-<GalleryComboBox>
+<UI.ComboBox>
   {options.map((text) => <ComboOption text={text} />)}
-</GalleryComboBox>
+</UI.ComboBox>
         `}
         output={
           <UI.TextBlock
@@ -178,7 +177,7 @@ function ComboOption({ text }) {
           />
         }
       >
-        <GalleryComboBox
+        <UI.ComboBox
           automationId="GalleryTemplatesComboBox"
           header="Options"
           selectedIndex={selectedOption}
@@ -190,7 +189,7 @@ function ComboOption({ text }) {
           {options.map((text) => (
             <ComboOption key={text} text={text} />
           ))}
-        </GalleryComboBox>
+        </UI.ComboBox>
       </SampleCard>
 
       <SampleCard

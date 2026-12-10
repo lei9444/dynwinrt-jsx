@@ -29,7 +29,6 @@ import {
   VerticalAlignment,
 } from '#winapp/bindings'
 import {
-  LayoutGrid,
   type ScrollViewerInstance,
   UI,
 } from '../gallery-ui'
@@ -73,7 +72,7 @@ export function CodeBlock(props: {
   readonly onCopy: () => void
 }) {
   return (
-    <LayoutGrid>
+    <UI.Grid>
       <UI.ScrollViewer
         {...(props.automationId
           ? { automationId: props.automationId }
@@ -125,7 +124,7 @@ export function CodeBlock(props: {
           )}
         />
       </UI.Button>
-    </LayoutGrid>
+    </UI.Grid>
   )
 }
 
@@ -222,7 +221,7 @@ export function SampleCard(props: {
             background={theme.solidBackground}
             cornerRadius={topCornerRadius}
           >
-            <LayoutGrid
+            <UI.Grid
               columnDefinitions={exampleColumns}
               horizontalAlignment={HorizontalAlignment.Stretch}
             >
@@ -255,7 +254,7 @@ export function SampleCard(props: {
                   {props.options}
                 </UI.Border>
               ) : null}
-            </LayoutGrid>
+            </UI.Grid>
           </UI.Border>
           <UI.Expander
             {...(sourceToggleAutomationId
@@ -334,13 +333,13 @@ export function Page(props: {
     }
   }
   return (
-    <LayoutGrid
+    <UI.Grid
       rowDefinitions={[
         gridLength.auto(),
         gridLength.star(),
       ]}
     >
-      <LayoutGrid
+      <UI.Grid
         padding={thickness(36, 24, 36, 0)}
         rowDefinitions={[
           gridLength.auto(),
@@ -458,7 +457,7 @@ export function Page(props: {
           text={props.subtitle}
           textWrapping={TextWrapping.Wrap}
         />
-      </LayoutGrid>
+      </UI.Grid>
       <UI.ScrollViewer
         ref={scrollViewer}
         gridRow={1}
@@ -476,7 +475,7 @@ export function Page(props: {
           {props.children}
         </UI.StackPanel>
       </UI.ScrollViewer>
-    </LayoutGrid>
+    </UI.Grid>
   )
 }
 
@@ -549,7 +548,7 @@ export function PageLink(props: {
         }
       }}
     >
-      <LayoutGrid
+      <UI.Grid
         columnDefinitions={[
           gridLength.pixel(catalog ? 56 : compact ? 32 : 40),
           gridLength.star(),
@@ -604,7 +603,7 @@ export function PageLink(props: {
             ? { toolTip: computed(() => pageInfo.value.subtitle) }
             : {})}
         />
-      </LayoutGrid>
+      </UI.Grid>
     </UI.Button>
   )
 }
@@ -653,7 +652,7 @@ export function CategoryPage(props: {
       subtitle={props.subtitle}
       automationId={props.automationId}
     >
-      <LayoutGrid
+      <UI.Grid
         ref={layout}
         columnDefinitions={columns}
         rowDefinitions={rows}
@@ -679,7 +678,7 @@ export function CategoryPage(props: {
             )}
           />
         ))}
-      </LayoutGrid>
+      </UI.Grid>
     </Page>
   )
 }
@@ -726,7 +725,7 @@ export function HomeFeatureTile(props: {
           props.model.navigate(props.route)
         }}
       >
-        <LayoutGrid>
+        <UI.Grid>
           <UI.FontIcon
             glyph={'\uE8A7'}
             fontSize={14}
@@ -772,7 +771,7 @@ export function HomeFeatureTile(props: {
               textWrapping={TextWrapping.Wrap}
             />
           </UI.StackPanel>
-        </LayoutGrid>
+        </UI.Grid>
       </UI.Button>
     </UI.Border>
   )

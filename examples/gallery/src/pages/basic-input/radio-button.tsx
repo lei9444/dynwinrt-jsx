@@ -6,7 +6,6 @@ import {
 import { RadioButtons } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryRadioButtons,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -84,14 +83,14 @@ export function RadioButtonPage(context: AppContext) {
         title="RadioButtons collection"
         description="The wrapper owns native items and applies selectedIndex after its children mount."
         code={`
-<GalleryRadioButtons selectedIndex={layoutIndex} header="Layout">
+<UI.RadioButtons selectedIndex={layoutIndex} header="Layout">
   <UI.RadioButton>Compact</UI.RadioButton>
   <UI.RadioButton>Comfortable</UI.RadioButton>
-</GalleryRadioButtons>
+</UI.RadioButtons>
         `}
       >
         <UI.StackPanel spacing={10}>
-          <GalleryRadioButtons
+          <UI.RadioButtons
             ref={radioButtons}
             selectedIndex={layoutIndex}
             maxColumns={3}
@@ -110,7 +109,7 @@ export function RadioButtonPage(context: AppContext) {
             {layouts.map((layout) => (
               <UI.RadioButton key={layout}>{layout}</UI.RadioButton>
             ))}
-          </GalleryRadioButtons>
+          </UI.RadioButtons>
           <UI.TextBlock
             text={computed(
               () =>

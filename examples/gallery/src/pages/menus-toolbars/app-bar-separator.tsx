@@ -5,7 +5,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryCommandBar,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -26,7 +25,7 @@ export function AppBarSeparatorPage(context: AppContext) {
         title="Separate secondary CommandBar commands"
         description="The separator participates in the owned secondaryCommands collection."
         code={`
-<GalleryCommandBar
+<UI.CommandBar
   secondaryCommands={[
     <UI.AppBarButton label="Settings" />,
     <UI.AppBarSeparator />,
@@ -36,7 +35,7 @@ export function AppBarSeparatorPage(context: AppContext) {
         `}
         output={<UI.TextBlock text={status} />}
       >
-        <GalleryCommandBar
+        <UI.CommandBar
           automationId="GalleryAppBarSeparatorCommandBar"
           defaultLabelPosition={CommandBarDefaultLabelPosition.Right}
           secondaryCommands={[
@@ -57,7 +56,7 @@ export function AppBarSeparatorPage(context: AppContext) {
             label="Add"
             icon={symbolIcon(Symbol.Add)}
           />
-        </GalleryCommandBar>
+        </UI.CommandBar>
       </SampleCard>
     </Page>
   )

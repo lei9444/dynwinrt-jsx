@@ -11,8 +11,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GallerySwipeControl,
-  GallerySwipeItems,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -74,21 +72,21 @@ const command = deleteCommand.as(ICommand)
               />
             </UI.MenuBarItem>
           </UI.MenuBar>
-          <GallerySwipeControl
+          <UI.SwipeControl
             rightItemsContent={
-              <GallerySwipeItems mode={SwipeMode.Execute}>
+              <UI.SwipeItems mode={SwipeMode.Execute}>
                 <UI.SwipeItem
                   text="Delete"
                   command={command}
                   commandParameter="SwipeItem"
                 />
-              </GallerySwipeItems>
+              </UI.SwipeItems>
             }
           >
             <UI.Border padding={thickness(12)}>
               <UI.TextBlock text="Swipe left for the shared Delete command" />
             </UI.Border>
-          </GallerySwipeControl>
+          </UI.SwipeControl>
         </UI.StackPanel>
       </SampleCard>
     </Page>

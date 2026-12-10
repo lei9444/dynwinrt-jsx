@@ -13,8 +13,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GallerySwipeControl,
-  GallerySwipeItems,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -53,23 +51,23 @@ export function SwipeControlPage(context: AppContext) {
         title="Reveal actions by swiping right"
         description="Reveal mode keeps multiple left-side commands available for invocation."
         code={`
-<GallerySwipeControl
+<UI.SwipeControl
   leftItemsContent={
-    <GallerySwipeItems mode={SwipeMode.Reveal}>
+    <UI.SwipeItems mode={SwipeMode.Reveal}>
       <UI.SwipeItem text="Accept" />
       <UI.SwipeItem text="Flag" />
-    </GallerySwipeItems>
+    </UI.SwipeItems>
   }
 >
   <RowContent />
-</GallerySwipeControl>
+</UI.SwipeControl>
         `}
         output={<UI.TextBlock text={status} />}
       >
-        <GallerySwipeControl
+        <UI.SwipeControl
           automationId="GallerySwipeRevealControl"
           leftItemsContent={
-            <GallerySwipeItems mode={SwipeMode.Reveal}>
+            <UI.SwipeItems mode={SwipeMode.Reveal}>
               <UI.SwipeItem
                 text="Accept"
                 iconSource={iconSource(Symbol.Accept)}
@@ -88,31 +86,31 @@ export function SwipeControlPage(context: AppContext) {
                   context.model.recordInteraction()
                 }}
               />
-            </GallerySwipeItems>
+            </UI.SwipeItems>
           }
         >
           <UI.Border padding={thickness(16)}>
             <UI.TextBlock text="Swipe right to reveal actions" />
           </UI.Border>
-        </GallerySwipeControl>
+        </UI.SwipeControl>
       </SampleCard>
       <SampleCard
         automationId="GalleryMenusSwipeExecuteSample"
         title="Execute an action by swiping left"
         description="Execute mode invokes one right-side action and closes the SwipeControl."
         code={`
-<GallerySwipeItems mode={SwipeMode.Execute}>
+<UI.SwipeItems mode={SwipeMode.Execute}>
   <UI.SwipeItem
     text="Delete"
     behaviorOnInvoked={SwipeBehaviorOnInvoked.Close}
   />
-</GallerySwipeItems>
+</UI.SwipeItems>
         `}
       >
-        <GallerySwipeControl
+        <UI.SwipeControl
           automationId="GallerySwipeExecuteControl"
           rightItemsContent={
-            <GallerySwipeItems mode={SwipeMode.Execute}>
+            <UI.SwipeItems mode={SwipeMode.Execute}>
               <UI.SwipeItem
                 text="Delete"
                 iconSource={iconSource(Symbol.Delete)}
@@ -123,13 +121,13 @@ export function SwipeControlPage(context: AppContext) {
                   context.model.recordInteraction()
                 }}
               />
-            </GallerySwipeItems>
+            </UI.SwipeItems>
           }
         >
           <UI.Border padding={thickness(16)}>
             <UI.TextBlock text="Swipe left to delete" />
           </UI.Border>
-        </GallerySwipeControl>
+        </UI.SwipeControl>
       </SampleCard>
     </Page>
   )

@@ -17,8 +17,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryAnnotatedScrollBar,
-  LayoutGrid,
   type SliderInstance,
   UI,
 } from '../../gallery-ui'
@@ -95,7 +93,7 @@ export function AnnotatedScrollBarPage(context: AppContext) {
 <UI.ScrollView ref={scrollView}>
   <LongColorContent />
 </UI.ScrollView>
-<GalleryAnnotatedScrollBar
+<UI.AnnotatedScrollBar
   ref={scrollBar}
   labelItems={labels}
   onDetailLabelRequested={(_sender, args) => {
@@ -148,7 +146,7 @@ export function AnnotatedScrollBarPage(context: AppContext) {
           </UI.StackPanel>
         }
       >
-        <LayoutGrid
+        <UI.Grid
           columnDefinitions={[
             gridLength.star(),
             gridLength.auto(),
@@ -195,7 +193,7 @@ export function AnnotatedScrollBarPage(context: AppContext) {
               <UI.Border height={160} />
             </UI.StackPanel>
           </UI.ScrollView>
-          <GalleryAnnotatedScrollBar
+          <UI.AnnotatedScrollBar
             ref={scrollBar}
             gridColumn={1}
             automationId="GalleryAnnotatedScrollBarControl"
@@ -213,7 +211,7 @@ export function AnnotatedScrollBarPage(context: AppContext) {
               )
             }}
           />
-        </LayoutGrid>
+        </UI.Grid>
       </SampleCard>
     </Page>
   )

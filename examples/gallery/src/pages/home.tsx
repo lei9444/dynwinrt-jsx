@@ -33,7 +33,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  LayoutGrid,
   type ScrollViewerInstance,
   UI,
 } from '../gallery-ui'
@@ -79,7 +78,7 @@ function HomeHorizontalScroller(props: {
     ),
   }
   return (
-    <LayoutGrid>
+    <UI.Grid>
       <UI.ScrollViewer
         ref={props.controller}
         automationId={props.automationId}
@@ -148,7 +147,7 @@ function HomeHorizontalScroller(props: {
       >
         <UI.FontIcon glyph={'\uEDDA'} fontSize={8} />
       </UI.Button>
-    </LayoutGrid>
+    </UI.Grid>
   )
 }
 
@@ -392,14 +391,14 @@ export function HomePage(context: AppContext) {
         <UI.Border
           minHeight={400}
         >
-          <LayoutGrid
+          <UI.Grid
             rowDefinitions={[
               gridLength.pixel(337),
               gridLength.pixel(63),
             ]}
           >
             <UI.Border background={heroBackground}>
-              <LayoutGrid>
+              <UI.Grid>
                 <UI.Image
                   source={galleryHeaderImage}
                   stretch={Stretch.UniformToFill}
@@ -432,9 +431,9 @@ export function HomePage(context: AppContext) {
                     text="dynwinrt-jsx Gallery"
                   />
                 </UI.StackPanel>
-              </LayoutGrid>
+              </UI.Grid>
             </UI.Border>
-            <LayoutGrid
+            <UI.Grid
               gridRowSpan={2}
               verticalAlignment={VerticalAlignment.Bottom}
               margin={thickness(0, 0, 0, 23)}
@@ -460,8 +459,8 @@ export function HomePage(context: AppContext) {
                   ))}
                 </UI.StackPanel>
               </HomeHorizontalScroller>
-            </LayoutGrid>
-          </LayoutGrid>
+            </UI.Grid>
+          </UI.Grid>
         </UI.Border>
         <UI.StackPanel
           padding={thickness(36, 0, 36, 0)}
@@ -506,7 +505,7 @@ export function HomePage(context: AppContext) {
                     automationHeadingLevel={2}
                     text="Recently visited"
                   />
-                  <LayoutGrid
+                  <UI.Grid
                     margin={thickness(-36, 0, -36, 12)}
                   >
                     <HomeHorizontalScroller
@@ -534,7 +533,7 @@ export function HomePage(context: AppContext) {
                         </For>
                       </UI.StackPanel>
                     </HomeHorizontalScroller>
-                  </LayoutGrid>
+                  </UI.Grid>
                 </UI.StackPanel>
               </Show>
               <UI.StackPanel spacing={tokens.spacing.md}>
@@ -543,7 +542,7 @@ export function HomePage(context: AppContext) {
                   automationHeadingLevel={2}
                   text="Recently added or updated"
                 />
-                <LayoutGrid
+                <UI.Grid
                   rowDefinitions={recentlyAddedRows}
                   columnDefinitions={[
                     gridLength.star(),
@@ -561,7 +560,7 @@ export function HomePage(context: AppContext) {
                       gridColumn={index % 2}
                     />
                   ))}
-                </LayoutGrid>
+                </UI.Grid>
               </UI.StackPanel>
             </UI.StackPanel>
           </Show>

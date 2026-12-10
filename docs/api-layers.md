@@ -65,9 +65,8 @@ uses fewer than fifteen runtime APIs.
 
 ### WinUI authoring
 
+- `createWinUIControls` (auto-equips built-in WinUI adapters for `Grid`, `ComboBox`, `ListView`, `NavigationView`, `ItemsRepeater`, `TabView`, `TreeView`, inputs, overlays, and more)
 - `createControls`
-- `createWinUIControls`
-- `createNavigationViewControl`
 - `showContentDialog`
 - `thickness`
 - `tokens`

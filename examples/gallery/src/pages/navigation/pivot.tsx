@@ -10,8 +10,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
-  GalleryPivot,
   type ToggleInstance,
   UI,
 } from '../../gallery-ui'
@@ -57,7 +55,7 @@ export function PivotPage(context: AppContext) {
         title="A basic Pivot"
         description="Pivot remains available for existing apps, though SelectorBar is preferred for new Windows 11 experiences."
         code={`
-<GalleryPivot
+<UI.Pivot
   title="EMAIL"
   selectedIndex={selectedIndex}
   onSelectedIndexChange={(index) => {
@@ -66,7 +64,7 @@ export function PivotPage(context: AppContext) {
 >
   <UI.PivotItem header="All">...</UI.PivotItem>
   <UI.PivotItem header="Unread">...</UI.PivotItem>
-</GalleryPivot>
+</UI.Pivot>
         `}
         output={
           <UI.StackPanel spacing={4}>
@@ -87,7 +85,7 @@ export function PivotPage(context: AppContext) {
         }
         options={
           <UI.StackPanel spacing={10}>
-            <GalleryComboBox
+            <UI.ComboBox
               automationId="GalleryPivotSelectedIndex"
               header={<UI.TextBlock text="Selected section" />}
               selectedIndex={selectedIndex}
@@ -103,7 +101,7 @@ export function PivotPage(context: AppContext) {
                   text={section.name}
                 />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
             <UI.ToggleSwitch
               ref={lockToggle}
               automationId="GalleryPivotLocked"
@@ -149,7 +147,7 @@ export function PivotPage(context: AppContext) {
           </UI.StackPanel>
         }
       >
-        <GalleryPivot
+        <UI.Pivot
           ref={pivot}
           automationId="GalleryPivotControl"
           title="EMAIL"
@@ -181,7 +179,7 @@ export function PivotPage(context: AppContext) {
               </UI.Border>
             </UI.PivotItem>
           ))}
-        </GalleryPivot>
+        </UI.Pivot>
       </SampleCard>
     </Page>
   )

@@ -18,7 +18,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryListView,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -112,12 +111,12 @@ export function ScreenReaderPage(context: AppContext) {
         title="Name collections and images"
         description="The ListView announces its collection role as Contacts, while the image exposes concise alt text."
         code={`
-<GalleryListView automationName="Contacts">...</GalleryListView>
+<UI.ListView automationName="Contacts">...</UI.ListView>
 <UI.Image automationName="Grapes" source={grapes} />
         `}
       >
         <UI.StackPanel spacing={12}>
-          <GalleryListView
+          <UI.ListView
             width={300}
             horizontalAlignment={HorizontalAlignment.Left}
             automationName="Contacts"
@@ -132,7 +131,7 @@ export function ScreenReaderPage(context: AppContext) {
                 {name}
               </UI.ListViewItem>
             ))}
-          </GalleryListView>
+          </UI.ListView>
           <UI.Image
             height={150}
             horizontalAlignment={HorizontalAlignment.Left}

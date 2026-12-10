@@ -1,7 +1,6 @@
 import { computed, signal } from 'dynwinrt-jsx'
 import {
   type AppContext,
-  GalleryToggleSplitButton,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -31,7 +30,7 @@ export function ToggleSplitButtonPage(context: AppContext) {
         title="List mode"
         description="IsChecked is controlled by a signal, and a flyout chooses the active list style."
         code={`
-<GalleryToggleSplitButton
+<UI.ToggleSplitButton
   content={computed(() => mode.value)}
   isChecked={isChecked}
   onIsCheckedChanged={(sender) => isChecked.value = sender.isChecked}
@@ -39,11 +38,11 @@ export function ToggleSplitButtonPage(context: AppContext) {
   <UI.MenuFlyout>
     <UI.MenuFlyoutItem text="Bullets" onClick={() => selectMode('Bullets')} />
   </UI.MenuFlyout>
-</GalleryToggleSplitButton>
+</UI.ToggleSplitButton>
         `}
       >
         <UI.StackPanel spacing={12}>
-          <GalleryToggleSplitButton
+          <UI.ToggleSplitButton
             automationId="GalleryBasicInputToggleSplitButtonControl"
             content={computed(() => `${mode.value} list`)}
             isChecked={isChecked}
@@ -65,7 +64,7 @@ export function ToggleSplitButtonPage(context: AppContext) {
                 onClick={() => selectMode('Roman numerals')}
               />
             </UI.MenuFlyout>
-          </GalleryToggleSplitButton>
+          </UI.ToggleSplitButton>
           <UI.TextBlock
             text={computed(
               () =>

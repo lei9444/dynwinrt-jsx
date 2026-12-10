@@ -10,7 +10,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryCommandBar,
   type ToggleInstance,
   UI,
 } from '../../gallery-ui'
@@ -55,7 +54,7 @@ export function CommandBarPage(context: AppContext) {
         title="Primary and secondary commands"
         description="Toggle open and sticky behavior and add or remove secondary commands."
         code={`
-<GalleryCommandBar
+<UI.CommandBar
   isOpen={open}
   isSticky={sticky}
   defaultLabelPosition={CommandBarDefaultLabelPosition.Right}
@@ -63,7 +62,7 @@ export function CommandBarPage(context: AppContext) {
 >
   <UI.AppBarButton label="Add" />
   <UI.AppBarButton label="Edit" />
-</GalleryCommandBar>
+</UI.CommandBar>
         `}
         output={<UI.TextBlock text={status} />}
         options={
@@ -112,7 +111,7 @@ export function CommandBarPage(context: AppContext) {
         }
       >
         <UI.StackPanel spacing={12}>
-          <GalleryCommandBar
+          <UI.CommandBar
             automationId="GalleryCommandBarControl"
             isOpen={open}
             isSticky={sticky}
@@ -134,7 +133,7 @@ export function CommandBarPage(context: AppContext) {
               label="Edit"
               icon={symbolIcon(Symbol.Edit)}
             />
-          </GalleryCommandBar>
+          </UI.CommandBar>
           <UI.Button
             automationId="GalleryCommandBarRun"
             onClick={() => {

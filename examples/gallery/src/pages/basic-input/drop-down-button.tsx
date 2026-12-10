@@ -2,7 +2,6 @@ import { computed, createSymbolIcon, signal } from 'dynwinrt-jsx'
 import { Symbol, SymbolIcon } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryDropDownButton,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -35,16 +34,16 @@ export function DropDownButtonPage(context: AppContext) {
         title="Text menu"
         description="MenuFlyoutItem Click events update the selected command."
         code={`
-<GalleryDropDownButton content="Email">
+<UI.DropDownButton content="Email">
   <UI.MenuFlyout>
     <UI.MenuFlyoutItem text="Send" onClick={() => select('Send')} />
     <UI.MenuFlyoutItem text="Reply" onClick={() => select('Reply')} />
   </UI.MenuFlyout>
-</GalleryDropDownButton>
+</UI.DropDownButton>
         `}
       >
         <UI.StackPanel spacing={12}>
-          <GalleryDropDownButton
+          <UI.DropDownButton
             automationId="GalleryBasicInputDropDownButtonControl"
             content="Email"
           >
@@ -63,7 +62,7 @@ export function DropDownButtonPage(context: AppContext) {
                 onClick={() => select('Reply all')}
               />
             </UI.MenuFlyout>
-          </GalleryDropDownButton>
+          </UI.DropDownButton>
           <UI.TextBlock
             text={computed(() => `Selected: ${selected.value}`)}
           />
@@ -73,14 +72,14 @@ export function DropDownButtonPage(context: AppContext) {
         title="Icon menu"
         description="Native SymbolIcon instances provide compact button and menu-item icons."
         code={`
-<GalleryDropDownButton content={mailIcon}>
+<UI.DropDownButton content={mailIcon}>
   <UI.MenuFlyout>
     <UI.MenuFlyoutItem text="Send" icon={sendIcon} />
   </UI.MenuFlyout>
-</GalleryDropDownButton>
+</UI.DropDownButton>
         `}
       >
-        <GalleryDropDownButton
+        <UI.DropDownButton
           content={mailIcon}
           automationName="Email commands"
         >
@@ -101,7 +100,7 @@ export function DropDownButtonPage(context: AppContext) {
               onClick={() => select('Reply all with icon')}
             />
           </UI.MenuFlyout>
-        </GalleryDropDownButton>
+        </UI.DropDownButton>
       </SampleCard>
     </Page>
   )

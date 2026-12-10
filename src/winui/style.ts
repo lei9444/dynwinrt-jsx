@@ -10,7 +10,7 @@ import {
   type WinUICornerRadius,
   type WinUIThickness,
 } from './winui'
-import { theme } from './theme'
+import { theme, type WinUIBrushResource } from './theme'
 import type { ThemeResourceReference } from './resource'
 import type { WinUIResourceOverrides } from './winui-resources'
 
@@ -274,8 +274,8 @@ interface CardStyleProps {
   padding: WinUIThickness
   cornerRadius: WinUICornerRadius
   borderThickness: WinUIThickness
-  background: ThemeResourceReference
-  borderBrush: ThemeResourceReference
+  background: ThemeResourceReference<WinUIBrushResource>
+  borderBrush: ThemeResourceReference<WinUIBrushResource>
 }
 
 type CardStyleVariants = {
@@ -331,7 +331,7 @@ interface HeadingStyleProps {
   fontWeight: {
     readonly weight: number
   }
-  foreground: ThemeResourceReference
+  foreground: ThemeResourceReference<WinUIBrushResource>
 }
 
 type HeadingStyleVariants = {
@@ -448,8 +448,8 @@ interface StatusStyleProps {
   padding: WinUIThickness
   cornerRadius: WinUICornerRadius
   borderThickness: WinUIThickness
-  background: ThemeResourceReference
-  borderBrush: ThemeResourceReference
+  background: ThemeResourceReference<WinUIBrushResource>
+  borderBrush: ThemeResourceReference<WinUIBrushResource>
 }
 
 type StatusStyleVariants = {

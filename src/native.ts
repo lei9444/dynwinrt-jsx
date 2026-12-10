@@ -13,14 +13,18 @@ export {
 
 export {
   native,
+  type NativeBaseProps,
+  type NativeChildrenProps,
   type NativeCommonProps,
   type NativeComponent,
   type NativeComponentProps,
   type NativeComponentOptions,
   type NativeConstructor,
+  type NativeConstructorKeys,
   type NativeEventProps,
   type NativePropertyProps,
   type NativeProps,
+  type NativeUIElementAttachedProps,
   type NativeValue,
   type NativeValueForProperty,
   type Ref,

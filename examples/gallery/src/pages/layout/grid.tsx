@@ -7,7 +7,6 @@ import {
 } from 'dynwinrt-jsx'
 import {
   type AppContext,
-  LayoutGrid,
   type SliderInstance,
   UI,
 } from '../../gallery-ui'
@@ -36,14 +35,14 @@ export function GridPage(context: AppContext) {
         title="A 3 by 3 Grid"
         description="Adjust row and column spacing and move the red tile between cells."
         code={`
-<LayoutGrid
+<UI.Grid
   rowDefinitions={[gridLength.pixel(50), gridLength.pixel(50), gridLength.pixel(50)]}
   columnDefinitions={[gridLength.pixel(50), gridLength.pixel(50), gridLength.pixel(50)]}
   rowSpacing={rowSpacing}
   columnSpacing={columnSpacing}
 >
   <UI.Border gridRow={row} gridColumn={column} />
-</LayoutGrid>
+</UI.Grid>
         `}
         options={
           <UI.StackPanel spacing={10}>
@@ -121,7 +120,7 @@ export function GridPage(context: AppContext) {
           </UI.StackPanel>
         }
       >
-        <LayoutGrid
+        <UI.Grid
           automationId="GalleryGridControl"
           rowDefinitions={[
             gridLength.pixel(50),
@@ -154,7 +153,7 @@ export function GridPage(context: AppContext) {
             gridRow={2}
             gridColumn={2}
           />
-        </LayoutGrid>
+        </UI.Grid>
       </SampleCard>
     </Page>
   )

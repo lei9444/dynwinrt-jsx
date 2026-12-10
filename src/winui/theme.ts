@@ -3,7 +3,11 @@ import {
   type ThemeResourceReference,
 } from './resource'
 
-function ref<Value = unknown>(
+export interface WinUIBrushResource {
+  readonly __dynwinrtBrushResource: true
+}
+
+function ref<Value = WinUIBrushResource>(
   key: string,
   fallback?: Value,
 ): ThemeResourceReference<Value> {

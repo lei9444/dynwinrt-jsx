@@ -197,6 +197,7 @@ class TypeVector {
 
 class TypePanel {
   readonly children = new TypeVector()
+  visibility = 0
   spacing = 0
 }
 
@@ -488,6 +489,7 @@ class TypeColumnDefinition {
 }
 
 class TypeTextBlock {
+  visibility = 0
   text = ''
   fontSize = 14
   foreground: unknown = null
@@ -528,6 +530,7 @@ class TypeToggleSplitButton {
 }
 
 class TypeButton {
+  visibility = 0
   content: unknown = null
   isEnabled = true
   padding = thickness(0)
@@ -2194,4 +2197,634 @@ const declarativeTree: Child = (
   </>
 )
 void declarativeTree
+
+// v2 PR 4: Built-in WinUI control adapter registry & tighter native.ts / resource.ts types.
+import {
+  staticResource,
+  type ResourceReference,
+  type WinUIBrushResource,
+  type WinUIDateTime,
+  type WinUITimeSpan,
+} from 'dynwinrt-jsx'
+
+class V2Brush {
+  opacity = 1
+  transform: object | null = null
+  relativeTransform: object | null = null
+}
+
+class V2SolidColorBrush extends V2Brush {
+  color = color(0, 0, 0)
+}
+
+class V2BitmapImage {
+  uriSource: object | null = null
+  decodePixelWidth = 0
+}
+
+class V2Run {
+  text = ''
+  fontSize = 14
+  foreground: V2Brush | null = null
+}
+
+class V2UIElement {
+  visibility = 0
+  actualWidth = 0
+  parent: object | null = null
+}
+
+class V2Slider extends V2UIElement {
+  header: unknown = null
+  value = 0
+  minimum = 0
+  maximum = 100
+  onValueChanged(_cb: (sender: V2Slider) => void): () => void {
+    return () => {}
+  }
+}
+
+class V2ProgressBar extends V2UIElement {
+  value = 0
+  minimum = 0
+  maximum = 100
+}
+
+class V2Image extends V2UIElement {
+  source: V2BitmapImage | null = null
+}
+
+class V2CheckBox extends V2UIElement {
+  content: unknown = null
+  isChecked: boolean | null = null
+  isThreeState = false
+  onChecked(_cb: () => void): () => void {
+    return () => {}
+  }
+  onUnchecked(_cb: () => void): () => void {
+    return () => {}
+  }
+}
+
+class V2ToggleSwitch extends V2UIElement {
+  header: unknown = null
+  isOn = false
+  onToggled(_cb: () => void): () => void {
+    return () => {}
+  }
+}
+
+class V2TextBox extends V2UIElement {
+  header: unknown = null
+  text = ''
+  onTextChanged(_cb: () => void): () => void {
+    return () => {}
+  }
+}
+
+class V2PasswordBox extends V2UIElement {
+  header: unknown = null
+  password = ''
+  onPasswordChanged(_cb: () => void): () => void {
+    return () => {}
+  }
+}
+
+class V2NumberBox extends V2UIElement {
+  header: unknown = null
+  value = 0
+  onValueChanged(_cb: () => void): () => void {
+    return () => {}
+  }
+}
+
+class V2DateTimeRef {
+  readonly value: WinUIDateTime = { universalTime: 0n }
+}
+
+class V2TimeSpanRef {
+  readonly value: WinUITimeSpan = { duration: 0n }
+}
+
+class V2CalendarDatePicker extends V2UIElement {
+  header: unknown = null
+  date: V2DateTimeRef | null = null
+  isCalendarOpen = false
+  placeholderText = ''
+  onDateChanged(_cb: () => void): () => void {
+    return () => {}
+  }
+}
+
+class V2DatePicker extends V2UIElement {
+  header: unknown = null
+  date: WinUIDateTime = { universalTime: 0n }
+  selectedDate: V2DateTimeRef | null = null
+  dayVisible = true
+  yearVisible = true
+  onDateChanged(_cb: () => void): () => void {
+    return () => {}
+  }
+  onSelectedDateChanged(_cb: () => void): () => void {
+    return () => {}
+  }
+}
+
+class V2TimePicker extends V2UIElement {
+  header: unknown = null
+  time: WinUITimeSpan = { duration: 0n }
+  selectedTime: V2TimeSpanRef | null = null
+  clockIdentifier = '12HourClock'
+  minuteIncrement = 1
+  onTimeChanged(_cb: () => void): () => void {
+    return () => {}
+  }
+  onSelectedTimeChanged(_cb: () => void): () => void {
+    return () => {}
+  }
+}
+
+class V2InfoBar extends V2UIElement {
+  title = ''
+  message = ''
+  isOpen = false
+  actionButton: object | null = null
+  content: unknown = null
+  onClosed(_cb: () => void): () => void {
+    return () => {}
+  }
+}
+
+class V2SplitView extends V2UIElement {
+  pane: object | null = null
+  content: object | null = null
+  isPaneOpen = false
+  paneBackground: V2Brush | null = null
+  onPaneOpened(_cb: () => void): () => void {
+    return () => {}
+  }
+  onPaneClosed(_cb: () => void): () => void {
+    return () => {}
+  }
+}
+
+class V2Expander extends V2UIElement {
+  header: unknown = null
+  content: unknown = null
+  isExpanded = false
+  onExpanding(_cb: () => void): () => void {
+    return () => {}
+  }
+  onCollapsed(_cb: () => void): () => void {
+    return () => {}
+  }
+}
+
+class V2CommandBar extends V2UIElement {
+  readonly primaryCommands = new TypeVector()
+  readonly secondaryCommands = new TypeVector()
+  isOpen = false
+  onOpened(_cb: () => void): () => void {
+    return () => {}
+  }
+  onClosed(_cb: () => void): () => void {
+    return () => {}
+  }
+}
+
+class V2TabView extends V2UIElement {
+  readonly tabItems = new TypeVector()
+  selectedIndex = -1
+  tabStripHeader: unknown = null
+  tabStripFooter: unknown = null
+  onSelectionChanged(_cb: () => void): () => void {
+    return () => {}
+  }
+}
+
+class V2TreeViewNode {
+  content: unknown = null
+}
+
+class V2TreeView extends V2UIElement {
+  readonly rootNodes = new TypeVector()
+}
+
+class V2BreadcrumbBar extends V2UIElement {
+  itemsSource: unknown = null
+}
+
+class V2TeachingTip extends V2UIElement {
+  isOpen = false
+  content: unknown = null
+  onClosed(_cb: () => void): () => void {
+    return () => {}
+  }
+}
+
+class V2ContentDialog extends V2UIElement {
+  title: unknown = null
+  content: unknown = null
+}
+
+class V2SwipeItems {}
+
+class V2SwipeControl extends V2UIElement {
+  leftItems: V2SwipeItems | null = null
+  rightItems: V2SwipeItems | null = null
+  content: unknown = null
+}
+
+class V2RichTextBlock extends V2UIElement {
+  readonly blocks = new TypeVector()
+}
+
+class V2Paragraph {
+  readonly inlines = new TypeVector()
+}
+
+class V2ItemContainer extends V2UIElement {
+  isEnabled = true
+  child: unknown = null
+}
+
+class V2ItemsView extends V2UIElement {
+  itemsSource: unknown = null
+  itemTemplate: unknown = null
+}
+
+class V2StackPanel extends V2UIElement {
+  readonly children = new TypeVector()
+  spacing = 0
+  background: V2Brush | null = null
+}
+
+class V2Button extends V2UIElement {
+  content: unknown = null
+  isEnabled = true
+  background: V2Brush | null = null
+  foreground: V2Brush | null = null
+}
+
+class V2MenuBar extends V2UIElement {
+  readonly items = new TypeVector()
+}
+
+class V2UpstreamControl extends V2UIElement {
+  readonly __writableProps?: {
+    label: string
+    count: number
+  }
+  label = ''
+  count = 0
+  readonly immutableId = 'fixed'
+}
+
+const V2UI = layeredCreateWinUIControls({
+  Grid: TypeGrid,
+  RowDefinition: TypeRowDefinition,
+  ColumnDefinition: TypeColumnDefinition,
+  ComboBox: TypeComboBox,
+  ListView: TypeListView,
+  GridView: TypeListView,
+  FlipView: TypeComboBox,
+  Pivot: TypePivot,
+  NavigationView: TypeNavigationView,
+  NavigationViewItem: TypeNavigationItem,
+  SelectorBar: TypeSelectorBar,
+  SelectorBarItem: TypeSelectorBarItem,
+  ItemsRepeater: TypeItemsRepeater,
+  ItemsView: V2ItemsView,
+  ItemContainer: V2ItemContainer,
+  ContentControl: TypeContentControl,
+  IElementFactory: {
+    create(
+      getElement: (args: { readonly data: unknown }) => object,
+      recycleElement: (args: { readonly element: object | null | undefined }) => void,
+    ) {
+      return { getElement, recycleElement, releaseCallbacks() {} }
+    },
+  },
+  IObservableVector_Object: {
+    create(values: unknown[]) {
+      const data = [...values]
+      return {
+        insertAt(index: number, value: unknown) { data.splice(index, 0, value) },
+        removeAt(index: number) { data.splice(index, 1) },
+        append(value: unknown) { data.push(value) },
+        clear() { data.length = 0 },
+      }
+    },
+  },
+  Slider: V2Slider,
+  ProgressBar: V2ProgressBar,
+  Image: V2Image,
+  CheckBox: V2CheckBox,
+  ToggleSwitch: V2ToggleSwitch,
+  TextBox: V2TextBox,
+  PasswordBox: V2PasswordBox,
+  NumberBox: V2NumberBox,
+  CalendarDatePicker: V2CalendarDatePicker,
+  DatePicker: V2DatePicker,
+  TimePicker: V2TimePicker,
+  InfoBar: V2InfoBar,
+  SplitView: V2SplitView,
+  Expander: V2Expander,
+  CommandBar: V2CommandBar,
+  MenuBar: V2MenuBar,
+  TabView: V2TabView,
+  TreeView: V2TreeView,
+  TreeViewNode: V2TreeViewNode,
+  BreadcrumbBar: V2BreadcrumbBar,
+  TeachingTip: V2TeachingTip,
+  ContentDialog: V2ContentDialog,
+  SwipeItems: V2SwipeItems,
+  SwipeControl: V2SwipeControl,
+  RichTextBlock: V2RichTextBlock,
+  Paragraph: V2Paragraph,
+  Run: V2Run,
+  StackPanel: V2StackPanel,
+  Button: V2Button,
+  TextBlock: TypeTextBlock,
+  SolidColorBrush: V2SolidColorBrush,
+  BitmapImage: V2BitmapImage,
+  UpstreamControl: V2UpstreamControl,
+})
+
+const brushResource: ResourceReference<V2Brush> = themeResource<V2Brush>('AccentBrush')
+const staticBrushResource: ResourceReference<V2Brush> = staticResource<V2Brush>('CardBrush')
+const numberResource: ResourceReference<number> = staticResource('SpacingToken', 12)
+const untypedStoredResource = resource('UnknownKey')
+const brushThemeToken: ResourceReference<WinUIBrushResource> = theme.accent
+void brushThemeToken
+
+const v2BuiltInTree: Child = (
+  <>
+    <V2UI.Grid
+      rowDefinitions={[gridLength.auto(), gridLength.star()]}
+      columnDefinitions={[gridLength.pixel(200), gridLength.star()]}
+    >
+      <V2UI.TextBlock gridRow={0} gridColumn={1} text="Built-in Grid" />
+    </V2UI.Grid>
+
+    <V2UI.ComboBox
+      selectedIndex={signal(0)}
+      onSelectedIndexChange={(index) => {
+        const typedIndex: number = index
+        void typedIndex
+      }}
+      header={<V2UI.TextBlock text="Built-in ComboBox" />}
+    >
+      <V2UI.TextBlock text="One" />
+    </V2UI.ComboBox>
+    {/* @ts-expect-error Built-in UI.ComboBox rejects selectedItem. */}
+    <V2UI.ComboBox selectedItem={{}} />
+
+    <V2UI.ItemsRepeater each={items} key={(item) => item.id} layout={{}}>
+      {(item, index) => (
+        <V2UI.TextBlock text={computed(() => `${index.value}:${item.value.title}`)} />
+      )}
+    </V2UI.ItemsRepeater>
+
+    <V2UI.ItemsView each={items} key={(item) => item.id}>
+      {(item) => <V2UI.TextBlock text={computed(() => item.value.title)} />}
+    </V2UI.ItemsView>
+
+    <V2UI.NavigationView
+      menuItems={[navItem]}
+      footerMenuItems={[]}
+      header={<V2UI.TextBlock text="Nav" />}
+      onIsPaneOpenChange={(open) => {
+        const flag: boolean = open
+        void flag
+      }}
+    >
+      <V2UI.TextBlock text="Body" />
+    </V2UI.NavigationView>
+
+    <V2UI.TabView
+      selectedIndex={signal(0)}
+      onSelectedIndexChange={(_i) => {}}
+      tabStripHeaderContent={<V2UI.TextBlock text="Tabs" />}
+      tabStripFooterContent={<V2UI.TextBlock text="Footer" />}
+    >
+      <V2UI.TextBlock text="Tab 1" />
+    </V2UI.TabView>
+
+    <V2UI.TreeView rootNodes={[new V2TreeViewNode()]} />
+
+    <V2UI.Slider
+      header="Volume"
+      value={signal(50)}
+      onValueChange={(value) => {
+        const numeric: number = value
+        void numeric
+      }}
+      gridRow={1}
+      toolTip="Adjust volume"
+    />
+    {/* @ts-expect-error Leaf controls like Slider reject JSX children. */}
+    <V2UI.Slider><V2UI.TextBlock text="Nope" /></V2UI.Slider>
+    {/* @ts-expect-error Leaf controls like ProgressBar reject JSX children. */}
+    <V2UI.ProgressBar><V2UI.TextBlock text="Nope" /></V2UI.ProgressBar>
+    {/* @ts-expect-error Leaf controls like Image reject JSX children. */}
+    <V2UI.Image><V2UI.TextBlock text="Nope" /></V2UI.Image>
+    {/* @ts-expect-error Leaf controls like TextBox reject JSX children. */}
+    <V2UI.TextBox><V2UI.TextBlock text="Nope" /></V2UI.TextBox>
+    {/* @ts-expect-error Leaf controls like NumberBox reject JSX children. */}
+    <V2UI.NumberBox><V2UI.TextBlock text="Nope" /></V2UI.NumberBox>
+
+    {/* ContentControl subclasses like CheckBox still accept children. */}
+    <V2UI.CheckBox
+      isChecked={signal<boolean | null>(true)}
+      onIsCheckedChange={(checked) => {
+        const value: boolean | null = checked
+        void value
+      }}
+    >
+      Accept terms
+    </V2UI.CheckBox>
+
+    <V2UI.ToggleSwitch
+      header="Dark"
+      isOn={signal(true)}
+      onIsOnChange={(isOn) => {
+        const value: boolean = isOn
+        void value
+      }}
+    />
+
+    <V2UI.TextBox
+      header="Name"
+      text={signal('Ada')}
+      onTextChange={(value) => {
+        const str: string = value
+        void str
+      }}
+    />
+
+    <V2UI.PasswordBox
+      header="Secret"
+      password={signal('')}
+      onPasswordChange={(value) => {
+        const str: string = value
+        void str
+      }}
+    />
+
+    <V2UI.NumberBox
+      header="Qty"
+      value={signal(1)}
+      onValueChange={(value) => {
+        const num: number = value
+        void num
+      }}
+    />
+
+    <V2UI.BreadcrumbBar items={['Home', 'Docs']} />
+
+    <V2UI.Expander header="Details" isExpanded onIsExpandedChange={(_v) => {}}>
+      <V2UI.TextBlock text="Inner" />
+    </V2UI.Expander>
+
+    <V2UI.SplitView
+      paneBackground={theme.cardBackground}
+      paneContent={<V2UI.TextBlock text="Pane" />}
+      isPaneOpen
+      onIsPaneOpenChange={(_v) => {}}
+    >
+      <V2UI.TextBlock text="Main" />
+    </V2UI.SplitView>
+
+    <V2UI.CommandBar secondaryCommands={<V2UI.Button>More</V2UI.Button>} onIsOpenChange={(_v) => {}}>
+      <V2UI.Button>Add</V2UI.Button>
+    </V2UI.CommandBar>
+
+    <V2UI.MenuBar>
+      <V2UI.Button>File</V2UI.Button>
+    </V2UI.MenuBar>
+
+    <V2UI.InfoBar
+      isOpen
+      action={<V2UI.Button>Fix</V2UI.Button>}
+      onIsOpenChange={(_v) => {}}
+    />
+
+    <V2UI.TeachingTip isOpen onIsOpenChange={(_v) => {}}>
+      <V2UI.TextBlock text="Tip" />
+    </V2UI.TeachingTip>
+
+    <V2UI.ContentDialog title={<V2UI.TextBlock text="Confirm" />}>
+      <V2UI.TextBlock text="Proceed?" />
+    </V2UI.ContentDialog>
+
+    <V2UI.SwipeControl leftItemsContent={<V2UI.SwipeItems><V2UI.Button>Archive</V2UI.Button></V2UI.SwipeItems>}>
+      <V2UI.TextBlock text="Row" />
+    </V2UI.SwipeControl>
+
+    <V2UI.RichTextBlock>
+      <V2UI.Paragraph>
+        <V2UI.Run text="Formatted" />
+      </V2UI.Paragraph>
+    </V2UI.RichTextBlock>
+
+    {/* Date, selectedDate, selectedTime, and toolTip runtime conversions */}
+    <V2UI.CalendarDatePicker
+      header="Start"
+      date={{ universalTime: 133000000000000000n }}
+      onDateChange={(_d) => {}}
+    />
+    <V2UI.CalendarDatePicker date={null} />
+    <V2UI.DatePicker
+      date={{ universalTime: 133000000000000000n }}
+      selectedDate={{ universalTime: 133000000000000000n }}
+      onSelectedDateChange={(_d) => {}}
+    />
+    <V2UI.DatePicker selectedDate={null} />
+    <V2UI.TimePicker
+      time={{ duration: 36_000_000_000n }}
+      selectedTime={{ duration: 36_000_000_000n }}
+      onSelectedTimeChange={(_t) => {}}
+    />
+    <V2UI.TimePicker selectedTime={null} />
+    <V2UI.Button toolTip="String tip" />
+    <V2UI.Button toolTip={42} />
+    <V2UI.Button toolTip={null} />
+    <V2UI.Button toolTip={new TypeTextBlock()} />
+
+    {/* Typed ResourceReference positive cases */}
+    <V2UI.StackPanel
+      spacing={numberResource}
+      background={theme.cardBackground}
+    />
+    <V2UI.StackPanel background={brushResource} />
+    <V2UI.StackPanel background={staticBrushResource} />
+    <V2UI.StackPanel background={resource('DynamicCardBrush')} />
+    <V2UI.Button foreground={theme.primaryText} background={color(0, 120, 212)} />
+
+    {/* Typed ResourceReference negative cases */}
+    {/* @ts-expect-error Theme brush token cannot be passed to a number prop. */}
+    <V2UI.StackPanel spacing={theme.accent} />
+    {/* @ts-expect-error ResourceReference<Brush> cannot be passed to a number prop. */}
+    <V2UI.StackPanel spacing={brushResource} />
+    {/* @ts-expect-error Static ResourceReference<Brush> cannot be passed to a number prop. */}
+    <V2UI.StackPanel spacing={staticBrushResource} />
+    {/* @ts-expect-error ResourceReference<Brush> cannot be passed to a boolean prop. */}
+    <V2UI.Button isEnabled={brushResource} />
+    {/* @ts-expect-error Theme brush token cannot be passed to a boolean prop. */}
+    <V2UI.Button isEnabled={theme.accent} />
+    {/* @ts-expect-error ResourceReference<number> cannot be passed to a boolean prop. */}
+    <V2UI.Button isEnabled={numberResource} />
+    {/* @ts-expect-error Stored untyped ResourceReference<unknown> cannot be passed to a boolean prop. */}
+    <V2UI.Button isEnabled={untypedStoredResource} />
+    {/* @ts-expect-error Stored untyped ResourceReference<unknown> cannot be passed to a number prop. */}
+    <V2UI.StackPanel spacing={untypedStoredResource} />
+
+    {/* Non-UIElement structural gating negative cases */}
+    <V2UI.SolidColorBrush color={color(0, 0, 0)} opacity={0.5} />
+    {/* @ts-expect-error SolidColorBrush is not a UIElement and rejects layout attached props. */}
+    <V2UI.SolidColorBrush gridRow={1} />
+    {/* @ts-expect-error SolidColorBrush is not a UIElement and rejects automation attached props. */}
+    <V2UI.SolidColorBrush automationId="BrushId" />
+    {/* @ts-expect-error SolidColorBrush is not a container and rejects JSX children. */}
+    <V2UI.SolidColorBrush><V2UI.TextBlock text="Nope" /></V2UI.SolidColorBrush>
+    {/* @ts-expect-error BitmapImage is not a UIElement and rejects layout attached props. */}
+    <V2UI.BitmapImage canvasLeft={10} />
+    {/* @ts-expect-error Run is not a UIElement and rejects layout attached props. */}
+    <V2UI.Run gridColumn={0} />
+    {/* @ts-expect-error Run is not a container and rejects JSX children. */}
+    <V2UI.Run><V2UI.TextBlock text="Nope" /></V2UI.Run>
+
+    {/* Optional upstream __writableProps companion type support */}
+    <V2UI.UpstreamControl label="ok" count={3} gridRow={0} />
+    {/* @ts-expect-error Readonly properties excluded from __writableProps are rejected. */}
+    <V2UI.UpstreamControl immutableId="nope" />
+  </>
+)
+void v2BuiltInTree
+
+// Optional overrides & adapter extensions on createWinUIControls
+const CustomV2UI = layeredCreateWinUIControls(
+  {
+    Button: V2Button,
+    StackPanel: V2StackPanel,
+  },
+  {
+    overrides: {
+      CustomBadge: (_props: { readonly label: string }) => <V2UI.TextBlock text="badge" />,
+    },
+    adapters: {
+      StackPanel: {
+        adapters: {
+          spacing: adapter.initialOnly<V2StackPanel>(),
+        },
+      },
+    },
+  },
+)
+;<CustomV2UI.CustomBadge label="New" />
+;<CustomV2UI.StackPanel spacing={8} />
+// @ts-expect-error Custom override props remain strictly typed.
+;<CustomV2UI.CustomBadge />
+
 

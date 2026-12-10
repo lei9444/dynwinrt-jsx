@@ -17,7 +17,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  LayoutGrid,
   UI,
 } from '../../gallery-ui'
 import {
@@ -111,12 +110,12 @@ export function FlipViewPage(context: AppContext) {
   borderThickness={thickness(1)}
 >
   {photos.map((photo) => (
-    <LayoutGrid>
+    <UI.Grid>
       <UI.Image source={photo.source} />
       <UI.Border gridRow={1}>
         <UI.TextBlock text={photo.title} />
       </UI.Border>
-    </LayoutGrid>
+    </UI.Grid>
   ))}
 </UI.FlipView>
         `}
@@ -132,7 +131,7 @@ export function FlipViewPage(context: AppContext) {
           }}
         >
           {photos.map((photo) => (
-            <LayoutGrid
+            <UI.Grid
               key={photo.id}
               automationName={photo.title}
               rowDefinitions={[
@@ -160,7 +159,7 @@ export function FlipViewPage(context: AppContext) {
                   text={photo.title}
                 />
               </UI.Border>
-            </LayoutGrid>
+            </UI.Grid>
           ))}
         </UI.FlipView>
       </SampleCard>

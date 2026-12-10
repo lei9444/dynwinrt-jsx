@@ -32,9 +32,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
-  GalleryItemsRepeater,
-  LayoutGrid,
   UI,
 } from '../../gallery-ui'
 import {
@@ -216,7 +213,7 @@ function BarVisual(props: {
     )
 
   return (
-    <LayoutGrid automationName={computed(() => `Bar ${props.item.value.id}`)}>
+    <UI.Grid automationName={computed(() => `Bar ${props.item.value.id}`)}>
       <UI.Border
         visibility={visibleWhen(0)}
         width={computed(() => props.item.value.maxLength)}
@@ -245,7 +242,7 @@ function BarVisual(props: {
         />
       </UI.Border>
 
-      <LayoutGrid
+      <UI.Grid
         visibility={visibleWhen(2)}
         width={computed(() => props.item.value.maxDiameter)}
         height={computed(() => props.item.value.maxDiameter)}
@@ -264,8 +261,8 @@ function BarVisual(props: {
           verticalAlignment={VerticalAlignment.Center}
           fill={theme.accent}
         />
-      </LayoutGrid>
-    </LayoutGrid>
+      </UI.Grid>
+    </UI.Grid>
   )
 }
 
@@ -543,13 +540,13 @@ export function ItemsRepeaterPage(context: AppContext) {
         title="Basic, non-interactive items"
         description="Add and remove bars, then switch both layout and item visual between horizontal bars, vertical bars, and circles."
         code={`
-<GalleryItemsRepeater
+<UI.ItemsRepeater
   each={bars}
   key={(bar) => bar.id}
   layout={computed(() => layouts[layoutIndex.value])}
 >
   {(bar) => <BarVisual bar={bar} layoutIndex={layoutIndex} />}
-</GalleryItemsRepeater>
+</UI.ItemsRepeater>
         `}
         options={
           <UI.StackPanel spacing={12}>
@@ -582,7 +579,7 @@ export function ItemsRepeaterPage(context: AppContext) {
             >
               Remove Item
             </UI.Button>
-            <GalleryComboBox
+            <UI.ComboBox
               header={<UI.TextBlock text="Layout" />}
               selectedIndex={layoutIndex}
               onSelectedIndexChange={(index) => {
@@ -594,7 +591,7 @@ export function ItemsRepeaterPage(context: AppContext) {
               <UI.TextBlock text="StackLayout - Vertical" />
               <UI.TextBlock text="StackLayout - Horizontal" />
               <UI.TextBlock text="UniformGridLayout" />
-            </GalleryComboBox>
+            </UI.ComboBox>
           </UI.StackPanel>
         }
       >
@@ -603,7 +600,7 @@ export function ItemsRepeaterPage(context: AppContext) {
           horizontalScrollBarVisibility={ScrollBarVisibility.Auto}
           verticalScrollBarVisibility={ScrollBarVisibility.Auto}
         >
-          <GalleryItemsRepeater
+          <UI.ItemsRepeater
             each={bars}
             key={(bar) => bar.id}
             layout={computed(
@@ -626,7 +623,7 @@ export function ItemsRepeaterPage(context: AppContext) {
                 layoutIndex={layoutIndex}
               />
             )}
-          </GalleryItemsRepeater>
+          </UI.ItemsRepeater>
         </UI.ScrollViewer>
       </SampleCard>
 
@@ -635,17 +632,17 @@ export function ItemsRepeaterPage(context: AppContext) {
         title="Virtualizing 500 scrollable items"
         description="The projected source contains 500 keyed items, while ItemsRepeater realizes only the viewport and cache region."
         code={`
-<GalleryItemsRepeater
+<UI.ItemsRepeater
   each={numbers}
   key={(number) => number}
   layout={layout}
 >
   {(number) => <NumberTile value={number} />}
-</GalleryItemsRepeater>
+</UI.ItemsRepeater>
         `}
         options={
           <UI.StackPanel spacing={12}>
-            <GalleryComboBox
+            <UI.ComboBox
               header={<UI.TextBlock text="Layout" />}
               selectedIndex={virtualLayoutIndex}
               onSelectedIndexChange={(index) => {
@@ -656,7 +653,7 @@ export function ItemsRepeaterPage(context: AppContext) {
             >
               <UI.TextBlock text="Uniform grid" />
               <UI.TextBlock text="Stack layout" />
-            </GalleryComboBox>
+            </UI.ComboBox>
             <UI.Button
               automationId="GalleryCollectionsRepeaterReverse"
               onClick={() => {
@@ -675,7 +672,7 @@ export function ItemsRepeaterPage(context: AppContext) {
           padding={thickness(0, 0, 16, 0)}
           verticalScrollBarVisibility={ScrollBarVisibility.Auto}
         >
-          <GalleryItemsRepeater
+          <UI.ItemsRepeater
             each={virtualNumbers}
             key={(number) => number}
             layout={computed(
@@ -714,7 +711,7 @@ export function ItemsRepeaterPage(context: AppContext) {
                 />
               </UI.Border>
             )}
-          </GalleryItemsRepeater>
+          </UI.ItemsRepeater>
         </UI.ScrollViewer>
       </SampleCard>
 
@@ -722,7 +719,7 @@ export function ItemsRepeaterPage(context: AppContext) {
         title="Mixed-type collection"
         description="A type-aware element factory gives integers and strings distinct visuals in the same UniformGridLayout."
         code={`
-<GalleryItemsRepeater each={mixedItems} layout={mixedLayout}>
+<UI.ItemsRepeater each={mixedItems} layout={mixedLayout}>
   {(item) => (
     <UI.Border background={computed(() =>
       typeof item.value === 'string' ? theme.accent : theme.controlFillSecondary
@@ -730,7 +727,7 @@ export function ItemsRepeaterPage(context: AppContext) {
       <UI.TextBlock text={computed(() => String(item.value))} />
     </UI.Border>
   )}
-</GalleryItemsRepeater>
+</UI.ItemsRepeater>
         `}
       >
         <UI.StackPanel spacing={12}>
@@ -738,7 +735,7 @@ export function ItemsRepeaterPage(context: AppContext) {
             text="This ItemsRepeater displays both integer and string items, choosing the visual from each item's runtime type."
             textWrapping={TextWrapping.Wrap}
           />
-          <GalleryItemsRepeater
+          <UI.ItemsRepeater
             each={mixedItems}
             key={(item, index) =>
               `${typeof item}:${String(item)}:${index}`
@@ -779,7 +776,7 @@ export function ItemsRepeaterPage(context: AppContext) {
                 />
               </UI.Border>
             )}
-          </GalleryItemsRepeater>
+          </UI.ItemsRepeater>
         </UI.StackPanel>
       </SampleCard>
 
@@ -787,21 +784,21 @@ export function ItemsRepeaterPage(context: AppContext) {
         title="Nested ItemsRepeaters"
         description="The outer vertical repeater owns category rows, while every category owns an independent horizontal repeater."
         code={`
-<GalleryItemsRepeater each={categories} layout={verticalLayout}>
+<UI.ItemsRepeater each={categories} layout={verticalLayout}>
   {(category) => (
-    <GalleryItemsRepeater
+    <UI.ItemsRepeater
       each={computed(() => category.value.items)}
       layout={horizontalLayout}
     />
   )}
-</GalleryItemsRepeater>
+</UI.ItemsRepeater>
         `}
       >
         <UI.ScrollViewer
           horizontalScrollBarVisibility={ScrollBarVisibility.Auto}
           verticalScrollBarVisibility={ScrollBarVisibility.Disabled}
         >
-          <GalleryItemsRepeater
+          <UI.ItemsRepeater
             each={categories}
             key={(category) => category.id}
             layout={categoryLayout}
@@ -814,7 +811,7 @@ export function ItemsRepeaterPage(context: AppContext) {
                   padding={thickness(8)}
                   text={computed(() => category.value.title)}
                 />
-                <GalleryItemsRepeater
+                <UI.ItemsRepeater
                   each={computed(() => category.value.items)}
                   key={(item) => item}
                   layout={computed(() => category.value.layout)}
@@ -831,10 +828,10 @@ export function ItemsRepeaterPage(context: AppContext) {
                       />
                     </UI.Border>
                   )}
-                </GalleryItemsRepeater>
+                </UI.ItemsRepeater>
               </UI.StackPanel>
             )}
-          </GalleryItemsRepeater>
+          </UI.ItemsRepeater>
         </UI.ScrollViewer>
       </SampleCard>
 
@@ -842,7 +839,7 @@ export function ItemsRepeaterPage(context: AppContext) {
         title="Scrolling content display"
         description="The original focusable color list, center-weighted composition scaling, and linked preview are preserved."
         code={`
-<GalleryItemsRepeater each={colors} layout={stackLayout}>
+<UI.ItemsRepeater each={colors} layout={stackLayout}>
   {(swatch) => (
     <UI.Button
       background={computed(() => swatch.value.background)}
@@ -851,10 +848,10 @@ export function ItemsRepeaterPage(context: AppContext) {
       {computed(() => swatch.value.name)}
     </UI.Button>
   )}
-</GalleryItemsRepeater>
+</UI.ItemsRepeater>
         `}
       >
-        <LayoutGrid
+        <UI.Grid
           columnDefinitions={[
             gridLength.star(),
             gridLength.star(),
@@ -866,7 +863,7 @@ export function ItemsRepeaterPage(context: AppContext) {
             height={175}
             horizontalAlignment={HorizontalAlignment.Left}
           >
-            <GalleryItemsRepeater
+            <UI.ItemsRepeater
               each={swatches}
               key={(swatch) => swatch.name}
               layout={animatedLayout}
@@ -897,7 +894,7 @@ export function ItemsRepeaterPage(context: AppContext) {
                   {computed(() => swatch.value.name)}
                 </UI.Button>
               )}
-            </GalleryItemsRepeater>
+            </UI.ItemsRepeater>
           </UI.ScrollViewer>
           <UI.Rectangle
             gridColumn={1}
@@ -909,7 +906,7 @@ export function ItemsRepeaterPage(context: AppContext) {
             stroke={theme.primaryText}
             strokeThickness={1}
           />
-        </LayoutGrid>
+        </UI.Grid>
       </SampleCard>
 
       <SampleCard
@@ -921,7 +918,7 @@ const filtered = computed(() =>
     .filter(matchesIngredient)
     .sort(compareIngredientCount))
 
-<GalleryItemsRepeater
+<UI.ItemsRepeater
   each={filtered}
   key={(recipe) => recipe.id}
   layout={uniformGridLayout}
@@ -975,7 +972,7 @@ const filtered = computed(() =>
           height={600}
           verticalScrollBarVisibility={ScrollBarVisibility.Auto}
         >
-          <GalleryItemsRepeater
+          <UI.ItemsRepeater
             each={filteredRecipes}
             key={(recipe) => recipe.id}
             layout={recipeLayout}
@@ -1029,7 +1026,7 @@ const filtered = computed(() =>
                 </UI.StackPanel>
               </UI.Border>
             )}
-          </GalleryItemsRepeater>
+          </UI.ItemsRepeater>
         </UI.ScrollViewer>
       </SampleCard>
     </Page>

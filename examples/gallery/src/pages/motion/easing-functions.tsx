@@ -27,7 +27,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
   UI,
 } from '../../gallery-ui'
 import {
@@ -290,7 +289,7 @@ animation.easingFunction = easing
 storyboard.begin()`}
         options={
           <UI.StackPanel spacing={12}>
-            <GalleryComboBox
+            <UI.ComboBox
               automationName="Easing type"
               selectedIndex={easingIndex}
               onSelectedIndexChange={(index) => {
@@ -300,7 +299,7 @@ storyboard.begin()`}
               {namedEasings.map(([name]) => (
                 <UI.TextBlock key={name} text={name} />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
             <UI.StackPanel spacing={4}>
               {['EaseOut', 'EaseIn', 'EaseInOut'].map(
                 (name, index) => (

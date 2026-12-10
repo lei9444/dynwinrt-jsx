@@ -9,8 +9,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryParagraph,
-  GalleryRichTextBlock,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -31,12 +29,12 @@ export function RichTextBlockPage(context: AppContext) {
         title="Paragraphs and formatted runs"
         description="Explicit block and inline collection adapters own Paragraph and Run lifetimes."
         code={`
-<GalleryRichTextBlock>
-  <GalleryParagraph>
+<UI.RichTextBlock>
+  <UI.Paragraph>
     <UI.Run text="Rich text supports " />
     <UI.Run text="formatted runs" fontStyle={FontStyle.Italic} />
-  </GalleryParagraph>
-</GalleryRichTextBlock>
+  </UI.Paragraph>
+</UI.RichTextBlock>
         `}
         output={
           <UI.TextBlock
@@ -60,7 +58,7 @@ export function RichTextBlockPage(context: AppContext) {
           </UI.Button>
         }
       >
-        <GalleryRichTextBlock
+        <UI.RichTextBlock
           automationId="GalleryRichTextBlockControl"
           width={520}
           padding={thickness(20)}
@@ -68,7 +66,7 @@ export function RichTextBlockPage(context: AppContext) {
           isTextSelectionEnabled
           maxLines={computed(() => limited.value ? 2 : 0)}
         >
-          <GalleryParagraph fontSize={22}>
+          <UI.Paragraph fontSize={22}>
             <UI.Run text="RichTextBlock supports " />
             <UI.Run
               text="formatted text"
@@ -76,11 +74,11 @@ export function RichTextBlockPage(context: AppContext) {
               fontWeight={{ weight: 700 }}
             />
             <UI.Run text=", selection, and multiple paragraphs." />
-          </GalleryParagraph>
-          <GalleryParagraph fontSize={18}>
+          </UI.Paragraph>
+          <UI.Paragraph fontSize={18}>
             <UI.Run text="Each Paragraph owns an InlineCollection, while each Run remains a projected WinUI text element." />
-          </GalleryParagraph>
-        </GalleryRichTextBlock>
+          </UI.Paragraph>
+        </UI.RichTextBlock>
       </SampleCard>
     </Page>
   )

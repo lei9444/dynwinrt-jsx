@@ -16,12 +16,7 @@ import {
   type RouteDefinition,
 } from 'dynwinrt-jsx/core'
 import {
-  createComboBoxControl,
   createFocusTarget,
-  createGridControl,
-  createItemsRepeaterControl,
-  createListViewControl,
-  createNavigationViewControl,
   createRouterNavigationViewShell,
   createSymbolIcon,
   createWinUIControls,
@@ -44,34 +39,17 @@ import * as WinUIBindings from '#winapp/bindings'
 import {
   Application,
   AutomationProperties,
-  Border,
   Button,
-  CheckBox,
-  ColumnDefinition,
-  ComboBox,
-  ContentControl,
   ContentDialog,
   ContentDialogButton,
   ContentDialogResult,
   DispatchingDispatcherQueuePriority as DispatcherQueuePriority,
   Flyout,
   FocusState,
-  Grid,
   HorizontalAlignment,
-  IElementFactory,
-  IObservableVector_Object,
-  ItemsRepeater,
-  ListView,
-  ListViewItem,
-  NavigationView,
   NavigationViewItem,
   NavigationViewPaneDisplayMode,
-  ProgressBar,
-  RowDefinition,
   ScrollBarVisibility,
-  ScrollViewer,
-  Selector,
-  StackPanel,
   StackLayout,
   Symbol,
   SymbolIcon,
@@ -83,7 +61,6 @@ import {
   Window,
 } from '#winapp/bindings'
 import type {
-  DashboardModel,
   DashboardRoute,
   DashboardTask,
 } from './dashboard-model'
@@ -96,34 +73,11 @@ export type {
 } from './dashboard-shell'
 
 const UI = createWinUIControls(WinUIBindings)
-const LayoutGrid = createGridControl({
-  Grid,
-  RowDefinition,
-  ColumnDefinition,
-})
-const AppNavigation = createNavigationViewControl<
-  NavigationView,
-  NavigationViewItem
->({
-  NavigationView,
-})
-const SettingsComboBox = createComboBoxControl({
-  ComboBox,
-  selectedIndexProperty: Selector.selectedIndexProperty,
-})
-const VirtualizedActivity = createItemsRepeaterControl({
-  ItemsRepeater,
-  ContentControl,
-  IElementFactory,
-  IObservableVector_Object,
-})
 
-type StackPanelInstance = InstanceType<typeof StackPanel>
 type ButtonInstance = InstanceType<typeof Button>
 type TextBlockInstance = InstanceType<typeof TextBlock>
 type TextBoxInstance = InstanceType<typeof TextBox>
 type ToggleSwitchInstance = InstanceType<typeof ToggleSwitch>
-type NavigationViewInstance = InstanceType<typeof NavigationView>
 
 interface PageProps {
   readonly title: string
@@ -329,7 +283,7 @@ function DashboardPage(context: DashboardAppContext) {
         context.model.status.value = 'running'
       }}
     >
-      <LayoutGrid
+      <UI.Grid
         rowDefinitions={[gridLength.auto()]}
         columnDefinitions={[
           gridLength.star(),
@@ -367,8 +321,8 @@ function DashboardPage(context: DashboardAppContext) {
           value={context.model.buildStatus}
           detail="TypeScript + dynwinrt"
         />
-      </LayoutGrid>
-      <LayoutGrid
+      </UI.Grid>
+      <UI.Grid
         rowDefinitions={[gridLength.auto()]}
         columnDefinitions={[gridLength.star(), gridLength.pixel(340)]}
         columnSpacing={14}
@@ -425,7 +379,7 @@ function DashboardPage(context: DashboardAppContext) {
             />
           </UI.StackPanel>
         </Card>
-      </LayoutGrid>
+      </UI.Grid>
       <Card>
         <UI.StackPanel spacing={10}>
           <UI.TextBlock
@@ -438,7 +392,7 @@ function DashboardPage(context: DashboardAppContext) {
             height={240}
             verticalScrollBarVisibility={ScrollBarVisibility.Auto}
           >
-            <VirtualizedActivity
+            <UI.ItemsRepeater
               each={activity}
               key={(item) => item.id}
               layout={activityLayout}
@@ -464,7 +418,7 @@ function DashboardPage(context: DashboardAppContext) {
                   </UI.StackPanel>
                 </UI.Border>
               )}
-            </VirtualizedActivity>
+            </UI.ItemsRepeater>
           </UI.ScrollViewer>
         </UI.StackPanel>
       </Card>
@@ -591,10 +545,6 @@ function TaskRow(props: TaskRowProps) {
 }
 
 function TasksPage(context: DashboardAppContext) {
-  const TaskList = createListViewControl({
-    ListView,
-    selectedIndexProperty: Selector.selectedIndexProperty,
-  })
   const input: RefObject<TextBoxInstance> = { current: null }
   const inputLabel = signal<TextBlockInstance | null>(null)
   const addButton = createFocusTarget<ButtonInstance>(
@@ -653,7 +603,7 @@ function TasksPage(context: DashboardAppContext) {
         minimum={0}
         maximum={100}
       />
-      <TaskList
+      <UI.ListView
         automationId="TaskList"
         selectedIndex={selectedTaskIndex}
         onSelectedIndexChange={(index) => {
@@ -704,7 +654,7 @@ function TasksPage(context: DashboardAppContext) {
             </UI.ListViewItem>
           )}
         </For>
-      </TaskList>
+      </UI.ListView>
     </Page>
   )
 }
@@ -805,7 +755,7 @@ function SettingsPage(context: DashboardAppContext) {
               themeController.setDark(isOn)
             }}
           />
-          <SettingsComboBox
+          <UI.ComboBox
             automationId="DensityComboBox"
             selectedIndex={density}
             onSelectedIndexChange={(index) => {
@@ -823,7 +773,7 @@ function SettingsPage(context: DashboardAppContext) {
                 text={name}
               />
             ))}
-          </SettingsComboBox>
+          </UI.ComboBox>
           <UI.TextBlock
             text={computed(() =>
               density.value >= 0
@@ -1033,7 +983,7 @@ function ApplicationShell(context: DashboardAppContext) {
   return (
     <ThemeControllerContext.Provider value={themeController}>
       <TeachingTipServiceContext.Provider value={teachingTipService}>
-        <AppNavigation
+        <UI.NavigationView
           ref={navigationShell.ref}
           automationId="AppNavigation"
           requestedTheme={themeController.requestedTheme}
@@ -1081,7 +1031,7 @@ function ApplicationShell(context: DashboardAppContext) {
               </Show>
             </UI.TeachingTip>
           </UI.Grid>
-        </AppNavigation>
+        </UI.NavigationView>
     </TeachingTipServiceContext.Provider>
     </ThemeControllerContext.Provider>
   )

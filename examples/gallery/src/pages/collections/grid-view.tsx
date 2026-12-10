@@ -28,8 +28,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
-  LayoutGrid,
   UI,
 } from '../../gallery-ui'
 import {
@@ -100,7 +98,7 @@ function ContentTemplate(props: {
     )
 
   return (
-    <LayoutGrid automationName={props.item.title}>
+    <UI.Grid automationName={props.item.title}>
       <UI.Image
         visibility={visibleWhen(0)}
         width={190}
@@ -140,7 +138,7 @@ function ContentTemplate(props: {
         />
       </UI.StackPanel>
 
-      <LayoutGrid
+      <UI.Grid
         visibility={visibleWhen(2)}
         width={280}
         columnDefinitions={[
@@ -173,7 +171,7 @@ function ContentTemplate(props: {
             text={`${props.item.likes} Likes`}
           />
         </UI.StackPanel>
-      </LayoutGrid>
+      </UI.Grid>
 
       <UI.StackPanel
         visibility={visibleWhen(3)}
@@ -186,7 +184,7 @@ function ContentTemplate(props: {
           text={props.item.title}
         />
       </UI.StackPanel>
-    </LayoutGrid>
+    </UI.Grid>
   )
 }
 
@@ -393,7 +391,7 @@ export function GridViewPage(context: AppContext) {
                   ),
                 )}
               >
-                <LayoutGrid width={100} height={100}>
+                <UI.Grid width={100} height={100}>
                   <UI.Image
                     source={item.source}
                     stretch={Stretch.UniformToFill}
@@ -417,7 +415,7 @@ export function GridViewPage(context: AppContext) {
                       />
                     </UI.StackPanel>
                   </UI.Border>
-                </LayoutGrid>
+                </UI.Grid>
               </UI.GridViewItem>
             ))}
           </UI.GridView>
@@ -445,7 +443,7 @@ export function GridViewPage(context: AppContext) {
         }
         options={
           <UI.StackPanel spacing={10}>
-            <GalleryComboBox
+            <UI.ComboBox
               header={<UI.TextBlock text="ItemTemplate" />}
               selectedIndex={templateIndex}
               onSelectedIndexChange={(index) => {
@@ -457,7 +455,7 @@ export function GridViewPage(context: AppContext) {
               {templateNames.map((name) => (
                 <UI.TextBlock key={name} text={name} />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
             <UI.Button
               onClick={() => {
                 rightToLeft.value = !rightToLeft.value
@@ -527,7 +525,7 @@ export function GridViewPage(context: AppContext) {
             >
               AllowDrop
             </UI.CheckBox>
-            <GalleryComboBox
+            <UI.ComboBox
               header={<UI.TextBlock text="SelectionMode" />}
               selectedIndex={selectionModeIndex}
               onSelectedIndexChange={(index) => {
@@ -541,7 +539,7 @@ export function GridViewPage(context: AppContext) {
               {selectionModes.map(([name]) => (
                 <UI.TextBlock key={name} text={name} />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
           </UI.StackPanel>
         }
       >

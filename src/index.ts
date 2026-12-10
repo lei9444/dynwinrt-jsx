@@ -62,23 +62,68 @@ export {
 
 export {
   createControls,
-  createWinUIControls,
   native,
+  type NativeBaseProps,
+  type NativeChildrenProps,
   type NativeCommonProps,
   type NativeComponent,
   type NativeComponentProps,
   type NativeComponentOptions,
   type NativeComponents,
   type NativeConstructor,
+  type NativeConstructorKeys,
   type NativeEventProps,
   type NativePropertyProps,
   type NativeProps,
+  type NativeUIElementAttachedProps,
   type NativeValue,
   type NativeValueForProperty,
   type Ref,
   type RefObject,
-  type WinUIControls,
 } from './renderer/native'
+
+export {
+  createWinUIControls,
+  type WinUIAnnotatedScrollBarProps,
+  type WinUIBreadcrumbBarProps,
+  type WinUICalendarDatePickerProps,
+  type WinUICheckBoxProps,
+  type WinUIColorPickerProps,
+  type WinUIComboBoxProps,
+  type WinUICommandBarFlyoutProps,
+  type WinUICommandBarProps,
+  type WinUIComponentWithDisplayName,
+  type WinUIContentDialogProps,
+  type WinUIControlAdapterOverrides,
+  type WinUIControls,
+  type WinUIControlsOptions,
+  type WinUIDatePickerProps,
+  type WinUIExpanderProps,
+  type WinUIHeaderFooterSlotProps,
+  type WinUIHeaderSlotProps,
+  type WinUIInfoBarProps,
+  type WinUINavigationViewProps,
+  type WinUINumberBoxProps,
+  type WinUIPasswordBoxProps,
+  type WinUIPipsPagerProps,
+  type WinUIPivotProps,
+  type WinUIRatingControlProps,
+  type WinUISelectedIndexProps,
+  type WinUISemanticZoomProps,
+  type WinUISliderProps,
+  type WinUISplitViewProps,
+  type WinUISwipeControlProps,
+  type WinUISwipeItemsProps,
+  type WinUITabViewProps,
+  type WinUITeachingTipProps,
+  type WinUITextBoxProps,
+  type WinUITimePickerProps,
+  type WinUITitleBarProps,
+  type WinUIToggleSplitButtonProps,
+  type WinUIToggleSwitchProps,
+  type WinUITreeViewProps,
+  type WinUIVirtualizedControlComponent,
+} from './winui/controls'
 
 export {
   createGridControl,
@@ -411,6 +456,7 @@ export {
   thickness,
   type WinUIColor,
   type WinUICornerRadius,
+  type WinUIDateTime,
   type WinUIBindings,
   type WinUIRendererCapabilities,
   type WinUIRendererCapability,
@@ -419,6 +465,7 @@ export {
   type AttachedPropertyRegistration,
   type AttachedPropertyRegistrations,
   type WinUIThickness,
+  type WinUITimeSpan,
 } from './winui/winui'
 
 export {
@@ -529,14 +576,17 @@ export {
 
 export {
   resource,
+  staticResource,
   themeResource,
   isThemeResourceReference,
   type ResourceReference,
+  type StaticResourceReference,
   type ThemeResourceReference,
 } from './winui/resource'
 
 export {
   theme,
+  type WinUIBrushResource,
 } from './winui/theme'
 
 export {

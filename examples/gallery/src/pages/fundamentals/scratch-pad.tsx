@@ -29,7 +29,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  LayoutGrid,
   type TextBoxInstance,
   UI,
 } from '../../gallery-ui'
@@ -183,7 +182,7 @@ export function ScratchPadPage(context: AppContext) {
       pageId="scratch-pad"
       model={context.model}
     >
-      <LayoutGrid
+      <UI.Grid
         automationId="GalleryScratchPadSample"
         height={720}
         rowDefinitions={[
@@ -210,7 +209,7 @@ export function ScratchPadPage(context: AppContext) {
           />
         </UI.ScrollViewer>
 
-        <LayoutGrid
+        <UI.Grid
           gridRow={1}
           padding={thickness(12)}
           rowDefinitions={[
@@ -277,8 +276,8 @@ export function ScratchPadPage(context: AppContext) {
             text={status}
             textWrapping={TextWrapping.Wrap}
           />
-        </LayoutGrid>
-      </LayoutGrid>
+        </UI.Grid>
+      </UI.Grid>
     </Page>
   )
 }
