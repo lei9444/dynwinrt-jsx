@@ -147,14 +147,13 @@ function createRepeater(
         return new FakeItemsSource(items)
       },
     },
-    PropertyValue: {
-      createInt32(value) {
+    runtime: {
+      PropertyType: { Int32: 4 },
+      toWinrtObject(value) {
         return { value }
       },
-    },
-    IReference_Int32: {
-      from(value) {
-        return value
+      unboxObject(value) {
+        return value.value
       },
     },
   })
@@ -190,14 +189,13 @@ function createItemsView() {
         return new FakeItemsSource(items)
       },
     },
-    PropertyValue: {
-      createInt32(value) {
+    runtime: {
+      PropertyType: { Int32: 4 },
+      toWinrtObject(value) {
         return { value }
       },
-    },
-    IReference_Int32: {
-      from(value) {
-        return value
+      unboxObject(value) {
+        return value.value
       },
     },
   }, {
@@ -649,7 +647,7 @@ test('ItemsRepeater synchronizeSource uses LIS to perform minimal mutations on s
   handle.dispose()
 })
 
-test('ItemsRepeater releases source, temporary IReference wrappers, and removed/unmounted sourceValues without double-release', () => {
+test('ItemsRepeater releases source and removed/unmounted boxed sourceValues without double-release', () => {
   const allocated = new Set()
   const released = []
   const track = (value) => {
@@ -680,14 +678,13 @@ test('ItemsRepeater releases source, temporary IReference wrappers, and removed/
         return track(new FakeItemsSource(items))
       },
     },
-    PropertyValue: {
-      createInt32(value) {
-        return track({ rawInt32: value })
+    runtime: {
+      PropertyType: { Int32: 4 },
+      toWinrtObject(value) {
+        return track({ boxedInt32: value })
       },
-    },
-    IReference_Int32: {
-      from(raw) {
-        return track({ value: raw.rawInt32 })
+      unboxObject(raw) {
+        return raw.boxedInt32
       },
     },
   })
@@ -718,9 +715,9 @@ test('ItemsRepeater releases source, temporary IReference wrappers, and removed/
   const initialSource = repeater.itemsSource
   const initialValues = [...initialSource.items]
 
-  // Realize triggers IReference_Int32.from() — temporary ref should be released immediately.
+  // Realize uses Wave 6 unboxObject directly with zero temporary wrapper allocations.
   repeater.realize(0)
-  assert.equal(released.length, 1)
+  assert.equal(released.length, 0)
 
   // Removing 'b' releases only 'b's sourceValue.
   items.value = [

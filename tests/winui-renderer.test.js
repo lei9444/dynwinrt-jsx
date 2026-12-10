@@ -62,38 +62,8 @@ test('WinUI renderer preset detects and applies generated binding capabilities',
   const wrapGridRowSpans = new WeakMap()
   const bindings = {
     TextBlock: TestTextBlock,
-    PropertyValue: {
-      createBoolean(value) {
-        return { value }
-      },
-      createDateTime(value) {
-        return { value }
-      },
-      createString(value) {
-        return value
-      },
-      createTimeSpan(value) {
-        return { value }
-      },
-    },
-    IReference_Boolean: {
-      from(value) {
-        return { reference: value }
-      },
-    },
-    IReference_DateTime: {
-      from(value) {
-        return { dateReference: value }
-      },
-    },
-    IReference_TimeSpan: {
-      from(value) {
-        return { timeReference: value }
-      },
-    },
     IVector_UIElement: {},
     Application: {},
-    IMap_Object_Object: {},
     ResourceDictionary: class {},
     Grid: {
       setRow() {},
@@ -165,9 +135,6 @@ test('WinUI renderer preset detects and applies generated binding capabilities',
 
   assert.deepEqual(preset.capabilities, {
     text: true,
-    nullableBoolean: true,
-    nullableDateTime: true,
-    nullableTimeSpan: true,
     uiElementCollections: true,
     resources: true,
     resourceOverrides: true,
@@ -193,9 +160,7 @@ test('WinUI renderer preset detects and applies generated binding capabilities',
     UI.CheckBox({ isChecked: true }),
     checkedWindow,
   )
-  assert.deepEqual(checkedWindow.content.isChecked, {
-    reference: { value: true },
-  })
+  assert.equal(checkedWindow.content.isChecked, true)
   checkedHandle.dispose()
 
   const toggleWindow = new TestWindow()
@@ -205,13 +170,6 @@ test('WinUI renderer preset detects and applies generated binding capabilities',
   )
   assert.equal(toggleWindow.content.isChecked, true)
   toggleHandle.dispose()
-  assert.throws(
-    () => preset.createRenderer().render(
-      UI.ToggleSplitButton({ isChecked: null }),
-      new TestWindow(),
-    ),
-    /isChecked does not accept null on this native control/,
-  )
 
   const switchWindow = new TestWindow()
   const switchHandle = preset.createRenderer().render(
@@ -263,9 +221,7 @@ test('WinUI renderer preset detects and applies generated binding capabilities',
     UI.CalendarDatePicker({ date }),
     calendarWindow,
   )
-  assert.deepEqual(calendarWindow.content.date, {
-    dateReference: { value: date },
-  })
+  assert.deepEqual(calendarWindow.content.date, date)
   calendarHandle.dispose()
 
   const datePickerWindow = new TestWindow()
@@ -273,9 +229,7 @@ test('WinUI renderer preset detects and applies generated binding capabilities',
     UI.DatePicker({ selectedDate: date }),
     datePickerWindow,
   )
-  assert.deepEqual(datePickerWindow.content.selectedDate, {
-    dateReference: { value: date },
-  })
+  assert.deepEqual(datePickerWindow.content.selectedDate, date)
   datePickerHandle.dispose()
 
   const time = { duration: 342_000_000_000n }
@@ -284,44 +238,17 @@ test('WinUI renderer preset detects and applies generated binding capabilities',
     UI.TimePicker({ selectedTime: time }),
     timePickerWindow,
   )
-  assert.deepEqual(timePickerWindow.content.selectedTime, {
-    timeReference: { value: time },
-  })
+  assert.deepEqual(timePickerWindow.content.selectedTime, time)
   timePickerHandle.dispose()
 })
 
 test('WinUI renderer reports missing generated conversion bindings', () => {
   const UI = createControls({
     CheckBox: TestCheckBox,
-    CalendarDatePicker: TestCalendarDatePicker,
     ContentControl: TestContentControl,
-    DatePicker: TestDatePicker,
-    TimePicker: TestTimePicker,
     ToggleSplitButton: TestToggleSplitButton,
-    ToggleSwitch: TestToggleSwitch,
   })
 
-  assert.throws(
-    () => createWinUIRenderer({}).render(
-      UI.CheckBox({ isChecked: true }),
-      new TestWindow(),
-    ),
-    /Boolean isChecked conversion requires generated WinUI bindings for PropertyValue and IReference_Boolean/,
-  )
-  const toggleWindow = new TestWindow()
-  const toggleHandle = createWinUIRenderer({}).render(
-    UI.ToggleSplitButton({ isChecked: true }),
-    toggleWindow,
-  )
-  assert.equal(toggleWindow.content.isChecked, true)
-  toggleHandle.dispose()
-  assert.throws(
-    () => createWinUIRenderer({}).render(
-      UI.ToggleSplitButton({ isChecked: null }),
-      new TestWindow(),
-    ),
-    /isChecked does not accept null on this native control/,
-  )
   assert.throws(
     () => createWinUIRenderer({}).render(
       UI.ContentControl({ content: 'Hello' }),
@@ -329,54 +256,40 @@ test('WinUI renderer reports missing generated conversion bindings', () => {
     ),
     /Primitive content conversion requires generated WinUI bindings for TextBlock/,
   )
-  assert.throws(
-    () => createWinUIRenderer({}).render(
-      UI.CalendarDatePicker({
-        date: { universalTime: 133_986_528_000_000_000n },
-      }),
-      new TestWindow(),
-    ),
-    /CalendarDatePicker date conversion requires generated WinUI bindings for PropertyValue and IReference_DateTime/,
+  const checkedWindow = new TestWindow()
+  const checkedHandle = createWinUIRenderer({}).render(
+    UI.CheckBox({ isChecked: true }),
+    checkedWindow,
   )
-  assert.throws(
-    () => createWinUIRenderer({}).render(
-      UI.DatePicker({
-        selectedDate: {
-          universalTime: 133_986_528_000_000_000n,
-        },
-      }),
-      new TestWindow(),
-    ),
-    /DatePicker selectedDate conversion requires generated WinUI bindings for PropertyValue and IReference_DateTime/,
+  assert.equal(checkedWindow.content.isChecked, true)
+  checkedHandle.dispose()
+
+  const toggleWindow = new TestWindow()
+  const toggleHandle = createWinUIRenderer({}).render(
+    UI.ToggleSplitButton({ isChecked: true }),
+    toggleWindow,
   )
-  assert.throws(
-    () => createWinUIRenderer({}).render(
-      UI.TimePicker({
-        selectedTime: { duration: 342_000_000_000n },
-      }),
-      new TestWindow(),
-    ),
-    /TimePicker selectedTime conversion requires generated WinUI bindings for PropertyValue and IReference_TimeSpan/,
-  )
+  assert.equal(toggleWindow.content.isChecked, true)
+  toggleHandle.dispose()
 })
 
-test('WinUI renderer supports Wave 6 auto-boxing without PropertyValue or IReference bindings', () => {
-  const Module = require('node:module')
-  const { resource } = require('../dist/index.js')
-  const originalLoad = Module._load
-  Module._load = function patchedLoad(request, parent, isMain) {
-    if (request === '@microsoft/dynwinrt') {
-      return {
-        toWinrtObject(value) {
-          return value
-        },
-        typedPropertyValue(propertyType, value) {
-          return { propertyType, value }
-        },
-      }
-    }
-    return originalLoad.call(this, request, parent, isMain)
-  }
+test('WinUI renderer works natively on Wave 6 baseline with explicit runtime injection regardless of process.cwd()', (t) => {
+  const fs = require('node:fs')
+  const os = require('node:os')
+  const path = require('node:path')
+  const {
+    resource,
+    sameProjectedObject,
+  } = require('../dist/index.js')
+  const unrelatedCwd = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'dynwinrt-jsx-unrelated-cwd-'),
+  )
+  const previousCwd = process.cwd()
+  process.chdir(unrelatedCwd)
+  t.after(() => {
+    process.chdir(previousCwd)
+    fs.rmSync(unrelatedCwd, { recursive: true, force: true })
+  })
 
   class Wave6ResourceDictionary {
     #entries = new Map()
@@ -421,7 +334,6 @@ test('WinUI renderer supports Wave 6 auto-boxing without PropertyValue or IRefer
   }
 
   class Wave6CheckBox {
-    _obj = {}
     isThreeState = false
     isChecked = null
     resources = new Wave6ResourceDictionary()
@@ -429,100 +341,109 @@ test('WinUI renderer supports Wave 6 auto-boxing without PropertyValue or IRefer
   }
 
   class Wave6CalendarDatePicker {
-    _obj = {}
-    isCalendarOpen = false
-    placeholderText = ''
     date = null
   }
 
   class Wave6DatePicker {
-    _obj = {}
-    dayVisible = true
-    yearVisible = true
     selectedDate = null
   }
 
   class Wave6TimePicker {
-    _obj = {}
-    clockIdentifier = '24HourClock'
-    minuteIncrement = 1
     selectedTime = null
   }
 
-  try {
-    const appResources = new Wave6ResourceDictionary([
-      ['AccentBrush', 'wave6-accent'],
-    ])
-    const bindings = {
-      Application: {
-        current: {
-          resources: appResources,
-          requestedTheme: 'Light',
-        },
+  let sameWinrtCalls = 0
+  const explicitRuntime = {
+    sameWinrtObject(left, right) {
+      sameWinrtCalls += 1
+      return left?.comPtr !== undefined && left.comPtr === right?.comPtr
+    },
+  }
+
+  const appResources = new Wave6ResourceDictionary([
+    ['AccentBrush', 'wave6-accent'],
+  ])
+  const bindings = {
+    Application: {
+      current: {
+        resources: appResources,
+        requestedTheme: 'Light',
       },
-      ResourceDictionary: Wave6ResourceDictionary,
-      releaseProjected() {},
-    }
-    const preset = createWinUIRendererPreset(bindings)
-    assert.equal(preset.capabilities.resources, true)
-    assert.equal(preset.capabilities.resourceOverrides, true)
-    assert.equal(preset.capabilities.nullableBoolean, true)
-    assert.equal(preset.capabilities.nullableDateTime, true)
-    assert.equal(preset.capabilities.nullableTimeSpan, true)
+    },
+    ResourceDictionary: Wave6ResourceDictionary,
+    releaseProjected() {},
+  }
+  const preset = createWinUIRendererPreset(bindings, {
+    runtime: explicitRuntime,
+  })
+  assert.equal(preset.capabilities.resources, true)
+  assert.equal(preset.capabilities.resourceOverrides, true)
 
-    const UI = createControls({
-      CheckBox: Wave6CheckBox,
-      CalendarDatePicker: Wave6CalendarDatePicker,
-      DatePicker: Wave6DatePicker,
-      TimePicker: Wave6TimePicker,
+  const UI = createControls({
+    CheckBox: Wave6CheckBox,
+    CalendarDatePicker: Wave6CalendarDatePicker,
+    DatePicker: Wave6DatePicker,
+    TimePicker: Wave6TimePicker,
+  })
+
+  let sameInScope = false
+  function Probe() {
+    sameInScope = sameProjectedObject({ comPtr: 7 }, { comPtr: 7 })
+    return UI.CheckBox({
+      isChecked: true,
+      resourceOverrides: { CustomKey: { propertyType: 4, value: 3 } },
+      foreground: resource('AccentBrush'),
     })
-
-    const checkWindow = new TestWindow()
-    const checkHandle = preset.createRenderer().render(
-      UI.CheckBox({
-        isChecked: true,
-        resourceOverrides: { CustomKey: { propertyType: 4, value: 3 } },
-        foreground: resource('AccentBrush'),
-      }),
-      checkWindow,
-    )
-    assert.equal(checkWindow.content.isChecked, true)
-    assert.equal(checkWindow.content.foreground, 'wave6-accent')
-    assert.deepEqual(
-      checkWindow.content.resources.lookup('CustomKey'),
-      { propertyType: 4, value: 3 },
-    )
-    checkHandle.dispose()
-
-    const date = { universalTime: 133_986_528_000_000_000n }
-    const calendarWindow = new TestWindow()
-    const calendarHandle = preset.createRenderer().render(
-      UI.CalendarDatePicker({ date }),
-      calendarWindow,
-    )
-    assert.deepEqual(calendarWindow.content.date, date)
-    calendarHandle.dispose()
-
-    const datePickerWindow = new TestWindow()
-    const datePickerHandle = preset.createRenderer().render(
-      UI.DatePicker({ selectedDate: date }),
-      datePickerWindow,
-    )
-    assert.deepEqual(datePickerWindow.content.selectedDate, date)
-    datePickerHandle.dispose()
-
-    const time = { duration: 342_000_000_000n }
-    const timePickerWindow = new TestWindow()
-    const timePickerHandle = preset.createRenderer().render(
-      UI.TimePicker({ selectedTime: time }),
-      timePickerWindow,
-    )
-    assert.deepEqual(timePickerWindow.content.selectedTime, time)
-    timePickerHandle.dispose()
   }
-  finally {
-    Module._load = originalLoad
-  }
+
+  const checkWindow = new TestWindow()
+  const checkHandle = preset.createRenderer().render(
+    Probe(),
+    checkWindow,
+  )
+  assert.equal(checkWindow.content.isChecked, true)
+  assert.equal(checkWindow.content.foreground, 'wave6-accent')
+  assert.deepEqual(
+    checkWindow.content.resources.lookup('CustomKey'),
+    { propertyType: 4, value: 3 },
+  )
+  checkHandle.dispose()
+
+  // Also verify createWinUIRenderer({ runtime }) wires sameWinrtObject inside component scope.
+  const { jsx } = require('../dist/jsx-runtime.js')
+  const scopedWindow = new TestWindow()
+  const scopedHandle = createWinUIRenderer(bindings, {
+    runtime: explicitRuntime,
+  }).render(jsx(Probe, {}), scopedWindow)
+  assert.equal(sameInScope, true)
+  assert.ok(sameWinrtCalls >= 1)
+  scopedHandle.dispose()
+
+  const date = { universalTime: 133_986_528_000_000_000n }
+  const calendarWindow = new TestWindow()
+  const calendarHandle = preset.createRenderer().render(
+    UI.CalendarDatePicker({ date }),
+    calendarWindow,
+  )
+  assert.deepEqual(calendarWindow.content.date, date)
+  calendarHandle.dispose()
+
+  const datePickerWindow = new TestWindow()
+  const datePickerHandle = preset.createRenderer().render(
+    UI.DatePicker({ selectedDate: date }),
+    datePickerWindow,
+  )
+  assert.deepEqual(datePickerWindow.content.selectedDate, date)
+  datePickerHandle.dispose()
+
+  const time = { duration: 342_000_000_000n }
+  const timePickerWindow = new TestWindow()
+  const timePickerHandle = preset.createRenderer().render(
+    UI.TimePicker({ selectedTime: time }),
+    timePickerWindow,
+  )
+  assert.deepEqual(timePickerWindow.content.selectedTime, time)
+  timePickerHandle.dispose()
 })
 
 test('primitiveText reuses owned TextBlock across reactive updates and releases without releasing user objects', () => {
@@ -595,7 +516,7 @@ test('primitiveText reuses owned TextBlock across reactive updates and releases 
   assert.equal(released.includes(userTextBlock), false)
 })
 
-test('declarative brush, fontFamily, icon, and boxed converters release on update, rollback, and unmount', () => {
+test('declarative brush, fontFamily, and icon converters release on update, rollback, and unmount', () => {
   const {
     color,
     fontIcon,
@@ -636,8 +557,6 @@ test('declarative brush, fontFamily, icon, and boxed converters release on updat
     }
   }
   class TrackedControl {
-    isThreeState = false
-    isChecked = null
     _background = null
     foreground = null
     borderBrush = null
@@ -663,16 +582,6 @@ test('declarative brush, fontFamily, icon, and boxed converters release on updat
     FontFamily: TrackedFontFamily,
     SymbolIcon: TrackedSymbolIcon,
     FontIcon: TrackedFontIcon,
-    PropertyValue: {
-      createBoolean(value) {
-        return track({ rawBool: value })
-      },
-    },
-    IReference_Boolean: {
-      from(raw) {
-        return track({ refBool: raw.rawBool })
-      },
-    },
     releaseProjected(value) {
       released.push(value)
     },
@@ -685,7 +594,6 @@ test('declarative brush, fontFamily, icon, and boxed converters release on updat
   const queryIcon = signal(
     fontIcon('\uE73E', { fontFamily: 'Segoe Fluent Icons', fontSize: 16 }),
   )
-  const checked = signal(true)
 
   const userBrush = new TrackedSolidColorBrush(color(1, 2, 3))
   const userFont = new TrackedFontFamily('User Font')
@@ -707,7 +615,6 @@ test('declarative brush, fontFamily, icon, and boxed converters release on updat
       fontFamily: font,
       icon,
       queryIcon,
-      isChecked: checked,
     }),
     window,
   )
@@ -718,7 +625,6 @@ test('declarative brush, fontFamily, icon, and boxed converters release on updat
   const firstIcon = control.icon
   const firstQueryIcon = control.queryIcon
   const firstQueryFont = firstQueryIcon.fontFamily
-  const firstChecked = control.isChecked
 
   assert.ok(firstBg instanceof TrackedSolidColorBrush)
   assert.equal(control.foreground, userBrush)
@@ -729,21 +635,18 @@ test('declarative brush, fontFamily, icon, and boxed converters release on updat
   assert.ok(firstQueryIcon instanceof TrackedFontIcon)
   assert.equal(firstQueryIcon.glyph, '\uE73E')
   assert.ok(firstQueryFont instanceof TrackedFontFamily)
-  assert.deepEqual(firstChecked, { refBool: true })
 
-  // Reactive updates release previous converted objects (and intermediate PropertyValues immediately).
+  // Reactive updates release previous converted objects.
   bg.value = color(40, 50, 60)
   font.value = userFont
   icon.value = userIcon
   queryIcon.value = symbolIcon(11)
-  checked.value = false
 
   assert.ok(released.includes(firstBg))
   assert.ok(released.includes(firstFont))
   assert.ok(released.includes(firstIcon))
   assert.ok(released.includes(firstQueryIcon))
   assert.ok(released.includes(firstQueryFont))
-  assert.ok(released.includes(firstChecked))
   assert.equal(control.fontFamily, userFont)
   assert.equal(control.icon, userIcon)
 

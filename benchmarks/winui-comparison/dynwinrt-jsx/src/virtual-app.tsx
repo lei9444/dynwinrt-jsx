@@ -11,6 +11,7 @@ import {
   type Child,
   type ReadonlySignal,
 } from 'dynwinrt-jsx'
+import * as WinUIRuntime from '@microsoft/dynwinrt'
 import {
   ContentControl,
   HorizontalAlignment,
@@ -52,6 +53,7 @@ const Repeater = createItemsRepeaterControl({
   ContentControl,
   IElementFactory,
   IObservableVector_Object,
+  runtime: WinUIRuntime,
 })
 
 function hslColor(hueDegrees: number) {

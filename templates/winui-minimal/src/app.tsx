@@ -7,10 +7,13 @@ import {
 import {
   thickness,
 } from 'dynwinrt-jsx/winui'
+import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import type { AppModel } from './app-model'
 
-const UI = createWinUIControls(WinUIBindings)
+const UI = createWinUIControls(WinUIBindings, {
+  runtime: WinUIRuntime,
+})
 
 export function renderApp(
   model: AppModel,

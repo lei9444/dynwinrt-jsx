@@ -526,3 +526,48 @@ preserves a row scope while its key remains stable.
 - `getWindowHandle()` and `bindWindowOwner()` expose `getWindowFromWindowId()`
   and `initializeWithWindow()` from `dynwinrt-jsx`, `dynwinrt-jsx/winui`, and
   `dynwinrt-jsx/worker`.
+
+## v2 explicit window close FSM, runtime injection & Wave 6 baseline
+
+- **Explicit Window Close FSM (`src/runtime/window-lifecycle.ts`,
+  `src/winui/windowing.ts`)**: `installWinUIWindowLifecycle()` replaces the
+  18-boolean lifecycle state with a compile-time checked discriminated union
+  (`WinUIWindowCloseState`: `Open -> AsyncClosing -> DrainingProjection ->
+  Closing -> Closed`), exposed via `controller.state`. Pending WinRT async
+  operation deferral checks structured signals first —
+  `projectionScope.hasPendingAsync` / `projectionScope.pendingAsyncCount > 0`
+  (via `hasPendingProjectionAsync`) before attempting synchronous `dispose()`,
+  followed by structured `.code === 'DYNWINRT_SCOPE_PENDING_ASYNC'` — keeping
+  the legacy error-message regex strictly as a defensive fallback for
+  pre-`0.1.0-preview.26` bindings. Secondary XAML and AppWindow records in
+  `createSecondaryWindowManager()` also use an explicit 4-phase
+  `Creating -> Open -> Closing -> Released` state machine.
+- **Explicit `DynWinRTRuntime` injection without `process.cwd()` probing**:
+  `src/runtime/dynwinrt-loader.ts` removes implicit `process.cwd()` module
+  probing. Pass `runtime` explicitly (`import * as runtime from
+  '@microsoft/dynwinrt'` or `#winapp/bindings/runtime`) to `defineWinUIHost()`,
+  `defineWinUIApp()`, `createWinUIRenderer()`, `createWinUIRendererPreset()`,
+  `createWinUIControls()`, `createItemsRepeaterControl()`, and
+  `createVirtualizedItemsControl()` so applications work reliably from any
+  working directory, bundle, or Node SEA.
+- **Unified Wave 6 runtime & auto-boxing baseline**:
+  - `defineWinUIHost()` and `defineWinUIApp()` unify on `enterWinappsdk()` and
+    `enterRoApartment(0)` (legacy `initWinappsdk()` / `shutdownWinappsdk()`
+    fallback removed; `defineWinUIApp({ runtime })` enters and disposes
+    `runtime.enterRoApartment(0)` automatically unless `initializeRuntime` is
+    provided or `false`).
+  - `src/winui/winui-autobox.ts` heuristic probing and pre-Wave-6
+    `PropertyValue.create*` / `IReference_*` / `IMap_Object_Object` forks are
+    removed from `winui.ts`, `winui-resources.ts`, and `items-repeater.ts`.
+    `ResourceDictionary` uses direct string keys natively, nullable WinUI
+    properties rely on Wave 6 auto-boxing without duck-typed target probing,
+    non-null `ToggleSplitButton.isChecked` validation lives in its built-in
+    control adapter in `src/winui/controls.ts`, `WinUIRendererCapability` drops
+    legacy `nullableBoolean`/`nullableDateTime`/`nullableTimeSpan` capability
+    flags, and `createItemsRepeaterControl()` /
+    `createVirtualizedItemsControl()` unify on Wave 6
+    `toWinrtObject()`/`unboxObject()`.
+  - `templates/winui/` and `templates/winui-minimal/` are synchronized to use
+    `enterRoApartment(0)`, explicit `runtime` injection, v2 controlled
+    adapters, and Wave 6 `additionalWinmds` (removing `PropertyValue`).
+

@@ -35,6 +35,7 @@ import {
 import {
   formatRendererDiagnostics,
 } from 'dynwinrt-jsx/diagnostics'
+import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {
   Application,
@@ -72,7 +73,9 @@ export type {
   DashboardAppContext,
 } from './dashboard-shell'
 
-const UI = createWinUIControls(WinUIBindings)
+const UI = createWinUIControls(WinUIBindings, {
+  runtime: WinUIRuntime,
+})
 
 type ButtonInstance = InstanceType<typeof Button>
 type TextBlockInstance = InstanceType<typeof TextBlock>

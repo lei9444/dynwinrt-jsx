@@ -679,11 +679,33 @@ test('createWinUIControls auto-equips NavigationView, TabView, TreeView, Command
   abbHandle.dispose()
 })
 
-test('createWinUIControls equips Slider, CheckBox, TextBox, CalendarDatePicker, and BreadcrumbBar with controlled adapters and lifecycle cleanup', () => {
+test('createWinUIControls equips Slider, CheckBox, ToggleSplitButton, TextBox, CalendarDatePicker, and BreadcrumbBar with controlled adapters and lifecycle cleanup', () => {
+  class FakeToggleSplitButton extends FakeDependencyObject {
+    _isChecked = false
+    _listeners = new Set()
+
+    get isChecked() {
+      return this._isChecked
+    }
+
+    set isChecked(value) {
+      this._isChecked = value
+      for (const listener of [...this._listeners]) {
+        listener(this, {})
+      }
+    }
+
+    onIsCheckedChanged(callback) {
+      this._listeners.add(callback)
+      return () => this._listeners.delete(callback)
+    }
+  }
+
   const released = []
   const bindings = {
     Slider: FakeSlider,
     CheckBox: FakeCheckBox,
+    ToggleSplitButton: FakeToggleSplitButton,
     TextBox: FakeTextBox,
     CalendarDatePicker: FakeCalendarDatePicker,
     BreadcrumbBar: FakeBreadcrumbBar,
@@ -693,13 +715,6 @@ test('createWinUIControls equips Slider, CheckBox, TextBox, CalendarDatePicker, 
         return new FakeVector(values)
       },
     },
-    PropertyValue: {
-      createBoolean: (v) => ({ value: v }),
-      createDateTime: (v) => ({ value: v }),
-      createString: (v) => v,
-    },
-    IReference_Boolean: { from: (v) => v },
-    IReference_DateTime: { from: (v) => v },
     releaseProjected(value) {
       released.push(value)
     },
@@ -732,7 +747,7 @@ test('createWinUIControls equips Slider, CheckBox, TextBox, CalendarDatePicker, 
   assert.equal(vol.value, 250)
   sliderHandle.dispose()
 
-  // CheckBox: unboxes IReference_Boolean for onIsCheckedChange
+  // CheckBox: Wave 6 auto-boxing passes native boolean | null directly and unboxes on read
   const checkWindow = new FakeWindow()
   const checked = signal(true)
   const checkChanges = []
@@ -746,11 +761,27 @@ test('createWinUIControls equips Slider, CheckBox, TextBox, CalendarDatePicker, 
     }),
     checkWindow,
   )
-  assert.deepEqual(checkWindow.content.isChecked, { value: true })
-  checkWindow.content.isChecked = { value: false }
+  assert.equal(checkWindow.content.isChecked, true)
+  checkWindow.content.isChecked = false
   assert.deepEqual(checkChanges, [false])
   assert.equal(checked.value, false)
   checkHandle.dispose()
+
+  // ToggleSplitButton: non-nullable boolean isChecked rejects null in built-in adapter
+  const toggleWindow = new FakeWindow()
+  const toggleHandle = renderer.render(
+    UI.ToggleSplitButton({ isChecked: true }),
+    toggleWindow,
+  )
+  assert.equal(toggleWindow.content.isChecked, true)
+  toggleHandle.dispose()
+  assert.throws(
+    () => renderer.render(
+      UI.ToggleSplitButton({ isChecked: null }),
+      new FakeWindow(),
+    ),
+    /isChecked does not accept null on ToggleSplitButton/,
+  )
 
   // TextBox controlled text
   const textWindow = new FakeWindow()
@@ -772,7 +803,7 @@ test('createWinUIControls equips Slider, CheckBox, TextBox, CalendarDatePicker, 
   assert.equal(textSig.value, 'Grace')
   textHandle.dispose()
 
-  // CalendarDatePicker controlled DateTime
+  // CalendarDatePicker controlled DateTime (Wave 6 direct DateTime struct)
   const dateWindow = new FakeWindow()
   const dateSig = signal({ universalTime: 100n })
   const dateChanges = []
@@ -786,8 +817,8 @@ test('createWinUIControls equips Slider, CheckBox, TextBox, CalendarDatePicker, 
     }),
     dateWindow,
   )
-  assert.deepEqual(dateWindow.content.date, { value: { universalTime: 100n } })
-  dateWindow.content.date = { value: { universalTime: 200n } }
+  assert.deepEqual(dateWindow.content.date, { universalTime: 100n })
+  dateWindow.content.date = { universalTime: 200n }
   assert.deepEqual(dateChanges, [{ universalTime: 200n }])
   dateHandle.dispose()
 
@@ -815,40 +846,43 @@ test('createWinUIControls equips Slider, CheckBox, TextBox, CalendarDatePicker, 
 })
 
 test('createWinUIControls auto-equips ItemsRepeater and ItemsView when virtualization bindings are present', () => {
-  const UI = createWinUIControls({
-    ItemsRepeater: FakeItemsRepeater,
-    ItemsView: FakeItemsView,
-    ItemContainer: FakeItemContainer,
-    ContentControl: FakeContentControl,
-    TextBlock: FakeTextBlock,
-    IElementFactory: {
-      create(getElement, recycleElement) {
-        return {
-          getElement,
-          recycleElement,
-          released: false,
-          releaseCallbacks() {
-            this.released = true
-          },
-        }
+  const UI = createWinUIControls(
+    {
+      ItemsRepeater: FakeItemsRepeater,
+      ItemsView: FakeItemsView,
+      ItemContainer: FakeItemContainer,
+      ContentControl: FakeContentControl,
+      TextBlock: FakeTextBlock,
+      IElementFactory: {
+        create(getElement, recycleElement) {
+          return {
+            getElement,
+            recycleElement,
+            released: false,
+            releaseCallbacks() {
+              this.released = true
+            },
+          }
+        },
+      },
+      IObservableVector_Object: {
+        create(values) {
+          return new FakeVector(values)
+        },
       },
     },
-    IObservableVector_Object: {
-      create(values) {
-        return new FakeVector(values)
+    {
+      runtime: {
+        PropertyType: { Int32: 4 },
+        toWinrtObject(value) {
+          return { value }
+        },
+        unboxObject(value) {
+          return value.value
+        },
       },
     },
-    PropertyValue: {
-      createInt32(value) {
-        return { value }
-      },
-    },
-    IReference_Int32: {
-      from(value) {
-        return value
-      },
-    },
-  })
+  )
   const renderer = createRenderer()
   const items = signal([
     { id: 1, title: 'Alpha' },

@@ -8,6 +8,7 @@ import {
   type Renderer,
   type RendererOptions,
 } from '../renderer/renderer'
+import type { DynWinRTRuntime } from '../runtime/dynwinrt-loader'
 import type { ProjectedReleaseCallback } from '../runtime/projected-owner'
 import {
   createSymbolIcon,
@@ -23,11 +24,6 @@ import {
   createWinUIResourceRuntime,
   type WinUIResourceBindings,
 } from './winui-resources'
-import {
-  hasConsumerWave6AutoBoxing,
-  supportsDirectNullableBoxing,
-  supportsDirectResourceKeys,
-} from './winui-autobox'
 
 interface ProjectedCollection {
   as(interfaceType: unknown): NativeCollection
@@ -41,17 +37,6 @@ interface TextBlockConstructor {
   new (): TextBlockInstance
 }
 
-interface PropertyValueType {
-  createBoolean?(value: boolean): unknown
-  createDateTime?(value: { readonly universalTime: bigint }): unknown
-  createString(value: string): unknown
-  createTimeSpan?(value: { readonly duration: bigint }): unknown
-}
-
-interface ReferenceType {
-  from(value: unknown): unknown
-}
-
 export interface WinUIBindings extends WinUIResourceBindings {
   readonly IVector_UIElement?: unknown
   readonly TextBlock?: TextBlockConstructor
@@ -61,10 +46,6 @@ export interface WinUIBindings extends WinUIResourceBindings {
   readonly VariableSizedWrapGrid?: object
   readonly ToolTipService?: object
   readonly AutomationProperties?: object
-  readonly PropertyValue?: PropertyValueType
-  readonly IReference_Boolean?: ReferenceType
-  readonly IReference_DateTime?: ReferenceType
-  readonly IReference_TimeSpan?: ReferenceType
   readonly SolidColorBrush?: SolidColorBrushConstructor<object>
   readonly FontFamily?: FontFamilyConstructor<object>
   readonly SymbolIcon?: new (symbol: number) => object
@@ -92,9 +73,6 @@ export type AttachedPropertyRegistrations = Record<
 
 export type WinUIRendererCapability =
   | 'text'
-  | 'nullableBoolean'
-  | 'nullableDateTime'
-  | 'nullableTimeSpan'
   | 'uiElementCollections'
   | 'resources'
   | 'resourceOverrides'
@@ -112,7 +90,12 @@ export type WinUIRendererCapabilities = Readonly<
 export interface WinUIRendererOptions<
   ReleaseValue = object | null | undefined,
 > extends RendererOptions<ReleaseValue> {
+  readonly runtime?: DynWinRTRuntime
   readonly attachedProperties?: AttachedPropertyRegistrations
+}
+
+export interface WinUIRendererPresetOptions {
+  readonly runtime?: DynWinRTRuntime
 }
 
 export interface WinUIRendererPreset {
@@ -135,37 +118,9 @@ function hasStaticMethods(
 function createCapabilities(
   bindings: WinUIBindings,
 ): WinUIRendererCapabilities {
-  const directResourceKeys =
-    !bindings.PropertyValue?.createString &&
-    supportsDirectResourceKeys(bindings)
-  const directNullable =
-    supportsDirectNullableBoxing(
-      bindings as WinUIBindings & {
-        readonly releaseProjected?: unknown
-      },
-    )
-  const resources = Boolean(
-    bindings.Application &&
-    (bindings.IMap_Object_Object || directResourceKeys) &&
-    (bindings.PropertyValue?.createString || directResourceKeys),
-  )
+  const resources = Boolean(bindings.Application)
   return Object.freeze({
     text: typeof bindings.TextBlock === 'function',
-    nullableBoolean: Boolean(
-      (bindings.PropertyValue?.createBoolean &&
-        bindings.IReference_Boolean?.from) ||
-      directNullable,
-    ),
-    nullableDateTime: Boolean(
-      (bindings.PropertyValue?.createDateTime &&
-        bindings.IReference_DateTime?.from) ||
-      directNullable,
-    ),
-    nullableTimeSpan: Boolean(
-      (bindings.PropertyValue?.createTimeSpan &&
-        bindings.IReference_TimeSpan?.from) ||
-      directNullable,
-    ),
     uiElementCollections:
       bindings.IVector_UIElement !== undefined,
     resources,
@@ -247,6 +202,7 @@ function missingCapability(
 
 export function createWinUIRendererPreset(
   bindings: WinUIBindings,
+  presetOptions: WinUIRendererPresetOptions = {},
 ): WinUIRendererPreset {
   const capabilities = createCapabilities(bindings)
   return Object.freeze({
@@ -254,7 +210,11 @@ export function createWinUIRendererPreset(
     createRenderer<ReleaseValue = object>(
       options: WinUIRendererOptions<ReleaseValue> = {},
     ) {
-      return createWinUIRenderer(bindings, options)
+      const runtime = options.runtime ?? presetOptions.runtime
+      return createWinUIRenderer(bindings, {
+        ...options,
+        ...(runtime !== undefined ? { runtime } : {}),
+      })
     },
   })
 }
@@ -523,57 +483,9 @@ function isWinUIColor(value: unknown): value is WinUIColor {
   )
 }
 
-function boxProjectedReference(
-  raw: unknown,
-  from: (value: unknown) => unknown,
-  releaseProjected: ((value: object) => void) | undefined,
-): unknown {
-  let reference: unknown
-  try {
-    reference = from(raw)
-  }
-  catch (error) {
-    if (
-      releaseProjected &&
-      typeof raw === 'object' &&
-      raw !== null
-    ) {
-      let releaseError: unknown
-      try {
-        releaseProjected(raw)
-      }
-      catch (failure) {
-        releaseError = failure
-      }
-      if (releaseError !== undefined) {
-        throw new AggregateError(
-          [error, releaseError],
-          'Boxed reference conversion and intermediate release failed.',
-        )
-      }
-    }
-    throw error
-  }
-  if (
-    releaseProjected &&
-    typeof raw === 'object' &&
-    raw !== null &&
-    !Object.is(raw, reference)
-  ) {
-    releaseProjected(raw)
-  }
-  return typeof reference === 'object' && reference !== null
-    ? ownedPropertyValue(reference)
-    : reference
-}
-
 export function createWinUIPropertyConverters(
   bindings: WinUIBindings,
 ): Record<string, NativePropertyConverter> {
-  let wave6AutoBoxing: boolean | undefined
-  const supportsDirectNullable = (target: object): boolean =>
-    '_obj' in target &&
-    (wave6AutoBoxing ??= hasConsumerWave6AutoBoxing())
   const resolveRelease = (
     contextRelease?: (value: object) => void,
   ): ((value: object) => void) | undefined =>
@@ -756,147 +668,7 @@ export function createWinUIPropertyConverters(
       }
     })
   }
-  const boxDateTime = (
-    feature: string,
-    target: object,
-    value: unknown,
-    releaseProjected: ((value: object) => void) | undefined,
-  ): unknown => {
-    if (
-      bindings.PropertyValue?.createDateTime &&
-      bindings.IReference_DateTime?.from
-    ) {
-      return boxProjectedReference(
-        bindings.PropertyValue.createDateTime(
-          value as { readonly universalTime: bigint },
-        ),
-        (raw) => bindings.IReference_DateTime!.from(raw),
-        releaseProjected,
-      )
-    }
-    if (supportsDirectNullable(target)) {
-      return value
-    }
-    throw missingCapability(
-      feature,
-      ['PropertyValue', 'IReference_DateTime'],
-    )
-  }
-  const boxTimeSpan = (
-    feature: string,
-    target: object,
-    value: unknown,
-    releaseProjected: ((value: object) => void) | undefined,
-  ): unknown => {
-    if (
-      bindings.PropertyValue?.createTimeSpan &&
-      bindings.IReference_TimeSpan?.from
-    ) {
-      return boxProjectedReference(
-        bindings.PropertyValue.createTimeSpan(
-          value as { readonly duration: bigint },
-        ),
-        (raw) => bindings.IReference_TimeSpan!.from(raw),
-        releaseProjected,
-      )
-    }
-    if (supportsDirectNullable(target)) {
-      return value
-    }
-    throw missingCapability(
-      feature,
-      ['PropertyValue', 'IReference_TimeSpan'],
-    )
-  }
   const converters: Record<string, NativePropertyConverter> = {
-    isChecked: (target, value, _property, context) => {
-      const nullable = 'isThreeState' in target
-      if (value === null && !nullable) {
-        throw new TypeError(
-          'isChecked does not accept null on this native control.',
-        )
-      }
-      if (value === null || typeof value !== 'boolean') {
-        return value
-      }
-      if (!nullable) {
-        return value
-      }
-      if (
-        bindings.PropertyValue?.createBoolean &&
-        bindings.IReference_Boolean?.from
-      ) {
-        return boxProjectedReference(
-          bindings.PropertyValue.createBoolean(value),
-          (raw) => bindings.IReference_Boolean!.from(raw),
-          resolveRelease(context?.releaseProjected),
-        )
-      }
-      if (supportsDirectNullable(target)) {
-        return value
-      }
-      throw missingCapability(
-        'Boolean isChecked conversion',
-        ['PropertyValue', 'IReference_Boolean'],
-      )
-    },
-    date: (target, value, _property, context) => {
-      const nullableCalendarDate =
-        'isCalendarOpen' in target &&
-        'placeholderText' in target
-      if (
-        !nullableCalendarDate ||
-        value === null ||
-        typeof value !== 'object' ||
-        !('universalTime' in value)
-      ) {
-        return value
-      }
-      return boxDateTime(
-        'CalendarDatePicker date conversion',
-        target,
-        value,
-        resolveRelease(context?.releaseProjected),
-      )
-    },
-    selectedDate: (target, value, _property, context) => {
-      const nullableDatePicker =
-        'dayVisible' in target &&
-        'yearVisible' in target
-      if (
-        !nullableDatePicker ||
-        value === null ||
-        typeof value !== 'object' ||
-        !('universalTime' in value)
-      ) {
-        return value
-      }
-      return boxDateTime(
-        'DatePicker selectedDate conversion',
-        target,
-        value,
-        resolveRelease(context?.releaseProjected),
-      )
-    },
-    selectedTime: (target, value, _property, context) => {
-      const nullableTimePicker =
-        'clockIdentifier' in target &&
-        'minuteIncrement' in target
-      if (
-        !nullableTimePicker ||
-        value === null ||
-        typeof value !== 'object' ||
-        !('duration' in value)
-      ) {
-        return value
-      }
-      return boxTimeSpan(
-        'TimePicker selectedTime conversion',
-        target,
-        value,
-        resolveRelease(context?.releaseProjected),
-      )
-    },
     content: primitiveText('content'),
     header: primitiveText('header'),
     onContent: primitiveText('onContent'),
@@ -1028,7 +800,9 @@ export function createWinUIRenderer<
       | ((value: object) => void)
       | undefined
   const sameWinrtObject =
-    options.sameWinrtObject ?? bindings.sameWinrtObject
+    options.sameWinrtObject ??
+    options.runtime?.sameWinrtObject ??
+    bindings.sameWinrtObject
   const resourceRuntime = createWinUIResourceRuntime(
     bindings,
     options.resolveResource,

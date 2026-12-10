@@ -26,6 +26,12 @@ import {
   type WinUIHostEvidencePaths,
   type WinUIHostEvidenceSession,
 } from './host-evidence'
+import {
+  resolveDynWinRTRuntime,
+  type DynWinRTRuntime,
+  type WinAppSdkContextLike,
+  type WinAppSdkEnterOptions,
+} from './dynwinrt-loader'
 
 interface HostFileWatcher {
   close(): void
@@ -72,10 +78,6 @@ interface HostOperatingSystem {
 interface HostPath {
   basename(path: string): string
   join(...parts: string[]): string
-}
-
-interface HostModule {
-  createRequire(filename: string): (id: string) => unknown
 }
 
 interface HostMessagePort extends MessageEndpoint {
@@ -220,6 +222,7 @@ export interface DefineWinUIHostOptions<
   readonly rootDirectory: string
   readonly applicationName?: string
   readonly workerPath?: string
+  readonly runtime?: DynWinRTRuntime
   readonly bootstrap?: false | WinUIHostBootstrapOptions
   readonly state: WinUIHostStateOptions<
     State,
@@ -263,7 +266,6 @@ export interface DefinedWinUIHost<
 
 interface HostRuntimeModules {
   readonly fs: HostFileSystem
-  readonly module: HostModule
   readonly os: HostOperatingSystem
   readonly path: HostPath
   readonly timers: HostTimers
@@ -287,7 +289,6 @@ function resolveWatchDirectory(
 function loadHostRuntime(): HostRuntimeModules {
   return {
     fs: require('node:fs') as HostFileSystem,
-    module: require('node:module') as HostModule,
     os: require('node:os') as HostOperatingSystem,
     path: require('node:path') as HostPath,
     timers: require('node:timers') as HostTimers,
@@ -323,17 +324,12 @@ function requireArchitecture(architecture: string): string {
   return directory
 }
 
-interface WinAppSdkContextHandle {
-  readonly disposed?: boolean
-  shutdown?(): void
-  dispose?(): void
-}
-
 function initializeWindowsAppSdk(
   options: false | WinUIHostBootstrapOptions,
   rootDirectory: string,
   runtime: HostRuntimeModules,
-): WinAppSdkContextHandle | null {
+  explicitRuntime: DynWinRTRuntime | undefined,
+): WinAppSdkContextLike | null {
   if (options === false) {
     return null
   }
@@ -364,80 +360,41 @@ function initializeWindowsAppSdk(
       `Windows App SDK bootstrap DLL was not found at ${bootstrapDll}. Run npm run setup first.`,
     )
   }
-  const requireFromApplication =
-    runtime.module.createRequire(
-      runtime.path.join(
-        rootDirectory,
-        'package.json',
-      ),
-    )
-  const dynwinrt =
-    requireFromApplication('@microsoft/dynwinrt')
-  if (!isRecord(dynwinrt)) {
-    throw new TypeError(
-      '@microsoft/dynwinrt did not export a module object.',
-    )
-  }
-  if (typeof dynwinrt.enterWinappsdk === 'function') {
-    const onPackageIdentityNoop =
-      isRecord(dynwinrt.WinAppSdkInitializeOptions) &&
-      typeof dynwinrt.WinAppSdkInitializeOptions
-        .OnPackageIdentityNoop === 'number'
-        ? dynwinrt.WinAppSdkInitializeOptions
-            .OnPackageIdentityNoop
-        : 0x0010
-    const initOptions =
-      options.skipWhenPackaged === false
-        ? options.options
-        : (options.options ?? 0) | onPackageIdentityNoop
-    const bootstrapOptions: Record<string, unknown> = {
-      major: options.major ?? 2,
-      minor: options.minor ?? 2,
-      bootstrapDllPath: bootstrapDll,
-    }
-    if (options.versionTag !== undefined) {
-      bootstrapOptions.versionTag = options.versionTag
-    }
-    if (options.minVersion !== undefined) {
-      bootstrapOptions.minVersion = options.minVersion
-    }
-    if (initOptions !== undefined) {
-      bootstrapOptions.options = initOptions
-    }
-    return (
-      dynwinrt.enterWinappsdk as (
-        config: Record<string, unknown>,
-      ) => WinAppSdkContextHandle
-    )(bootstrapOptions)
-  }
-  if (
-    options.skipWhenPackaged !== false &&
-    isPackaged
-  ) {
-    return null
-  }
-  if (typeof dynwinrt.initWinappsdk !== 'function') {
-    throw new TypeError(
-      '@microsoft/dynwinrt does not export enterWinappsdk() or initWinappsdk().',
-    )
-  }
-  process.env.WINAPPSDK_BOOTSTRAP_DLL_PATH =
-    bootstrapDll
-  ;(
-    dynwinrt.initWinappsdk as (
-      major: number,
-      minor: number,
-    ) => void
-  )(
-    options.major ?? 2,
-    options.minor ?? 2,
+  const dynwinrt = resolveDynWinRTRuntime(
+    explicitRuntime,
+    rootDirectory,
   )
-  return typeof dynwinrt.shutdownWinappsdk === 'function'
-    ? {
-        shutdown:
-          dynwinrt.shutdownWinappsdk as () => void,
-      }
-    : null
+  if (typeof dynwinrt.enterWinappsdk !== 'function') {
+    throw new TypeError(
+      'WinUI Host bootstrap requires a Wave 6 @microsoft/dynwinrt runtime exporting enterWinappsdk().',
+    )
+  }
+  const onPackageIdentityNoop =
+    isRecord(dynwinrt.WinAppSdkInitializeOptions) &&
+    typeof dynwinrt.WinAppSdkInitializeOptions
+      .OnPackageIdentityNoop === 'number'
+      ? dynwinrt.WinAppSdkInitializeOptions
+          .OnPackageIdentityNoop
+      : 0x0010
+  const initOptions =
+    options.skipWhenPackaged === false
+      ? options.options
+      : (options.options ?? 0) | onPackageIdentityNoop
+  const bootstrapOptions: WinAppSdkEnterOptions = {
+    major: options.major ?? 2,
+    minor: options.minor ?? 2,
+    bootstrapDllPath: bootstrapDll,
+    ...(options.versionTag !== undefined
+      ? { versionTag: options.versionTag }
+      : {}),
+    ...(options.minVersion !== undefined
+      ? { minVersion: options.minVersion }
+      : {}),
+    ...(initOptions !== undefined
+      ? { options: initOptions }
+      : {}),
+  }
+  return dynwinrt.enterWinappsdk(bootstrapOptions)
 }
 
 export function defineWinUIHost<
@@ -509,7 +466,7 @@ export function defineWinUIHost<
     null
   let evidencePaths: WinUIHostEvidencePaths | null =
     null
-  let winappsdkContext: WinAppSdkContextHandle | null =
+  let winappsdkContext: WinAppSdkContextLike | null =
     null
 
   const shutdownWindowsAppSdk = (): unknown => {
@@ -698,6 +655,7 @@ export function defineWinUIHost<
           options.bootstrap ?? {},
           options.rootDirectory,
           runtime,
+          options.runtime,
         )
         const stateStore = createJsonStateStore({
           path: statePath,

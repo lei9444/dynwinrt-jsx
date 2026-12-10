@@ -629,7 +629,7 @@ test('empty resource overrides do not wrap the element dictionary', () => {
   handle.dispose()
 })
 
-test('winui-resources releases AccessibilitySettings, UISettings, dispatcherQueue, override ResourceDictionary, and temporary keys', () => {
+test('winui-resources releases AccessibilitySettings, UISettings, dispatcherQueue, and override ResourceDictionary with direct Wave 6 string keys', () => {
   const allocated = new Set()
   const released = []
   const track = (value) => {
@@ -637,51 +637,52 @@ test('winui-resources releases AccessibilitySettings, UISettings, dispatcherQueu
     return value
   }
 
-  class BoxedKey {
-    constructor(text) {
-      this.text = text
-      track(this)
-    }
-  }
-
-  class KeyedResourceDictionary {
+  class DirectStringResourceDictionary {
     constructor(entries = []) {
       this.values = new Map(entries)
       this.mergedDictionaries = new TestVector()
       this.themeDictionaries = {
         values: new Map(),
         hasKey(key) {
-          return this.values.has(key.text)
+          assert.equal(typeof key, 'string')
+          return this.values.has(key)
         },
         lookup(key) {
-          return this.values.get(key.text)
+          assert.equal(typeof key, 'string')
+          return this.values.get(key)
         },
         insert(key, value) {
-          this.values.set(key.text, value)
+          assert.equal(typeof key, 'string')
+          this.values.set(key, value)
           return false
         },
         remove(key) {
-          this.values.delete(key.text)
+          assert.equal(typeof key, 'string')
+          this.values.delete(key)
         },
       }
     }
     hasKey(key) {
-      return this.values.has(key.text)
+      assert.equal(typeof key, 'string')
+      return this.values.has(key)
     }
     lookup(key) {
-      return this.values.get(key.text)
+      assert.equal(typeof key, 'string')
+      return this.values.get(key)
     }
     insert(key, value) {
-      const existed = this.values.has(key.text)
-      this.values.set(key.text, value)
+      assert.equal(typeof key, 'string')
+      const existed = this.values.has(key)
+      this.values.set(key, value)
       return existed
     }
     remove(key) {
-      this.values.delete(key.text)
+      assert.equal(typeof key, 'string')
+      this.values.delete(key)
     }
   }
 
-  class TrackedResourceDictionary extends KeyedResourceDictionary {
+  class TrackedResourceDictionary extends DirectStringResourceDictionary {
     constructor(entries = []) {
       super(entries)
       track(this)
@@ -718,16 +719,16 @@ test('winui-resources releases AccessibilitySettings, UISettings, dispatcherQueu
   class TrackedElement extends TestElement {
     constructor() {
       super()
-      this.resources = new KeyedResourceDictionary()
+      this.resources = new DirectStringResourceDictionary()
       this.originalResources = this.resources
       this.dispatcherQueue = new TrackedDispatcherQueue()
     }
   }
 
-  const appResources = new KeyedResourceDictionary()
+  const appResources = new DirectStringResourceDictionary()
   appResources.themeDictionaries.values.set(
     'Default',
-    new KeyedResourceDictionary([['AccentFillColorDefaultBrush', 'dark-brush']]),
+    new DirectStringResourceDictionary([['AccentFillColorDefaultBrush', 'dark-brush']]),
   )
 
   const overrides = signal({ CustomKey: 'v1', ExtraKey: 'e1' })
@@ -745,12 +746,6 @@ test('winui-resources releases AccessibilitySettings, UISettings, dispatcherQueu
       },
       ApplicationTheme: { Dark: 'Dark', Light: 'Light' },
       ElementTheme: { Dark: 'Dark', Light: 'Light' },
-      IMap_Object_Object: {},
-      PropertyValue: {
-        createString(value) {
-          return new BoxedKey(value)
-        },
-      },
       ResourceDictionary: TrackedResourceDictionary,
       releaseProjected(value) {
         released.push(value)

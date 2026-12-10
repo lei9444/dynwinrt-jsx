@@ -155,6 +155,9 @@ test('create scaffolds a WinUI project with pinned dependencies', (t) => {
   assert.match(workerSource, /import \* as WinUIBindings/)
   assert.match(workerSource, /defineWinUIApp/)
   assert.match(workerSource, /bindings: WinUIBindings/)
+  assert.match(workerSource, /runtime: WinUIRuntime/)
+  assert.match(workerSource, /enterRoApartment\(0\)/)
+  assert.doesNotMatch(workerSource, /roInitialize/)
   assert.match(workerSource, /createDiagnosticChannel/)
   assert.match(workerSource, /createWinUIControls/)
   assert.match(workerSource, /createWinUIWorkerRuntime/)
@@ -213,8 +216,13 @@ test('create scaffolds a WinUI project with pinned dependencies', (t) => {
     'utf8',
   )
   assert.match(mainSource, /defineWinUIHost/)
+  assert.match(mainSource, /runtime:\s*WinUIRuntime/)
   assert.doesNotMatch(mainSource, /new MessageChannel/)
   assert.doesNotMatch(mainSource, /initWinappsdk/)
+  assert.equal(
+    generatedClasses(manifest, 'Windows.Foundation').includes('PropertyValue'),
+    false,
+  )
   const controls = manifest.winapp.jsBindings.additionalWinmds
     .find((entry) =>
       entry.namespace === 'Microsoft.UI.Xaml.Controls'
@@ -304,9 +312,16 @@ test('create offers a minimal Counter starter', (t) => {
   assert.match(appSource, /createWinUIControls/)
   assert.doesNotMatch(appSource, /createRouter|diagnostics|native/)
   assert.match(workerSource, /defineWinUIApp/)
+  assert.match(workerSource, /runtime: WinUIRuntime/)
+  assert.match(workerSource, /enterRoApartment\(0\)/)
+  assert.doesNotMatch(workerSource, /roInitialize/)
   assert.match(workerSource, /beforeClose\(\)/)
   assert.match(workerSource, /disposeAfterRender/)
   assert.doesNotMatch(workerSource, /createRenderedHooks/)
+  assert.equal(
+    generatedClasses(manifest, 'Windows.Foundation').includes('PropertyValue'),
+    false,
+  )
 })
 
 test('dashboard and template keep lifetime teardown retry-safe', () => {

@@ -6,6 +6,7 @@ const {
   capabilityUnavailable,
   defineWinUIHost,
 } = require('dynwinrt-jsx/host')
+const WinUIRuntime = require('@microsoft/dynwinrt')
 const {
   createDefaultPersistedAppState,
   isAppState,
@@ -40,6 +41,7 @@ const shellCapabilities = {
 
 const host = defineWinUIHost({
   rootDirectory: __dirname,
+  runtime: WinUIRuntime,
   hotReload: {
     reloadFiles: [],
   },

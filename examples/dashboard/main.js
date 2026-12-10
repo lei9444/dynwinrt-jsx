@@ -92,20 +92,19 @@ if (!isPackaged || bootstrapDllExists) {
     )
   }
   const dynwinrt = require('@microsoft/dynwinrt')
-  if (typeof dynwinrt.enterWinappsdk === 'function') {
-    const onPackageIdentityNoop =
-      dynwinrt.WinAppSdkInitializeOptions?.OnPackageIdentityNoop ?? 0x0010
-    winappsdkContext = dynwinrt.enterWinappsdk({
-      major: 2,
-      minor: 2,
-      bootstrapDllPath: bootstrapDll,
-      options: onPackageIdentityNoop,
-    })
+  if (typeof dynwinrt.enterWinappsdk !== 'function') {
+    throw new TypeError(
+      '@microsoft/dynwinrt must export enterWinappsdk() for Wave 6 Windows App SDK bootstrap.',
+    )
   }
-  else if (!isPackaged) {
-    process.env.WINAPPSDK_BOOTSTRAP_DLL_PATH = bootstrapDll
-    dynwinrt.initWinappsdk(2, 2)
-  }
+  const onPackageIdentityNoop =
+    dynwinrt.WinAppSdkInitializeOptions?.OnPackageIdentityNoop ?? 0x0010
+  winappsdkContext = dynwinrt.enterWinappsdk({
+    major: 2,
+    minor: 2,
+    bootstrapDllPath: bootstrapDll,
+    options: onPackageIdentityNoop,
+  })
 }
 
 const statePath =

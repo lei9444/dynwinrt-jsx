@@ -57,6 +57,7 @@ import type {
   WinUIDateTime,
   WinUITimeSpan,
 } from './winui'
+import type { DynWinRTRuntime } from '../runtime/dynwinrt-loader'
 
 interface RowDefinitionLike {
   height: { readonly value: number; readonly gridUnitType: number }
@@ -135,14 +136,6 @@ interface ContentControlHostLike {
 interface ItemContainerHostLike {
   isEnabled: boolean
   child: unknown
-}
-
-interface PropertyValueInt32Like {
-  createInt32(value: number): unknown
-}
-
-interface ReferenceInt32Like {
-  from(value: unknown): { readonly value: number }
 }
 
 interface PropertyChangedTarget {
@@ -642,6 +635,7 @@ export interface WinUIControlsOptions<
 > {
   readonly overrides?: Overrides
   readonly adapters?: WinUIControlAdapterOverrides<Bindings>
+  readonly runtime?: DynWinRTRuntime
 }
 
 export type WinUIControls<
@@ -1141,6 +1135,7 @@ function createBuiltinControl(
   constructorType: NativeConstructor<object>,
   bindings: Record<string, unknown>,
   customOptions: NativeComponentOptions<object> | undefined,
+  runtime: DynWinRTRuntime | undefined,
 ): unknown {
   const staticRecord = constructorType as unknown as Record<
     string,
@@ -1471,12 +1466,6 @@ function createBuiltinControl(
         bindings.IObservableVector_Object as
           | ObservableVectorFactoryLike
           | undefined
-      const PropertyValue = bindings.PropertyValue as
-        | PropertyValueInt32Like
-        | undefined
-      const IReference_Int32 = bindings.IReference_Int32 as
-        | ReferenceInt32Like
-        | undefined
       if (
         !customOptions &&
         typeof ContentControl === 'function' &&
@@ -1492,12 +1481,7 @@ function createBuiltinControl(
               ContentControl as NativeConstructor<ContentControlHostLike>,
             IElementFactory,
             IObservableVector_Object,
-            ...(typeof PropertyValue?.createInt32 === 'function'
-              ? { PropertyValue }
-              : {}),
-            ...(typeof IReference_Int32?.from === 'function'
-              ? { IReference_Int32 }
-              : {}),
+            ...(runtime !== undefined ? { runtime } : {}),
           }),
           'ItemsRepeater',
         )
@@ -1515,12 +1499,6 @@ function createBuiltinControl(
         bindings.IObservableVector_Object as
           | ObservableVectorFactoryLike
           | undefined
-      const PropertyValue = bindings.PropertyValue as
-        | PropertyValueInt32Like
-        | undefined
-      const IReference_Int32 = bindings.IReference_Int32 as
-        | ReferenceInt32Like
-        | undefined
       if (
         !customOptions &&
         typeof ItemContainer === 'function' &&
@@ -1562,12 +1540,7 @@ function createBuiltinControl(
               },
               IElementFactory,
               IObservableVector_Object,
-              ...(typeof PropertyValue?.createInt32 === 'function'
-                ? { PropertyValue }
-                : {}),
-              ...(typeof IReference_Int32?.from === 'function'
-                ? { IReference_Int32 }
-                : {}),
+              ...(runtime !== undefined ? { runtime } : {}),
             },
             {
               displayName: 'ItemsView',
@@ -1690,6 +1663,14 @@ function createBuiltinControl(
                   staticRecord.isCheckedProperty,
                 events: ['onIsCheckedChanged'],
                 phase: 'afterChildren',
+                coerce: (value) => {
+                  if (value === null) {
+                    throw new TypeError(
+                      'isChecked does not accept null on ToggleSplitButton.',
+                    )
+                  }
+                  return value
+                },
               }),
             },
             children: adapter.slot<object>('flyout' as never),
@@ -2347,6 +2328,7 @@ export function createWinUIControls<
         constructorType as NativeConstructor<object>,
         bindingsRecord,
         customAdapters[property],
+        options.runtime,
       )
       Object.defineProperty(target, property, {
         enumerable: true,

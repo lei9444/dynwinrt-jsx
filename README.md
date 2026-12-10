@@ -235,11 +235,12 @@ import {
 `defineWinUIApp()` is the preferred generated-binding host:
 
 ```ts
+import * as WinUIRuntime from '@microsoft/dynwinrt'
+import * as WinUIBindings from '#winapp/bindings'
+
 const app = defineWinUIApp({
   bindings: WinUIBindings,
-  initializeRuntime() {
-    return enterRoApartment(0)
-  },
+  runtime: WinUIRuntime,
   configureWindow({ window }) {
     window.title = 'My WinUI app'
   },
@@ -1592,8 +1593,7 @@ const VirtualList = createItemsRepeaterControl({
   ContentControl,
   IElementFactory,
   IObservableVector_Object,
-  PropertyValue,
-  IReference_Int32,
+  runtime: WinUIRuntime,
 })
 const layout = new StackLayout()
 layout.spacing = 8
@@ -1646,8 +1646,7 @@ const Items = createVirtualizedItemsControl({
   },
   IElementFactory,
   IObservableVector_Object,
-  PropertyValue,
-  IReference_Int32,
+  runtime: WinUIRuntime,
 }, {
   displayName: 'ItemsView',
 })
@@ -1919,17 +1918,25 @@ same lookup chain plus theme dictionaries and automatic theme refresh.
 ## WinUI lifecycle
 
 Bootstrap the Windows App SDK in the main process before creating the UI Worker
-(`defineWinUIHost()` prefers `enterWinappsdk()` with `OnPackageIdentityNoop`
-and shuts it down after the Worker exits, falling back to `initWinappsdk()` on
-older `@microsoft/dynwinrt` releases). The Worker should initialize its STA via
-`enterRoApartment(0)` (returned from `defineWinUIApp({ initializeRuntime })` so
-the lease disposes after `Application.startScheduled()` returns; legacy
-`roInitialize(0)` remains supported), create resources with
-`Application.create()`, and create/render all WinUI objects from that STA.
-When bindings expose `disposeComposition()` or
+(`defineWinUIHost()` uses `enterWinappsdk()` with `OnPackageIdentityNoop` and
+shuts it down after the Worker exits). Pass `runtime` explicitly to
+`defineWinUIHost()`, `defineWinUIApp()`, `createWinUIRenderer()`,
+`createWinUIRendererPreset()`, and `createWinUIControls()` (for example,
+`@microsoft/dynwinrt` or `#winapp/bindings/runtime`) so runtime resolution does
+not depend on `process.cwd()`. On the Worker thread, `defineWinUIApp()` enters
+the STA automatically via `runtime.enterRoApartment(0)` (or a custom
+`initializeRuntime()` returning a cleanup lease; pass `initializeRuntime: false`
+when the outer worker already owns the apartment), creates resources inside
+`Application.create()`, and disposes the apartment lease after
+`Application.startScheduled()` returns. Window close runs through an explicit
+`Open -> AsyncClosing -> DrainingProjection -> Closing -> Closed` finite state
+machine: when bindings expose `disposeComposition()` or
 `ProjectedLifetimeScope.disposeAsync()`, `defineWinUIApp()` disposes composed
-subclass owners before `releaseProjected()` and drains pending cancelled WinRT
-async operations asynchronously during `AppWindow.Closing`.
+subclass owners before `releaseProjected()`, preemptively checks
+`hasPendingAsync` / `pendingAsyncCount` (and structured
+`DYNWINRT_SCOPE_PENDING_ASYNC` errors) before synchronous disposal, and drains
+pending cancelled WinRT async operations asynchronously during
+`AppWindow.Closing`.
 
 Generated bindings include a package-local lifetime module. Tracking remains
 inactive until the UI host explicitly creates a scope:
