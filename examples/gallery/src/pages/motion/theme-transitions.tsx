@@ -203,7 +203,9 @@ items.value = [...items.value, nextItem]`}
                 height={50}
                 margin={thickness(5)}
                 fill={theme.accent}
-                automationName={`Entrance rectangle ${item}`}
+                automationName={computed(
+                  () => `Entrance rectangle ${item.value}`,
+                )}
               />
             )}
           </For>

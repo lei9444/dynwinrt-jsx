@@ -6,8 +6,11 @@ const test = require('node:test')
 const {
   ErrorBoundary,
   For,
+  Index,
+  Match,
   Portal,
   Show,
+  Switch,
   computed,
   createControls,
   createRenderer,
@@ -191,6 +194,9 @@ for (const [name, wrap] of [
   ['fragment', (child) => jsx(Fragment, { children: child })],
   ['dynamic', (child) => signal(child)],
   ['Show', (child) => jsx(Show, { when: signal(true), children: child })],
+  ['Switch', (child) => jsx(Switch, {
+    children: jsx(Match, { when: signal(true), children: child }),
+  })],
   ['ErrorBoundary', (child) => jsx(ErrorBoundary, {
     fallback: null,
     children: child,
@@ -200,6 +206,10 @@ for (const [name, wrap] of [
     children: child,
   })],
   ['For', (child) => jsx(For, {
+    each: [1],
+    children: () => child,
+  })],
+  ['Index', (child) => jsx(Index, {
     each: [1],
     children: () => child,
   })],
@@ -475,7 +485,7 @@ test('updates keyed For children while preserving unchanged controls', () => {
       key: (item) => item.id,
       children: (item) =>
         jsx(Controls.TextBlock, {
-          text: item.title,
+          text: computed(() => item.value.title),
         }),
     }),
   })

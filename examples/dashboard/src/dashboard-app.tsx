@@ -137,7 +137,7 @@ interface PageProps {
 
 interface TaskRowProps {
   readonly context: DashboardAppContext
-  readonly task: DashboardTask
+  readonly task: ReadonlySignal<DashboardTask>
   readonly beforeRemove: () => void
   readonly afterRemoveFocus: () => void
 }
@@ -453,18 +453,18 @@ function DashboardPage(context: DashboardAppContext) {
               {(item, index) => (
                 <UI.Border
                   {...styles.card({ surface: 'layer' })}
-                  automationName={item.title}
+                  automationName={computed(() => item.value.title)}
                   padding={thickness(10)}
                 >
                   <UI.StackPanel spacing={4}>
                     <UI.TextBlock
                       {...styles.heading({ level: 'bodyStrong' })}
                       text={computed(
-                        () => `${index.value + 1}. ${item.title}`,
+                        () => `${index.value + 1}. ${item.value.title}`,
                       )}
                     />
                     <UI.TextBlock
-                      text={item.detail}
+                      text={computed(() => item.value.detail)}
                       textWrapping={1}
                     />
                   </UI.StackPanel>
@@ -545,37 +545,39 @@ function TaskRow(props: TaskRowProps) {
         verticalAlignment={VerticalAlignment.Center}
       >
         <UI.CheckBox
-          automationId={`TaskCheck${props.task.id}`}
-          automationName={`Mark ${props.task.title} complete`}
-          isChecked={props.task.completed}
+          automationId={computed(() => `TaskCheck${props.task.value.id}`)}
+          automationName={computed(
+            () => `Mark ${props.task.value.title} complete`,
+          )}
+          isChecked={computed(() => props.task.value.completed)}
           onChecked={() => {
-            props.context.model.updateTask(props.task.id, true)
+            props.context.model.updateTask(props.task.peek().id, true)
           }}
           onUnchecked={() => {
-            props.context.model.updateTask(props.task.id, false)
+            props.context.model.updateTask(props.task.peek().id, false)
           }}
         />
         <UI.StackPanel width={560} spacing={2}>
           <UI.TextBlock
             {...styles.heading({ level: 'bodyStrong' })}
-            text={props.task.title}
+            text={computed(() => props.task.value.title)}
           />
           <UI.TextBlock
             {...styles.heading({
               level: 'caption',
               tone: 'secondary',
             })}
-            text={props.task.detail}
+            text={computed(() => props.task.value.detail)}
           />
         </UI.StackPanel>
         <UI.Button
           ref={removeButton}
-          automationName={`Remove ${props.task.title}`}
+          automationName={computed(() => `Remove ${props.task.value.title}`)}
           automationHelpText="Opens a confirmation dialog."
           onClick={() => {
             void confirmRemove(
               props.context,
-              props.task,
+              props.task.peek(),
               props.beforeRemove,
               () => {
                 deferFocus(
@@ -687,8 +689,8 @@ function TasksPage(context: DashboardAppContext) {
         >
           {(task) => (
             <UI.ListViewItem
-              automationId={`TaskItem${task.id}`}
-              automationName={task.title}
+              automationId={computed(() => `TaskItem${task.value.id}`)}
+              automationName={computed(() => task.value.title)}
               horizontalContentAlignment={HorizontalAlignment.Stretch}
               padding={thickness(0)}
             >

@@ -1,9 +1,11 @@
 import {
+  batch,
   createScope,
   effect,
   runInScope,
   setReactiveScopeInspection,
   signal,
+  untrack,
   type ReactiveScope,
   type Signal,
 } from '../core/reactive'
@@ -24,11 +26,12 @@ import type {
   Key,
   ListNode,
   PortalNode,
+  SwitchNode,
 } from '../core/vnode'
 
 interface ListEntry<Item> {
   readonly key: Key
-  readonly item: Item
+  readonly item: Signal<Item>
   readonly index: Signal<number>
   active: boolean
   nodes: readonly unknown[]
@@ -121,6 +124,203 @@ export class RendererControlFlowService {
           (nodes) => record.setNodes(nodes),
           scope,
         )
+      })
+    })
+
+    return record
+  }
+
+  mountSwitch(
+    switchNode: SwitchNode,
+    onNodesChanged: (nodes: readonly unknown[]) => void,
+    parentScope: ReactiveScope,
+  ): MountedRecord {
+    const scope = createScope(parentScope)
+    setReactiveScopeInspection(scope, {
+      kind: 'switch',
+    })
+    let current: MountedRecord | undefined
+    let activeBranchIndex: number | undefined
+    let activeKeyedValue: unknown
+    let activeValueSignal: Signal<unknown> | undefined
+
+    const record = new RecordState(
+      onNodesChanged,
+      () => {
+        let firstError: unknown
+        try {
+          current?.dispose()
+          current = undefined
+          activeValueSignal = undefined
+          activeKeyedValue = undefined
+        }
+        catch (error) {
+          firstError = error
+        }
+        try {
+          scope.dispose()
+        }
+        catch (error) {
+          firstError ??= error
+        }
+        if (firstError !== undefined) {
+          throw firstError
+        }
+      },
+    )
+
+    runInScope(scope, () => {
+      effect(() => {
+        let matchedIndex = -1
+        let matchedValue: unknown
+        try {
+          for (
+            let index = 0;
+            index < switchNode.branches.length;
+            index += 1
+          ) {
+            const candidate = switchNode.branches[index]!.readWhen()
+            if (candidate) {
+              matchedIndex = index
+              matchedValue = candidate
+              break
+            }
+          }
+        }
+        catch (error) {
+          this.host.handleError(
+            error,
+            { phase: 'children' },
+            scope,
+          )
+          return
+        }
+
+        if (matchedIndex >= 0 && matchedIndex === activeBranchIndex) {
+          const branch = switchNode.branches[matchedIndex]!
+          if (branch.keyed) {
+            if (Object.is(activeKeyedValue, matchedValue)) {
+              return
+            }
+            try {
+              current?.dispose()
+              current = undefined
+            }
+            catch (error) {
+              this.host.handleError(
+                error,
+                { phase: 'children' },
+                scope,
+              )
+              return
+            }
+            activeKeyedValue = matchedValue
+            const render = branch.children
+            current = untrack(() =>
+              this.host.mountOwned(
+                () =>
+                  typeof render === 'function'
+                    ? (render as (value: unknown) => Child)(matchedValue)
+                    : render,
+                (nodes) => record.setNodes(nodes),
+                scope,
+              ),
+            )
+            return
+          }
+          if (activeValueSignal) {
+            try {
+              untrack(() => {
+                activeValueSignal!.value = matchedValue
+              })
+            }
+            catch (error) {
+              this.host.handleError(
+                error,
+                { phase: 'children' },
+                scope,
+              )
+            }
+          }
+          return
+        }
+
+        if (matchedIndex === -1 && activeBranchIndex === -1) {
+          return
+        }
+
+        try {
+          current?.dispose()
+          current = undefined
+        }
+        catch (error) {
+          this.host.handleError(
+            error,
+            { phase: 'children' },
+            scope,
+          )
+          return
+        }
+
+        activeBranchIndex = matchedIndex
+        activeKeyedValue = undefined
+        activeValueSignal = undefined
+
+        if (matchedIndex === -1) {
+          if (switchNode.fallback != null) {
+            const fallback = switchNode.fallback
+            current = untrack(() =>
+              this.host.mountOwned(
+                () => fallback,
+                (nodes) => record.setNodes(nodes),
+                scope,
+              ),
+            )
+          }
+          else {
+            record.setNodes([])
+          }
+          return
+        }
+
+        const branch = switchNode.branches[matchedIndex]!
+        const render = branch.children
+        if (branch.keyed) {
+          activeKeyedValue = matchedValue
+          current = untrack(() =>
+            this.host.mountOwned(
+              () =>
+                typeof render === 'function'
+                  ? (render as (value: unknown) => Child)(matchedValue)
+                  : render,
+              (nodes) => record.setNodes(nodes),
+              scope,
+            ),
+          )
+        }
+        else if (typeof render === 'function') {
+          const valueSignal = signal<unknown>(matchedValue)
+          activeValueSignal = valueSignal
+          current = untrack(() =>
+            this.host.mountOwned(
+              () =>
+                (render as (value: Signal<unknown>) => Child)(
+                  valueSignal,
+                ),
+              (nodes) => record.setNodes(nodes),
+              scope,
+            ),
+          )
+        }
+        else {
+          current = untrack(() =>
+            this.host.mountOwned(
+              () => render,
+              (nodes) => record.setNodes(nodes),
+              scope,
+            ),
+          )
+        }
       })
     })
 
@@ -310,12 +510,39 @@ export class RendererControlFlowService {
 
         const nextEntries: ListEntry<Item>[] = []
         const createdEntries: ListEntry<Item>[] = []
-        const previousIndexes =
-          new Map<ListEntry<Item>, number>()
+        const previousRecordNodes = [...record.nodes]
+        const reusedUpdates: Array<{
+          readonly entry: ListEntry<Item>
+          readonly previousItem: Item
+          readonly nextItem: Item
+          readonly previousIndex: number
+          readonly nextIndex: number
+        }> = []
         let nextFallback = previousFallback
         let createdFallback: MountedRecord | undefined
         for (const entry of previousEntries) {
           entry.active = false
+        }
+
+        const restoreReusedSignals = (): unknown => {
+          if (reusedUpdates.length === 0) {
+            return undefined
+          }
+          let restoreError: unknown
+          untrack(() => {
+            batch(() => {
+              for (const update of reusedUpdates) {
+                try {
+                  update.entry.item.value = update.previousItem
+                  update.entry.index.value = update.previousIndex
+                }
+                catch (failure) {
+                  restoreError ??= failure
+                }
+              }
+            })
+          })
+          return restoreError
         }
 
         try {
@@ -325,14 +552,16 @@ export class RendererControlFlowService {
               list.fallback != null
             ) {
               let candidate: MountedRecord | undefined
-              candidate = this.host.mount(
-                list.fallback,
-                () => {
-                  if (fallback === candidate) {
-                    updateNodes()
-                  }
-                },
-                scope,
+              candidate = untrack(() =>
+                this.host.mount(
+                  list.fallback,
+                  () => {
+                    if (fallback === candidate) {
+                      updateNodes()
+                    }
+                  },
+                  scope,
+                ),
               )
               createdFallback = candidate
               nextFallback = candidate
@@ -344,26 +573,23 @@ export class RendererControlFlowService {
 
           keyedItems.forEach(({ item, index, key }) => {
             const previous = oldEntries.get(key)
-            if (
-              previous &&
-              Object.is(previous.item, item)
-            ) {
+            if (previous) {
               oldEntries.delete(key)
-              previousIndexes.set(
-                previous,
-                previous.index.peek(),
-              )
-              previous.index.value = index
+              reusedUpdates.push({
+                entry: previous,
+                previousItem: previous.item.peek(),
+                nextItem: item,
+                previousIndex: previous.index.peek(),
+                nextIndex: index,
+              })
               this.host.markListEntryReused(scope)
               nextEntries.push(previous)
               return
             }
 
-            oldEntries.delete(key)
-
             const entry: ListEntry<Item> = {
               key,
-              item,
+              item: signal(item),
               index: signal(index),
               active: false,
               nodes: [],
@@ -371,19 +597,32 @@ export class RendererControlFlowService {
                 undefined as unknown as MountedRecord,
             }
             this.host.markListEntryCreated(scope)
-            entry.record = this.host.mountOwned(
-              () => list.renderItem(item, entry.index),
-              (nodes) => {
-                entry.nodes = nodes
-                if (entry.active) {
-                  updateNodes()
-                }
-              },
-              scope,
+            entry.record = untrack(() =>
+              this.host.mountOwned(
+                () => list.renderItem(entry.item, entry.index),
+                (nodes) => {
+                  entry.nodes = nodes
+                  if (entry.active) {
+                    updateNodes()
+                  }
+                },
+                scope,
+              ),
             )
             createdEntries.push(entry)
             nextEntries.push(entry)
           })
+
+          if (reusedUpdates.length > 0) {
+            untrack(() => {
+              batch(() => {
+                for (const update of reusedUpdates) {
+                  update.entry.item.value = update.nextItem
+                  update.entry.index.value = update.nextIndex
+                }
+              })
+            })
+          }
         }
         catch (error) {
           const stagedEntryCleanup =
@@ -400,15 +639,7 @@ export class RendererControlFlowService {
               ...stagedFallbackCleanup.retained,
             )
           }
-          for (const [entry, previousIndex] of
-            previousIndexes) {
-            try {
-              entry.index.value = previousIndex
-            }
-            catch (failure) {
-              cleanupError ??= failure
-            }
-          }
+          cleanupError ??= restoreReusedSignals()
           for (const entry of previousEntries) {
             entry.active = true
           }
@@ -443,6 +674,17 @@ export class RendererControlFlowService {
               : synchronizationError
           entries = previousEntries
           fallback = previousFallback
+          cleanupError ??= restoreReusedSignals()
+          const restoredNodes = fallback
+            ? fallback.nodes
+            : entries.flatMap((entry) => [...entry.nodes])
+          const restoredNodesMatchPrevious =
+            restoredNodes.length ===
+              previousRecordNodes.length &&
+            restoredNodes.every(
+              (node, index) =>
+                node === previousRecordNodes[index],
+            )
           for (const entry of previousEntries) {
             entry.active = true
           }
@@ -450,7 +692,8 @@ export class RendererControlFlowService {
             updateNodes(
               true,
               true,
-              nativeStateRestored,
+              nativeStateRestored &&
+                restoredNodesMatchPrevious,
             )
           }
           catch (error) {
@@ -469,15 +712,6 @@ export class RendererControlFlowService {
             retiredFallbacks.push(
               ...stagedFallbackCleanup.retained,
             )
-          }
-          for (const [entry, previousIndex] of
-            previousIndexes) {
-            try {
-              entry.index.value = previousIndex
-            }
-            catch (error) {
-              cleanupError ??= error
-            }
           }
           if (cleanupError !== undefined) {
             throw new AggregateError(

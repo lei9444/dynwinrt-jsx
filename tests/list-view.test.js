@@ -5,6 +5,7 @@ const test = require('node:test')
 
 const {
   batch,
+  computed,
   createControls,
   createFocusTarget,
   createListViewControl,
@@ -200,7 +201,8 @@ test('ListView default children map to the native items collection using existin
       },
       children: For({
         each: rows,
-        children: (row) => UI.TextBlock({ text: row.label }),
+        children: (row) =>
+          UI.TextBlock({ text: computed(() => row.value.label) }),
       }),
     }),
     new FakePanel(),
@@ -418,7 +420,7 @@ test('ListView applies batched selection after item updates', () => {
         each: items,
         key: (item) => item.id,
         children: (item) =>
-          UI.TextBlock({ text: item.label }),
+          UI.TextBlock({ text: computed(() => item.value.label) }),
       }),
     }),
     new FakePanel(),

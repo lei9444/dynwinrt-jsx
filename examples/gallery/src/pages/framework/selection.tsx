@@ -74,7 +74,11 @@ const selectedIndex = signal(1)
   onSelectedIndexChange={(index) => listIndex.value = index}
 >
   <For each={options} key={(item) => item.id}>
-    {(item) => <UI.ListViewItem>{item.label}</UI.ListViewItem>}
+    {(item) => (
+      <UI.ListViewItem>
+        <UI.TextBlock text={computed(() => item.value.label)} />
+      </UI.ListViewItem>
+    )}
   </For>
 </GalleryListView>
         `}
@@ -98,7 +102,7 @@ const selectedIndex = signal(1)
                     HorizontalAlignment.Stretch
                   }
                 >
-                  <UI.TextBlock text={option.label} />
+                  <UI.TextBlock text={computed(() => option.value.label)} />
                 </UI.ListViewItem>
               )}
             </For>

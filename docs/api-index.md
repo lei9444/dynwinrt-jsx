@@ -33,20 +33,20 @@ Source: `src/index.ts`
 | `bindWindowOwner` | function | `<Target extends object>(target: Target, owner: import("<repo>/src/winui/windowing").WinUIWindowLike \| import("<repo>/src/winui/windowing").WinUIWindowId \| import("<repo>/src/winui/windowing").WinUIWindowHandleInput, int…` | `src/winui/windowing.ts:80` |
 | `BitmapIconOptions` | interface | `import("<repo>/src/winui/values").BitmapIconOptions` | `src/winui/values.ts:95` |
 | `BitmapImageOptions` | interface | `import("<repo>/src/winui/values").BitmapImageOptions` | `src/winui/values.ts:62` |
-| `BoundaryErrorContext` | interface | `import("<repo>/src/core/vnode").BoundaryErrorContext` | `src/core/vnode.ts:39` |
+| `BoundaryErrorContext` | interface | `import("<repo>/src/core/vnode").BoundaryErrorContext` | `src/core/vnode.ts:61` |
 | `boxNullable` | function | `<Value, Boxed>(boxing: import("<repo>/src/winui/values").ReferenceBoxing<Value, Boxed>, value: Value \| null \| undefined): Boxed \| null` | `src/winui/values.ts:160` |
 | `Capability` | type | `import("<repo>/src/runtime/capability").Capability<Value, Details>` | `src/runtime/capability.ts:18` |
 | `capabilityAvailable` | function | `<Value>(value: Value): import("<repo>/src/runtime/capability").AvailableCapability<Value> \| <Value, Details>(value: Value, details: Details): import("<repo>/src/runtime/capability").AvailableCapability<Value, Details>` | `src/runtime/capability.ts:25` |
 | `CapabilityOwner` | interface | `import("<repo>/src/runtime/capability").CapabilityOwner<Value, Details>` | `src/runtime/capability.ts:84` |
 | `capabilityUnavailable` | function | `(reason: string): import("<repo>/src/runtime/capability").UnavailableCapability \| <Details>(reason: string, details: Details): import("<repo>/src/runtime/capability").UnavailableCapability<Details>` | `src/runtime/capability.ts:43` |
-| `Child` | type | `import("<repo>/src/core/vnode").Child` | `src/core/vnode.ts:61` |
+| `Child` | type | `import("<repo>/src/core/vnode").Child` | `src/core/vnode.ts:83` |
 | `Cleanup` | type | `(): void` | `src/core/reactive.ts:3` |
 | `CoalescingScheduler` | type | `(flush: () => void): void \| import("<repo>/src/core/reactive").Cleanup` | `src/core/coalescing.ts:6` |
 | `color` | function | `(r: number, g: number, b: number, a?: number): import("<repo>/src/winui/winui").WinUIColor` | `src/winui/winui.ts:719` |
 | `ComboBoxControlBindings` | interface | `import("<repo>/src/winui/combo-box").ComboBoxControlBindings<Instance>` | `src/winui/combo-box.ts:24` |
 | `ComboBoxInstance` | interface | `import("<repo>/src/winui/combo-box").ComboBoxInstance` | `src/winui/combo-box.ts:15` |
 | `ComboBoxProps` | type | `import("<repo>/src/winui/combo-box").ComboBoxProps<Instance>` | `src/winui/combo-box.ts:41` |
-| `Component` | type | `(props: Props): import("<repo>/src/core/vnode").Child` | `src/core/vnode.ts:13` |
+| `Component` | type | `(props: Props): import("<repo>/src/core/vnode").Child` | `src/core/vnode.ts:15` |
 | `CompositionOwner` | interface | `import("<repo>/src/winui/composition").CompositionOwner` | `src/winui/composition.ts:24` |
 | `CompositionPropertyTarget` | interface | `import("<repo>/src/winui/composition").CompositionPropertyTarget<Animation>` | `src/winui/composition.ts:14` |
 | `CompositionTargetBinding` | type | `import("<repo>/src/winui/event-coalescing").CompositionTargetBinding<Token>` | `src/winui/event-coalescing.ts:5` |
@@ -92,7 +92,7 @@ Source: `src/index.ts`
 | `createProjectedValueOwner` | function | `<Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): import("<repo>/src/runtime/projected-owner").ProjectedValueOwner<Valu…` | `src/runtime/projected-owner.ts:33` |
 | `createReferenceBoxing` | function | `<Value, Boxed>(box: (value: Value) => unknown, referenceType: import("<repo>/src/winui/values").ReferenceType<Boxed>): import("<repo>/src/winui/values").ReferenceBoxing<Value, Boxed>` | `src/winui/values.ts:153` |
 | `createRelativeUri` | function | `<Instance>(constructorType: import("<repo>/src/winui/values").RelativeUriConstructor<Instance>, baseUri: string, relativeUri: string): Instance` | `src/winui/values.ts:46` |
-| `createRenderer` | function | `<ReleaseValue = object>(options?: import("<repo>/src/renderer/renderer").RendererOptions<ReleaseValue>): import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:1535` |
+| `createRenderer` | function | `<ReleaseValue = object>(options?: import("<repo>/src/renderer/renderer").RendererOptions<ReleaseValue>): import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:1558` |
 | `createRendererOwnershipCounts` | function | `(snapshot: import("<repo>/src/renderer/inspector").RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostics").RendererOwnershipCounts` | `src/runtime/diagnostics.ts:503` |
 | `createRoot` | function | `<T>(callback: (dispose: import("<repo>/src/core/reactive").Cleanup) => T): T` | `src/core/reactive.ts:1506` |
 | `createRouter` | function | `<State = unknown, Handle = unknown>(options: import("<repo>/src/core/router").RouterOptions<State, Handle>): import("<repo>/src/core/router").Router<State, Handle>` | `src/core/router.ts:313` |
@@ -153,12 +153,12 @@ Source: `src/index.ts`
 | `DiagnosticRouteSmokeResult` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticRouteSmokeResult` | `src/runtime/diagnostic-evidence.ts:63` |
 | `DiagnosticRouteTrigger` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticRouteTrigger` | `src/runtime/diagnostics.ts:138` |
 | `DiagnosticSnapshotEvent` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticSnapshotEvent` | `src/runtime/diagnostics.ts:185` |
-| `DynamicNode` | interface | `import("<repo>/src/core/vnode").DynamicNode` | `src/core/vnode.ts:24` |
+| `DynamicNode` | interface | `import("<repo>/src/core/vnode").DynamicNode` | `src/core/vnode.ts:26` |
 | `effect` | function | `(callback: () => void \| import("<repo>/src/core/reactive").Cleanup, options?: import("<repo>/src/core/reactive").EffectOptions): import("<repo>/src/core/reactive").Cleanup` | `src/core/reactive.ts:1583` |
 | `EffectOptions` | interface | `import("<repo>/src/core/reactive").EffectOptions` | `src/core/reactive.ts:9` |
-| `ErrorBoundary` | function | `(props: import("<repo>/src/core/control-flow").ErrorBoundaryProps): import("<repo>/src/core/vnode").Child` | `src/core/control-flow.ts:106` |
-| `ErrorBoundaryNode` | interface | `import("<repo>/src/core/vnode").ErrorBoundaryNode` | `src/core/vnode.ts:45` |
-| `ErrorBoundaryProps` | interface | `import("<repo>/src/core/control-flow").ErrorBoundaryProps` | `src/core/control-flow.ts:31` |
+| `ErrorBoundary` | function | `(props: import("<repo>/src/core/control-flow").ErrorBoundaryProps): import("<repo>/src/core/vnode").Child` | `src/core/control-flow.ts:274` |
+| `ErrorBoundaryNode` | interface | `import("<repo>/src/core/vnode").ErrorBoundaryNode` | `src/core/vnode.ts:67` |
+| `ErrorBoundaryProps` | interface | `import("<repo>/src/core/control-flow").ErrorBoundaryProps` | `src/core/control-flow.ts:105` |
 | `FlyoutController` | interface | `import("<repo>/src/winui/overlays").FlyoutController<Native>` | `src/winui/overlays.ts:27` |
 | `FlyoutLike` | interface | `import("<repo>/src/winui/overlays").FlyoutLike<Target, ShowOptions, ClosedArgs>` | `src/winui/overlays.ts:143` |
 | `FlyoutOptions` | interface | `import("<repo>/src/winui/overlays").FlyoutOptions<ShowOptions, ClosedArgs>` | `src/winui/overlays.ts:153` |
@@ -167,13 +167,13 @@ Source: `src/index.ts`
 | `FocusTarget` | interface | `import("<repo>/src/winui/focus").FocusTarget<Value>` | `src/winui/focus.ts:7` |
 | `FontFamilyConstructor` | interface | `import("<repo>/src/winui/values").FontFamilyConstructor<Instance>` | `src/winui/values.ts:116` |
 | `FontIconOptions` | interface | `import("<repo>/src/winui/icons").FontIconOptions<FontFamily>` | `src/winui/icons.ts:16` |
-| `For` | function | `<Item>(props: import("<repo>/src/core/control-flow").ForProps<Item>): import("<repo>/src/core/vnode").ListNode<Item>` | `src/core/control-flow.ts:76` |
+| `For` | function | `<Item>(props: import("<repo>/src/core/control-flow").ForProps<Item>): import("<repo>/src/core/vnode").ListNode<Item>` | `src/core/control-flow.ts:226` |
 | `formatDiagnosticEvidenceBundle` | function | `(evidence: import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundle): string` | `src/runtime/diagnostic-evidence.ts:333` |
 | `formatDiagnosticProtocolRecord` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord): string` | `src/runtime/diagnostics.ts:1006` |
 | `formatDiagnosticProtocolRecordSummary` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord): string` | `src/runtime/diagnostic-evidence.ts:237` |
 | `formatDiagnosticRecord` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticRecord): string` | `src/runtime/diagnostics.ts:1027` |
 | `formatRendererDiagnostics` | function | `(diagnostics: import("<repo>/src/renderer/renderer").RendererDiagnostics): string` | `src/runtime/diagnostics.ts:1053` |
-| `ForProps` | interface | `import("<repo>/src/core/control-flow").ForProps<Item>` | `src/core/control-flow.ts:24` |
+| `ForProps` | interface | `import("<repo>/src/core/control-flow").ForProps<Item>` | `src/core/control-flow.ts:86` |
 | `Fragment` | value | `typeof import("<repo>/src/core/vnode").Fragment` | `src/core/vnode.ts:6` |
 | `getWindowHandle` | function | `(target: import("<repo>/src/winui/windowing").WinUIWindowLike \| import("<repo>/src/winui/windowing").WinUIWindowId, interop?: Pick<import("<repo>/src/winui/windowing").WinUIWindowInterop, "getWindowFromWindowId">): bigi…` | `src/winui/windowing.ts:66` |
 | `GridControlBindings` | interface | `import("<repo>/src/winui/grid").GridControlBindings<Grid, RowDefinition, ColumnDefinition>` | `src/winui/grid.ts:60` |
@@ -185,6 +185,8 @@ Source: `src/index.ts`
 | `HotReloadOptions` | interface | `import("<repo>/src/renderer/hot").HotReloadOptions` | `src/renderer/hot.ts:11` |
 | `HotReloadSession` | interface | `import("<repo>/src/renderer/hot").HotReloadSession` | `src/renderer/hot.ts:17` |
 | `HotRoot` | interface | `import("<repo>/src/renderer/hot").HotRoot` | `src/renderer/hot.ts:7` |
+| `Index` | function | `<Item>(props: import("<repo>/src/core/control-flow").IndexProps<Item>): import("<repo>/src/core/vnode").ListNode<Item>` | `src/core/control-flow.ts:250` |
+| `IndexProps` | interface | `import("<repo>/src/core/control-flow").IndexProps<Item>` | `src/core/control-flow.ts:96` |
 | `isDiagnosticProtocolRecord` | function | `(value: unknown): value is import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord` | `src/runtime/diagnostics.ts:807` |
 | `isSignal` | function | `<T = unknown>(value: unknown): value is import("<repo>/src/core/reactive").ReadonlySignal<T>` | `src/core/reactive.ts:1638` |
 | `isThemeResourceReference` | function | `(value: unknown): value is import("<repo>/src/winui/resource").ThemeResourceReference` | `src/winui/resource.ts:85` |
@@ -198,13 +200,19 @@ Source: `src/index.ts`
 | `Key` | type | `import("<repo>/src/core/vnode").Key` | `src/core/vnode.ts:3` |
 | `LastValueCoalescer` | interface | `import("<repo>/src/core/coalescing").LastValueCoalescer<T>` | `src/core/coalescing.ts:10` |
 | `LazyComponentLoader` | type | `(): import("<repo>/src/core/vnode").Component<Props>` | `src/core/lazy.ts:7` |
-| `ListNode` | interface | `import("<repo>/src/core/vnode").ListNode<Item>` | `src/core/vnode.ts:30` |
+| `ListNode` | interface | `import("<repo>/src/core/vnode").ListNode<Item>` | `src/core/vnode.ts:32` |
 | `ListViewControlBindings` | interface | `import("<repo>/src/winui/list-view").ListViewControlBindings<Instance>` | `src/winui/list-view.ts:35` |
 | `ListViewInstance` | interface | `import("<repo>/src/winui/list-view").ListViewInstance` | `src/winui/list-view.ts:24` |
 | `ListViewProps` | type | `import("<repo>/src/winui/list-view").ListViewProps<Instance>` | `src/winui/list-view.ts:65` |
 | `ListViewScrollTarget` | interface | `import("<repo>/src/winui/list-view").ListViewScrollTarget<Instance>` | `src/winui/list-view.ts:201` |
 | `ListViewSelectionProps` | interface | `import("<repo>/src/winui/list-view").ListViewSelectionProps<Instance>` | `src/winui/list-view.ts:54` |
 | `mapCapability` | function | `<Value, Result, Details>(capability: import("<repo>/src/runtime/capability").Capability<Value, Details>, map: (value: Value) => Result): import("<repo>/src/runtime/capability").Capability<Result, Details>` | `src/runtime/capability.ts:67` |
+| `Match` | function | `<Value>(props: import("<repo>/src/core/control-flow").MatchKeyedProps<Value>): import("<repo>/src/core/vnode").Child \| <Value>(props: import("<repo>/src/core/control-flow").MatchNonKeyedProps<Value>): import("<repo>/src…` | `src/core/control-flow.ts:213` |
+| `MatchKeyedProps` | interface | `import("<repo>/src/core/control-flow").MatchKeyedProps<Value>` | `src/core/control-flow.ts:62` |
+| `MatchNode` | interface | `import("<repo>/src/core/vnode").MatchNode` | `src/core/vnode.ts:56` |
+| `MatchNonKeyedProps` | interface | `import("<repo>/src/core/control-flow").MatchNonKeyedProps<Value>` | `src/core/control-flow.ts:54` |
+| `MatchProps` | type | `import("<repo>/src/core/control-flow").MatchProps<Value>` | `src/core/control-flow.ts:76` |
+| `MatchStaticProps` | interface | `import("<repo>/src/core/control-flow").MatchStaticProps<Value>` | `src/core/control-flow.ts:70` |
 | `MaybeSignal` | type | `import("<repo>/src/core/reactive").MaybeSignal<T>` | `src/core/reactive.ts:26` |
 | `MenuFlyoutLike` | interface | `import("<repo>/src/winui/overlays").MenuFlyoutLike<Target, ClosedArgs>` | `src/winui/overlays.ts:199` |
 | `MenuFlyoutOptions` | interface | `import("<repo>/src/winui/overlays").MenuFlyoutOptions<ClosedArgs>` | `src/winui/overlays.ts:204` |
@@ -225,11 +233,11 @@ Source: `src/index.ts`
 | `NativeControlledPropertyOptions` | type | `import("<repo>/src/renderer/adapters").NativeControlledPropertyOptions<Instance>` | `src/renderer/adapters.ts:47` |
 | `NativeEventProps` | type | `import("<repo>/src/renderer/native").NativeEventProps<Value>` | `src/renderer/native.ts:152` |
 | `NativePropertyAdapter` | interface | `import("<repo>/src/renderer/adapters").NativePropertyAdapter<Instance>` | `src/renderer/adapters.ts:62` |
-| `NativePropertyConverter` | type | `(target: object, value: unknown, property: string): unknown` | `src/renderer/renderer.ts:93` |
+| `NativePropertyConverter` | type | `(target: object, value: unknown, property: string): unknown` | `src/renderer/renderer.ts:96` |
 | `NativePropertyMode` | type | `import("<repo>/src/renderer/adapters").NativePropertyMode` | `src/renderer/adapters.ts:5` |
 | `NativePropertyPhase` | type | `import("<repo>/src/renderer/adapters").NativePropertyPhase` | `src/renderer/adapters.ts:12` |
 | `NativePropertyProps` | type | `import("<repo>/src/renderer/native").NativePropertyProps<Value>` | `src/renderer/native.ts:146` |
-| `NativePropertySetter` | type | `(target: object, value: unknown, scope: import("<repo>/src/core/reactive").ReactiveScope): void` | `src/renderer/renderer.ts:87` |
+| `NativePropertySetter` | type | `(target: object, value: unknown, scope: import("<repo>/src/core/reactive").ReactiveScope): void` | `src/renderer/renderer.ts:90` |
 | `NativeProps` | type | `import("<repo>/src/renderer/native").NativeProps<Value>` | `src/renderer/native.ts:204` |
 | `NativeResourceOwner` | interface | `import("<repo>/src/runtime/native-resource").NativeResourceOwner` | `src/runtime/native-resource.ts:19` |
 | `NativeResourceOwnerOptions` | interface | `import("<repo>/src/runtime/native-resource").NativeResourceOwnerOptions<ReleaseValue>` | `src/runtime/native-resource.ts:13` |
@@ -257,9 +265,9 @@ Source: `src/index.ts`
 | `PopupController` | interface | `import("<repo>/src/winui/overlays").PopupController<Native>` | `src/winui/overlays.ts:255` |
 | `PopupLike` | interface | `import("<repo>/src/winui/overlays").PopupLike<ClosedArgs>` | `src/winui/overlays.ts:242` |
 | `PopupOptions` | interface | `import("<repo>/src/winui/overlays").PopupOptions<ClosedArgs>` | `src/winui/overlays.ts:248` |
-| `Portal` | function | `(props: import("<repo>/src/core/control-flow").PortalProps): import("<repo>/src/core/vnode").Child` | `src/core/control-flow.ts:129` |
-| `PortalNode` | interface | `import("<repo>/src/core/vnode").PortalNode` | `src/core/vnode.ts:55` |
-| `PortalProps` | interface | `import("<repo>/src/core/control-flow").PortalProps` | `src/core/control-flow.ts:39` |
+| `Portal` | function | `(props: import("<repo>/src/core/control-flow").PortalProps): import("<repo>/src/core/vnode").Child` | `src/core/control-flow.ts:297` |
+| `PortalNode` | interface | `import("<repo>/src/core/vnode").PortalNode` | `src/core/vnode.ts:77` |
+| `PortalProps` | interface | `import("<repo>/src/core/control-flow").PortalProps` | `src/core/control-flow.ts:113` |
 | `PrimitiveChild` | type | `import("<repo>/src/core/vnode").PrimitiveChild` | `src/core/vnode.ts:4` |
 | `ProjectedOwnership` | interface | `import("<repo>/src/runtime/projected-owner").ProjectedOwnership` | `src/runtime/projected-owner.ts:9` |
 | `ProjectedValueOwner` | interface | `import("<repo>/src/runtime/projected-owner").ProjectedValueOwner<Value>` | `src/runtime/projected-owner.ts:3` |
@@ -275,9 +283,9 @@ Source: `src/index.ts`
 | `ReferenceType` | interface | `import("<repo>/src/winui/values").ReferenceType<Boxed>` | `src/winui/values.ts:143` |
 | `RefObject` | interface | `import("<repo>/src/renderer/native").RefObject<Value>` | `src/renderer/native.ts:50` |
 | `RelativeUriConstructor` | interface | `import("<repo>/src/winui/values").RelativeUriConstructor<Instance>` | `src/winui/values.ts:34` |
-| `Renderer` | class | `typeof import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:531` |
-| `RendererDiagnostics` | interface | `import("<repo>/src/renderer/renderer").RendererDiagnostics` | `src/renderer/renderer.ts:152` |
-| `RendererErrorContext` | interface | `import("<repo>/src/renderer/renderer").RendererErrorContext` | `src/renderer/renderer.ts:72` |
+| `Renderer` | class | `typeof import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:534` |
+| `RendererDiagnostics` | interface | `import("<repo>/src/renderer/renderer").RendererDiagnostics` | `src/renderer/renderer.ts:155` |
+| `RendererErrorContext` | interface | `import("<repo>/src/renderer/renderer").RendererErrorContext` | `src/renderer/renderer.ts:75` |
 | `RendererInspectionIdleSummary` | interface | `import("<repo>/src/runtime/diagnostic-evidence").RendererInspectionIdleSummary` | `src/runtime/diagnostic-evidence.ts:58` |
 | `RendererInspectionNode` | interface | `import("<repo>/src/renderer/inspector").RendererInspectionNode` | `src/renderer/inspector.ts:63` |
 | `RendererInspectionNodeKind` | type | `import("<repo>/src/renderer/inspector").RendererInspectionNodeKind` | `src/renderer/inspector.ts:57` |
@@ -288,9 +296,9 @@ Source: `src/index.ts`
 | `RendererInspectorOptions` | interface | `import("<repo>/src/renderer/inspector").RendererInspectorOptions` | `src/renderer/inspector.ts:16` |
 | `RendererOperationKind` | type | `import("<repo>/src/renderer/inspector").RendererOperationKind` | `src/renderer/inspector.ts:23` |
 | `RendererOperationRecord` | interface | `import("<repo>/src/renderer/inspector").RendererOperationRecord` | `src/renderer/inspector.ts:45` |
-| `RendererOptions` | interface | `import("<repo>/src/renderer/renderer").RendererOptions<ReleaseValue>` | `src/renderer/renderer.ts:99` |
+| `RendererOptions` | interface | `import("<repo>/src/renderer/renderer").RendererOptions<ReleaseValue>` | `src/renderer/renderer.ts:102` |
 | `RendererOwnershipCounts` | type | `Readonly<Record<string, number> & { readonly nativeCreated: number; readonly nativeDisposed: number; readonly activeNative: number; readonly componentsMounted: number; readonly componentsDisposed: number; readonly activ…` | `src/runtime/diagnostics.ts:104` |
-| `RenderHandle` | interface | `import("<repo>/src/renderer/renderer").RenderHandle` | `src/renderer/renderer.ts:144` |
+| `RenderHandle` | interface | `import("<repo>/src/renderer/renderer").RenderHandle` | `src/renderer/renderer.ts:147` |
 | `resource` | function | `<Value = unknown>(key: string, fallback?: Value): import("<repo>/src/winui/resource").ResourceReference<Value> \| <Value = unknown>(key: string, fallback: Value \| undefined, refresh: import("<repo>/src/core/reactive").Re…` | `src/winui/resource.ts:18` |
 | `ResourceReference` | interface | `import("<repo>/src/winui/resource").ResourceReference<Value>` | `src/winui/resource.ts:6` |
 | `RouteDefinition` | interface | `import("<repo>/src/core/router").RouteDefinition<State, Handle>` | `src/core/router.ts:78` |
@@ -344,13 +352,16 @@ Source: `src/index.ts`
 | `SelectorBarControlBindings` | interface | `import("<repo>/src/winui/selector-bar").SelectorBarControlBindings<Instance, Item>` | `src/winui/selector-bar.ts:35` |
 | `SelectorBarInstance` | interface | `import("<repo>/src/winui/selector-bar").SelectorBarInstance<Item>` | `src/winui/selector-bar.ts:31` |
 | `SelectorBarProps` | type | `import("<repo>/src/winui/selector-bar").SelectorBarProps<Instance, Item>` | `src/winui/selector-bar.ts:52` |
-| `Show` | function | `<Value>(props: import("<repo>/src/core/control-flow").ShowProps<Value>): import("<repo>/src/core/vnode").Child` | `src/core/control-flow.ts:59` |
+| `Show` | function | `<Value>(props: import("<repo>/src/core/control-flow").ShowKeyedProps<Value>): import("<repo>/src/core/vnode").Child \| <Value>(props: import("<repo>/src/core/control-flow").ShowNonKeyedProps<Value>): import("<repo>/src/c…` | `src/core/control-flow.ts:203` |
 | `showContentDialog` | function | `<Root, Result>(options: import("<repo>/src/winui/dialog").ShowContentDialogOptions<Root, Result>): Promise<Result> \| <Root, Result>(renderer: import("<repo>/src/renderer/renderer").Renderer, dialog: import("<repo>/src/w…` | `src/winui/dialog.ts:22` |
 | `ShowContentDialogOptions` | interface | `import("<repo>/src/winui/dialog").ShowContentDialogOptions<Root, Result>` | `src/winui/dialog.ts:14` |
 | `showFlyout` | function | `<Native extends import("<repo>/src/winui/overlays").FlyoutLike<Target, ShowOptions, ClosedArgs>, Target, ShowOptions = unknown, ClosedArgs = unknown>(renderer: import("<repo>/src/renderer/renderer").Renderer, flyout: Na…` | `src/winui/overlays.ts:161` |
+| `ShowKeyedProps` | interface | `import("<repo>/src/core/control-flow").ShowKeyedProps<Value>` | `src/core/control-flow.ts:33` |
 | `showMenuFlyout` | function | `<Native extends import("<repo>/src/winui/overlays").MenuFlyoutLike<Target, ClosedArgs>, Target, ClosedArgs = unknown>(renderer: import("<repo>/src/renderer/renderer").Renderer, menuFlyout: Native, target: Target, items:…` | `src/winui/overlays.ts:212` |
+| `ShowNonKeyedProps` | interface | `import("<repo>/src/core/control-flow").ShowNonKeyedProps<Value>` | `src/core/control-flow.ts:24` |
 | `showPopup` | function | `<Native extends import("<repo>/src/winui/overlays").PopupLike<ClosedArgs>, ClosedArgs = unknown>(renderer: import("<repo>/src/renderer/renderer").Renderer, popup: Native, content: import("<repo>/src/core/vnode").Child, …` | `src/winui/overlays.ts:263` |
-| `ShowProps` | interface | `import("<repo>/src/core/control-flow").ShowProps<Value>` | `src/core/control-flow.ts:18` |
+| `ShowProps` | type | `import("<repo>/src/core/control-flow").ShowProps<Value>` | `src/core/control-flow.ts:49` |
+| `ShowStaticProps` | interface | `import("<repo>/src/core/control-flow").ShowStaticProps<Value>` | `src/core/control-flow.ts:42` |
 | `signal` | function | `<T>(initialValue: T): import("<repo>/src/core/reactive").Signal<T>` | `src/core/reactive.ts:1575` |
 | `Signal` | interface | `import("<repo>/src/core/reactive").Signal<T>` | `src/core/reactive.ts:20` |
 | `SolidColorBrushConstructor` | interface | `import("<repo>/src/winui/values").SolidColorBrushConstructor<Instance>` | `src/winui/values.ts:128` |
@@ -376,6 +387,10 @@ Source: `src/index.ts`
 | `SubscribeOptions` | interface | `import("<repo>/src/core/reactive").SubscribeOptions` | `src/core/reactive.ts:5` |
 | `summarizeDiagnosticProtocolRecord` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord): import("<repo>/src/runtime/diagnostic-evidence").DiagnosticProtocolRecordSummary` | `src/runtime/diagnostic-evidence.ts:204` |
 | `summarizeRendererInspectionIdle` | function | `(snapshot: import("<repo>/src/renderer/inspector").RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostic-evidence").RendererInspectionIdleSummary` | `src/runtime/diagnostic-evidence.ts:245` |
+| `Switch` | function | `(props: import("<repo>/src/core/control-flow").SwitchProps): import("<repo>/src/core/vnode").Child` | `src/core/control-flow.ts:220` |
+| `SwitchBranch` | interface | `import("<repo>/src/core/vnode").SwitchBranch` | `src/core/vnode.ts:44` |
+| `SwitchNode` | interface | `import("<repo>/src/core/vnode").SwitchNode` | `src/core/vnode.ts:50` |
+| `SwitchProps` | interface | `import("<repo>/src/core/control-flow").SwitchProps` | `src/core/control-flow.ts:81` |
 | `TeachingTipController` | interface | `import("<repo>/src/winui/overlays").TeachingTipController<Native>` | `src/winui/overlays.ts:351` |
 | `TeachingTipLike` | interface | `import("<repo>/src/winui/overlays").TeachingTipLike<ClosedArgs>` | `src/winui/overlays.ts:337` |
 | `TeachingTipOptions` | interface | `import("<repo>/src/winui/overlays").TeachingTipOptions<Target, ClosedArgs>` | `src/winui/overlays.ts:344` |
@@ -395,15 +410,15 @@ Source: `src/index.ts`
 | `useRouteQuery` | function | `(): import("<repo>/src/core/reactive").ReadonlySignal<import("<repo>/src/core/router").RouterQuery>` | `src/core/router.ts:1019` |
 | `useRouter` | function | `<State = unknown, Handle = unknown>(): import("<repo>/src/core/router").Router<State, Handle>` | `src/core/router.ts:989` |
 | `useRouteState` | function | `<State = unknown>(): import("<repo>/src/core/reactive").ReadonlySignal<State \| undefined>` | `src/core/router.ts:1023` |
-| `VirtualFor` | function | `<Item>(props: import("<repo>/src/core/control-flow").VirtualForProps<Item>): import("<repo>/src/core/vnode").Child` | `src/core/control-flow.ts:136` |
-| `VirtualForProps` | interface | `import("<repo>/src/core/control-flow").VirtualForProps<Item>` | `src/core/control-flow.ts:44` |
+| `VirtualFor` | function | `<Item>(props: import("<repo>/src/core/control-flow").VirtualForProps<Item>): import("<repo>/src/core/vnode").Child` | `src/core/control-flow.ts:304` |
+| `VirtualForProps` | interface | `import("<repo>/src/core/control-flow").VirtualForProps<Item>` | `src/core/control-flow.ts:118` |
 | `VirtualizedItemsBoxing` | interface | `import("<repo>/src/winui/items-repeater").VirtualizedItemsBoxing` | `src/winui/items-repeater.ts:58` |
 | `VirtualizedItemsControlBindings` | type | `import("<repo>/src/winui/items-repeater").VirtualizedItemsControlBindings<Instance, Host, MountHost>` | `src/winui/items-repeater.ts:121` |
 | `VirtualizedItemsHost` | type | `import("<repo>/src/winui/items-repeater").VirtualizedItemsMountHost` | `src/winui/items-repeater.ts:26` |
 | `VirtualizedItemsInstance` | interface | `import("<repo>/src/winui/items-repeater").VirtualizedItemsInstance` | `src/winui/items-repeater.ts:14` |
 | `VirtualizedItemsMountHost` | type | `import("<repo>/src/winui/items-repeater").VirtualizedItemsMountHost` | `src/winui/items-repeater.ts:20` |
 | `VirtualizedItemsProps` | type | `import("<repo>/src/winui/items-repeater").VirtualizedItemsProps<Instance, Item>` | `src/winui/items-repeater.ts:143` |
-| `VNode` | interface | `import("<repo>/src/core/vnode").VNode<Props>` | `src/core/vnode.ts:15` |
+| `VNode` | interface | `import("<repo>/src/core/vnode").VNode<Props>` | `src/core/vnode.ts:17` |
 | `WinUIBindings` | interface | `import("<repo>/src/winui/winui").WinUIBindings` | `src/winui/winui.ts:43` |
 | `WinUIColor` | interface | `import("<repo>/src/winui/winui").WinUIColor` | `src/winui/winui.ts:665` |
 | `WinUIControls` | type | `import("<repo>/src/renderer/native").WinUIControls<Bindings>` | `src/renderer/native.ts:257` |
@@ -448,11 +463,11 @@ Source: `src/core.ts`
 | `batch` | function | `<T>(callback: () => T): T` | `src/core/reactive.ts:1604` |
 | `bind` | value | `{ oneWay: <Value, Property extends PropertyKey>(state: import("<repo>/src/core/reactive").ReadonlySignal<Value>, property: Property) => Record<Property, import("<repo>/src/core/reactive").ReadonlySignal<Value>>; twoWay:…` | `src/core/binding.ts:137` |
 | `BindingEquals` | type | `(expected: Value, actual: Value): boolean` | `src/core/binding.ts:3` |
-| `BoundaryErrorContext` | interface | `import("<repo>/src/core/vnode").BoundaryErrorContext` | `src/core/vnode.ts:39` |
-| `Child` | type | `import("<repo>/src/core/vnode").Child` | `src/core/vnode.ts:61` |
+| `BoundaryErrorContext` | interface | `import("<repo>/src/core/vnode").BoundaryErrorContext` | `src/core/vnode.ts:61` |
+| `Child` | type | `import("<repo>/src/core/vnode").Child` | `src/core/vnode.ts:83` |
 | `Cleanup` | type | `(): void` | `src/core/reactive.ts:3` |
 | `CoalescingScheduler` | type | `(flush: () => void): void \| import("<repo>/src/core/reactive").Cleanup` | `src/core/coalescing.ts:6` |
-| `Component` | type | `(props: Props): import("<repo>/src/core/vnode").Child` | `src/core/vnode.ts:13` |
+| `Component` | type | `(props: Props): import("<repo>/src/core/vnode").Child` | `src/core/vnode.ts:15` |
 | `computed` | function | `<T>(compute: () => T): import("<repo>/src/core/reactive").ReadonlySignal<T>` | `src/core/reactive.ts:1579` |
 | `Context` | interface | `import("<repo>/src/core/context").Context<Value>` | `src/core/context.ts:14` |
 | `ContextProviderProps` | interface | `import("<repo>/src/core/context").ContextProviderProps<Value>` | `src/core/context.ts:9` |
@@ -465,20 +480,28 @@ Source: `src/core.ts`
 | `createScope` | function | `(parent?: import("<repo>/src/core/reactive").ReactiveScope \| null): import("<repo>/src/core/reactive").ReactiveScope` | `src/core/reactive.ts:1650` |
 | `createScopedLastValueCoalescer` | function | `<T>(schedule: import("<repo>/src/core/coalescing").CoalescingScheduler, callback: (value: T) => void): import("<repo>/src/core/coalescing").LastValueCoalescer<T>` | `src/core/coalescing.ts:79` |
 | `defineRouteRegistry` | function | `<State = unknown, Handle = unknown, const Definitions extends import("<repo>/src/core/router-registry").RouteRegistryDefinitionMap<State, Handle> = Readonly<Record<string, import("<repo>/src/core/router-registry").Route…` | `src/core/router-registry.ts:120` |
-| `DynamicNode` | interface | `import("<repo>/src/core/vnode").DynamicNode` | `src/core/vnode.ts:24` |
+| `DynamicNode` | interface | `import("<repo>/src/core/vnode").DynamicNode` | `src/core/vnode.ts:26` |
 | `effect` | function | `(callback: () => void \| import("<repo>/src/core/reactive").Cleanup, options?: import("<repo>/src/core/reactive").EffectOptions): import("<repo>/src/core/reactive").Cleanup` | `src/core/reactive.ts:1583` |
 | `EffectOptions` | interface | `import("<repo>/src/core/reactive").EffectOptions` | `src/core/reactive.ts:9` |
-| `ErrorBoundary` | function | `(props: import("<repo>/src/core/control-flow").ErrorBoundaryProps): import("<repo>/src/core/vnode").Child` | `src/core/control-flow.ts:106` |
-| `ErrorBoundaryNode` | interface | `import("<repo>/src/core/vnode").ErrorBoundaryNode` | `src/core/vnode.ts:45` |
-| `ErrorBoundaryProps` | interface | `import("<repo>/src/core/control-flow").ErrorBoundaryProps` | `src/core/control-flow.ts:31` |
-| `For` | function | `<Item>(props: import("<repo>/src/core/control-flow").ForProps<Item>): import("<repo>/src/core/vnode").ListNode<Item>` | `src/core/control-flow.ts:76` |
-| `ForProps` | interface | `import("<repo>/src/core/control-flow").ForProps<Item>` | `src/core/control-flow.ts:24` |
+| `ErrorBoundary` | function | `(props: import("<repo>/src/core/control-flow").ErrorBoundaryProps): import("<repo>/src/core/vnode").Child` | `src/core/control-flow.ts:274` |
+| `ErrorBoundaryNode` | interface | `import("<repo>/src/core/vnode").ErrorBoundaryNode` | `src/core/vnode.ts:67` |
+| `ErrorBoundaryProps` | interface | `import("<repo>/src/core/control-flow").ErrorBoundaryProps` | `src/core/control-flow.ts:105` |
+| `For` | function | `<Item>(props: import("<repo>/src/core/control-flow").ForProps<Item>): import("<repo>/src/core/vnode").ListNode<Item>` | `src/core/control-flow.ts:226` |
+| `ForProps` | interface | `import("<repo>/src/core/control-flow").ForProps<Item>` | `src/core/control-flow.ts:86` |
 | `Fragment` | value | `typeof import("<repo>/src/core/vnode").Fragment` | `src/core/vnode.ts:6` |
+| `Index` | function | `<Item>(props: import("<repo>/src/core/control-flow").IndexProps<Item>): import("<repo>/src/core/vnode").ListNode<Item>` | `src/core/control-flow.ts:250` |
+| `IndexProps` | interface | `import("<repo>/src/core/control-flow").IndexProps<Item>` | `src/core/control-flow.ts:96` |
 | `isSignal` | function | `<T = unknown>(value: unknown): value is import("<repo>/src/core/reactive").ReadonlySignal<T>` | `src/core/reactive.ts:1638` |
 | `Key` | type | `import("<repo>/src/core/vnode").Key` | `src/core/vnode.ts:3` |
 | `LastValueCoalescer` | interface | `import("<repo>/src/core/coalescing").LastValueCoalescer<T>` | `src/core/coalescing.ts:10` |
 | `LazyComponentLoader` | type | `(): import("<repo>/src/core/vnode").Component<Props>` | `src/core/lazy.ts:7` |
-| `ListNode` | interface | `import("<repo>/src/core/vnode").ListNode<Item>` | `src/core/vnode.ts:30` |
+| `ListNode` | interface | `import("<repo>/src/core/vnode").ListNode<Item>` | `src/core/vnode.ts:32` |
+| `Match` | function | `<Value>(props: import("<repo>/src/core/control-flow").MatchKeyedProps<Value>): import("<repo>/src/core/vnode").Child \| <Value>(props: import("<repo>/src/core/control-flow").MatchNonKeyedProps<Value>): import("<repo>/src…` | `src/core/control-flow.ts:213` |
+| `MatchKeyedProps` | interface | `import("<repo>/src/core/control-flow").MatchKeyedProps<Value>` | `src/core/control-flow.ts:62` |
+| `MatchNode` | interface | `import("<repo>/src/core/vnode").MatchNode` | `src/core/vnode.ts:56` |
+| `MatchNonKeyedProps` | interface | `import("<repo>/src/core/control-flow").MatchNonKeyedProps<Value>` | `src/core/control-flow.ts:54` |
+| `MatchProps` | type | `import("<repo>/src/core/control-flow").MatchProps<Value>` | `src/core/control-flow.ts:76` |
+| `MatchStaticProps` | interface | `import("<repo>/src/core/control-flow").MatchStaticProps<Value>` | `src/core/control-flow.ts:70` |
 | `MaybeSignal` | type | `import("<repo>/src/core/reactive").MaybeSignal<T>` | `src/core/reactive.ts:26` |
 | `onCleanup` | function | `(cleanup: import("<repo>/src/core/reactive").Cleanup): import("<repo>/src/core/reactive").Cleanup` | `src/core/reactive.ts:1668` |
 | `oneWay` | function | `<Value, Property extends PropertyKey>(state: import("<repo>/src/core/reactive").ReadonlySignal<Value>, property: Property): Record<Property, import("<repo>/src/core/reactive").ReadonlySignal<Value>>` | `src/core/binding.ts:76` |
@@ -486,9 +509,9 @@ Source: `src/core.ts`
 | `Outlet` | function | `(props?: import("<repo>/src/core/router").OutletProps): import("<repo>/src/core/vnode").Child` | `src/core/router.ts:1028` |
 | `OutletProps` | interface | `import("<repo>/src/core/router").OutletProps` | `src/core/router.ts:220` |
 | `parseRouterQuery` | function | `(search: string): import("<repo>/src/core/router").RouterQuery` | `src/core/router-path.ts:66` |
-| `Portal` | function | `(props: import("<repo>/src/core/control-flow").PortalProps): import("<repo>/src/core/vnode").Child` | `src/core/control-flow.ts:129` |
-| `PortalNode` | interface | `import("<repo>/src/core/vnode").PortalNode` | `src/core/vnode.ts:55` |
-| `PortalProps` | interface | `import("<repo>/src/core/control-flow").PortalProps` | `src/core/control-flow.ts:39` |
+| `Portal` | function | `(props: import("<repo>/src/core/control-flow").PortalProps): import("<repo>/src/core/vnode").Child` | `src/core/control-flow.ts:297` |
+| `PortalNode` | interface | `import("<repo>/src/core/vnode").PortalNode` | `src/core/vnode.ts:77` |
+| `PortalProps` | interface | `import("<repo>/src/core/control-flow").PortalProps` | `src/core/control-flow.ts:113` |
 | `PrimitiveChild` | type | `import("<repo>/src/core/vnode").PrimitiveChild` | `src/core/vnode.ts:4` |
 | `ReactiveScope` | interface | `import("<repo>/src/core/reactive").ReactiveScope` | `src/core/reactive.ts:307` |
 | `ReadonlySignal` | interface | `import("<repo>/src/core/reactive").ReadonlySignal<T>` | `src/core/reactive.ts:13` |
@@ -518,12 +541,19 @@ Source: `src/core.ts`
 | `RouterTarget` | type | `import("<repo>/src/core/router").RouterTarget` | `src/core/router.ts:134` |
 | `RouterUpOptions` | interface | `import("<repo>/src/core/router").RouterUpOptions` | `src/core/router.ts:142` |
 | `runInScope` | function | `<T>(scope: import("<repo>/src/core/reactive").ReactiveScope, callback: () => T): T` | `src/core/reactive.ts:1654` |
-| `Show` | function | `<Value>(props: import("<repo>/src/core/control-flow").ShowProps<Value>): import("<repo>/src/core/vnode").Child` | `src/core/control-flow.ts:59` |
-| `ShowProps` | interface | `import("<repo>/src/core/control-flow").ShowProps<Value>` | `src/core/control-flow.ts:18` |
+| `Show` | function | `<Value>(props: import("<repo>/src/core/control-flow").ShowKeyedProps<Value>): import("<repo>/src/core/vnode").Child \| <Value>(props: import("<repo>/src/core/control-flow").ShowNonKeyedProps<Value>): import("<repo>/src/c…` | `src/core/control-flow.ts:203` |
+| `ShowKeyedProps` | interface | `import("<repo>/src/core/control-flow").ShowKeyedProps<Value>` | `src/core/control-flow.ts:33` |
+| `ShowNonKeyedProps` | interface | `import("<repo>/src/core/control-flow").ShowNonKeyedProps<Value>` | `src/core/control-flow.ts:24` |
+| `ShowProps` | type | `import("<repo>/src/core/control-flow").ShowProps<Value>` | `src/core/control-flow.ts:49` |
+| `ShowStaticProps` | interface | `import("<repo>/src/core/control-flow").ShowStaticProps<Value>` | `src/core/control-flow.ts:42` |
 | `signal` | function | `<T>(initialValue: T): import("<repo>/src/core/reactive").Signal<T>` | `src/core/reactive.ts:1575` |
 | `Signal` | interface | `import("<repo>/src/core/reactive").Signal<T>` | `src/core/reactive.ts:20` |
 | `stringifyRouterQuery` | function | `(query?: import("<repo>/src/core/router").RouterQueryInput): string` | `src/core/router-path.ts:116` |
 | `SubscribeOptions` | interface | `import("<repo>/src/core/reactive").SubscribeOptions` | `src/core/reactive.ts:5` |
+| `Switch` | function | `(props: import("<repo>/src/core/control-flow").SwitchProps): import("<repo>/src/core/vnode").Child` | `src/core/control-flow.ts:220` |
+| `SwitchBranch` | interface | `import("<repo>/src/core/vnode").SwitchBranch` | `src/core/vnode.ts:44` |
+| `SwitchNode` | interface | `import("<repo>/src/core/vnode").SwitchNode` | `src/core/vnode.ts:50` |
+| `SwitchProps` | interface | `import("<repo>/src/core/control-flow").SwitchProps` | `src/core/control-flow.ts:81` |
 | `twoWay` | function | `<Value, Property extends PropertyKey, Event extends `on${string}`, Sender extends Record<Property, Value> = Record<Property, Value>>(state: import("<repo>/src/core/reactive").Signal<Value>, property: Property, event: Ev…` | `src/core/binding.ts:88` |
 | `untrack` | function | `<T>(callback: () => T): T` | `src/core/reactive.ts:1628` |
 | `useContext` | function | `<Value>(context: import("<repo>/src/core/context").Context<Value>): Value` | `src/core/context.ts:41` |
@@ -532,9 +562,9 @@ Source: `src/core.ts`
 | `useRouteQuery` | function | `(): import("<repo>/src/core/reactive").ReadonlySignal<import("<repo>/src/core/router").RouterQuery>` | `src/core/router.ts:1019` |
 | `useRouter` | function | `<State = unknown, Handle = unknown>(): import("<repo>/src/core/router").Router<State, Handle>` | `src/core/router.ts:989` |
 | `useRouteState` | function | `<State = unknown>(): import("<repo>/src/core/reactive").ReadonlySignal<State \| undefined>` | `src/core/router.ts:1023` |
-| `VirtualFor` | function | `<Item>(props: import("<repo>/src/core/control-flow").VirtualForProps<Item>): import("<repo>/src/core/vnode").Child` | `src/core/control-flow.ts:136` |
-| `VirtualForProps` | interface | `import("<repo>/src/core/control-flow").VirtualForProps<Item>` | `src/core/control-flow.ts:44` |
-| `VNode` | interface | `import("<repo>/src/core/vnode").VNode<Props>` | `src/core/vnode.ts:15` |
+| `VirtualFor` | function | `<Item>(props: import("<repo>/src/core/control-flow").VirtualForProps<Item>): import("<repo>/src/core/vnode").Child` | `src/core/control-flow.ts:304` |
+| `VirtualForProps` | interface | `import("<repo>/src/core/control-flow").VirtualForProps<Item>` | `src/core/control-flow.ts:118` |
+| `VNode` | interface | `import("<repo>/src/core/vnode").VNode<Props>` | `src/core/vnode.ts:17` |
 
 ## `dynwinrt-jsx/controls`
 
@@ -753,7 +783,7 @@ Source: `src/native.ts`
 | `createNativeResourceOwner` | function | `<ReleaseValue = object>(options?: import("<repo>/src/runtime/native-resource").NativeResourceOwnerOptions<ReleaseValue>): import("<repo>/src/runtime/native-resource").NativeResourceOwner` | `src/runtime/native-resource.ts:39` |
 | `createProjectedOwnership` | function | `<ReleaseValue = object, Result = void>(release: Extract<Result, PromiseLike<unknown>> extends never ? import("<repo>/src/runtime/projected-owner").ProjectedReleaseCallback<ReleaseValue, Result> : never): import("<repo>/…` | `src/runtime/projected-owner.ts:143` |
 | `createProjectedValueOwner` | function | `<Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): import("<repo>/src/runtime/projected-owner").ProjectedValueOwner<Valu…` | `src/runtime/projected-owner.ts:33` |
-| `createRenderer` | function | `<ReleaseValue = object>(options?: import("<repo>/src/renderer/renderer").RendererOptions<ReleaseValue>): import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:1535` |
+| `createRenderer` | function | `<ReleaseValue = object>(options?: import("<repo>/src/renderer/renderer").RendererOptions<ReleaseValue>): import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:1558` |
 | `createWinUIAttachedPropertyRegistrations` | function | `(bindings: import("<repo>/src/winui/winui").WinUIBindings): import("<repo>/src/winui/winui").AttachedPropertyRegistrations` | `src/winui/winui.ts:280` |
 | `createWinUIPropertyConverters` | function | `(bindings: import("<repo>/src/winui/winui").WinUIBindings): Record<string, import("<repo>/src/renderer/renderer").NativePropertyConverter>` | `src/winui/winui.ts:484` |
 | `createWinUIRenderer` | function | `<ReleaseValue = object>(bindings: import("<repo>/src/winui/winui").WinUIBindings, options?: import("<repo>/src/winui/winui").WinUIRendererOptions<ReleaseValue>): import("<repo>/src/renderer/renderer").Renderer` | `src/winui/winui.ts:728` |
@@ -775,11 +805,11 @@ Source: `src/native.ts`
 | `NativeControlledPropertyOptions` | type | `import("<repo>/src/renderer/adapters").NativeControlledPropertyOptions<Instance>` | `src/renderer/adapters.ts:47` |
 | `NativeEventProps` | type | `import("<repo>/src/renderer/native").NativeEventProps<Value>` | `src/renderer/native.ts:152` |
 | `NativePropertyAdapter` | interface | `import("<repo>/src/renderer/adapters").NativePropertyAdapter<Instance>` | `src/renderer/adapters.ts:62` |
-| `NativePropertyConverter` | type | `(target: object, value: unknown, property: string): unknown` | `src/renderer/renderer.ts:93` |
+| `NativePropertyConverter` | type | `(target: object, value: unknown, property: string): unknown` | `src/renderer/renderer.ts:96` |
 | `NativePropertyMode` | type | `import("<repo>/src/renderer/adapters").NativePropertyMode` | `src/renderer/adapters.ts:5` |
 | `NativePropertyPhase` | type | `import("<repo>/src/renderer/adapters").NativePropertyPhase` | `src/renderer/adapters.ts:12` |
 | `NativePropertyProps` | type | `import("<repo>/src/renderer/native").NativePropertyProps<Value>` | `src/renderer/native.ts:146` |
-| `NativePropertySetter` | type | `(target: object, value: unknown, scope: import("<repo>/src/core").ReactiveScope): void` | `src/renderer/renderer.ts:87` |
+| `NativePropertySetter` | type | `(target: object, value: unknown, scope: import("<repo>/src/core").ReactiveScope): void` | `src/renderer/renderer.ts:90` |
 | `NativeProps` | type | `import("<repo>/src/renderer/native").NativeProps<Value>` | `src/renderer/native.ts:204` |
 | `NativeResourceOwner` | interface | `import("<repo>/src/runtime/native-resource").NativeResourceOwner` | `src/runtime/native-resource.ts:19` |
 | `NativeResourceOwnerOptions` | interface | `import("<repo>/src/runtime/native-resource").NativeResourceOwnerOptions<ReleaseValue>` | `src/runtime/native-resource.ts:13` |
@@ -791,11 +821,11 @@ Source: `src/native.ts`
 | `ProjectedValueOwner` | interface | `import("<repo>/src/runtime/projected-owner").ProjectedValueOwner<Value>` | `src/runtime/projected-owner.ts:3` |
 | `Ref` | type | `import("<repo>/src/renderer/native").Ref<Value>` | `src/renderer/native.ts:58` |
 | `RefObject` | interface | `import("<repo>/src/renderer/native").RefObject<Value>` | `src/renderer/native.ts:50` |
-| `Renderer` | class | `typeof import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:531` |
-| `RendererDiagnostics` | interface | `import("<repo>/src/renderer/renderer").RendererDiagnostics` | `src/renderer/renderer.ts:152` |
-| `RendererErrorContext` | interface | `import("<repo>/src/renderer/renderer").RendererErrorContext` | `src/renderer/renderer.ts:72` |
-| `RendererOptions` | interface | `import("<repo>/src/renderer/renderer").RendererOptions<ReleaseValue>` | `src/renderer/renderer.ts:99` |
-| `RenderHandle` | interface | `import("<repo>/src/renderer/renderer").RenderHandle` | `src/renderer/renderer.ts:144` |
+| `Renderer` | class | `typeof import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:534` |
+| `RendererDiagnostics` | interface | `import("<repo>/src/renderer/renderer").RendererDiagnostics` | `src/renderer/renderer.ts:155` |
+| `RendererErrorContext` | interface | `import("<repo>/src/renderer/renderer").RendererErrorContext` | `src/renderer/renderer.ts:75` |
+| `RendererOptions` | interface | `import("<repo>/src/renderer/renderer").RendererOptions<ReleaseValue>` | `src/renderer/renderer.ts:102` |
+| `RenderHandle` | interface | `import("<repo>/src/renderer/renderer").RenderHandle` | `src/renderer/renderer.ts:147` |
 | `UnavailableCapability` | interface | `import("<repo>/src/runtime/capability").UnavailableCapability<Details>` | `src/runtime/capability.ts:10` |
 | `XamlAnimationTarget` | interface | `import("<repo>/src/winui/composition").XamlAnimationTarget<Animation>` | `src/winui/composition.ts:7` |
 
@@ -860,7 +890,7 @@ Source: `src/diagnostics.ts`
 | `ReactiveGraphInspection` | interface | `import("<repo>/src/core/reactive").ReactiveGraphInspection` | `src/core/reactive.ts:117` |
 | `ReactiveObserverInspection` | interface | `import("<repo>/src/core/reactive").ReactiveObserverInspection` | `src/core/reactive.ts:99` |
 | `ReactiveScopeInspection` | interface | `import("<repo>/src/core/reactive").ReactiveScopeInspection` | `src/core/reactive.ts:85` |
-| `RendererDiagnostics` | interface | `import("<repo>/src/renderer/renderer").RendererDiagnostics` | `src/renderer/renderer.ts:152` |
+| `RendererDiagnostics` | interface | `import("<repo>/src/renderer/renderer").RendererDiagnostics` | `src/renderer/renderer.ts:155` |
 | `RendererInspectionIdleSummary` | interface | `import("<repo>/src/runtime/diagnostic-evidence").RendererInspectionIdleSummary` | `src/runtime/diagnostic-evidence.ts:58` |
 | `RendererInspectionNode` | interface | `import("<repo>/src/renderer/inspector").RendererInspectionNode` | `src/renderer/inspector.ts:63` |
 | `RendererInspectionNodeKind` | type | `import("<repo>/src/renderer/inspector").RendererInspectionNodeKind` | `src/renderer/inspector.ts:57` |

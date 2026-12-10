@@ -13,6 +13,7 @@ import {
   isSignal,
   runInScope,
   setReactiveScopeInspection,
+  untrack,
   type ReactiveScope,
 } from '../core/reactive'
 import {
@@ -24,7 +25,9 @@ import {
   isDynamicNode,
   isErrorBoundaryNode,
   isListNode,
+  isMatchNode,
   isPortalNode,
+  isSwitchNode,
   isVNode,
   type Child,
   type VNode,
@@ -853,6 +856,20 @@ export class Renderer {
       )
     }
 
+    if (isSwitchNode(child)) {
+      return this.controlFlowService.mountSwitch(
+        child,
+        onNodesChanged,
+        parentScope,
+      )
+    }
+
+    if (isMatchNode(child)) {
+      throw new TypeError(
+        'Match must be rendered inside a Switch.',
+      )
+    }
+
     if (isErrorBoundaryNode(child)) {
       return this.boundaryService.mount(
         child,
@@ -1130,12 +1147,14 @@ export class Renderer {
 
     try {
       const rendered = runInScope(scope, createChild)
-      child = this.mount(
-        rendered,
-        (nodes) => record.setNodes(nodes),
-        scope,
+      child = untrack(() =>
+        this.mount(
+          rendered,
+          (nodes) => record.setNodes(nodes),
+          scope,
+        ),
       )
-      flushScopeMounts(scope)
+      untrack(() => flushScopeMounts(scope))
     } catch (error) {
       let cleanupError: unknown
       try {
@@ -1226,16 +1245,20 @@ export class Renderer {
     )
 
     try {
-      const rendered = runInScope(
-        scope,
-        () => (vnode.type as (props: VNode['props']) => Child)(vnode.props),
+      const rendered = untrack(() =>
+        runInScope(
+          scope,
+          () => (vnode.type as (props: VNode['props']) => Child)(vnode.props),
+        ),
       )
-      child = this.mount(
-        rendered,
-        (nodes) => record.setNodes(nodes),
-        scope,
+      child = untrack(() =>
+        this.mount(
+          rendered,
+          (nodes) => record.setNodes(nodes),
+          scope,
+        ),
       )
-      flushScopeMounts(scope)
+      untrack(() => flushScopeMounts(scope))
     } catch (error) {
       let cleanupError: unknown
       try {

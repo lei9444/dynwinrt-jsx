@@ -14,6 +14,10 @@ test('progressive API entrypoints expose the recommended layers', () => {
 
   assert.equal(typeof entrypoints.core.signal, 'function')
   assert.equal(typeof entrypoints.core.For, 'function')
+  assert.equal(typeof entrypoints.core.Index, 'function')
+  assert.equal(typeof entrypoints.core.Show, 'function')
+  assert.equal(typeof entrypoints.core.Switch, 'function')
+  assert.equal(typeof entrypoints.core.Match, 'function')
   assert.equal(
     typeof entrypoints.controls.createControls,
     'function',

@@ -3,30 +3,38 @@ import type {
   NativeItemsRepeaterData,
 } from './adapters'
 import {
+  batch,
+  createScope,
   effect,
+  flushScopeMounts,
   runInScope,
+  setReactiveScopeInspection,
   signal,
+  untrack,
   type ReactiveScope,
   type Signal,
 } from '../core/reactive'
-import type { NativeCollection } from './renderer-children'
+import {
+  syncNativeCollection,
+  type NativeCollection,
+} from './renderer-children'
 import type { RendererErrorContext } from './renderer'
 import type { Child, Key } from '../core/vnode'
 
 interface ItemsRepeaterChildController {
-  replace(child: Child): void
   dispose(): void
 }
 
 interface ItemsRepeaterEntry {
   readonly host: object
   readonly mountHost: object
+  readonly scope: ReactiveScope
   readonly controller: ItemsRepeaterChildController
+  readonly item: Signal<unknown>
   readonly index: Signal<number>
   readonly inspectionNodeId: number
   readonly mountHostInspectionNodeId?: number
-  keyToken: string
-  item: unknown
+  keyToken: string | undefined
   pooled: boolean
   reserved: boolean
 }
@@ -92,27 +100,17 @@ export class RendererItemsRepeaterService {
     let disposed = false
     let updatingSource = false
 
-    const renderEntry = (
-      descriptor: ItemDescriptor,
-      index: Signal<number>,
-    ) => data.renderItem(descriptor.item, index)
-
     const updateEntry = (
       entry: ItemsRepeaterEntry,
       descriptor: ItemDescriptor,
     ) => {
-      const changedItem =
-        !Object.is(entry.item, descriptor.item)
-      const changedKey =
-        entry.keyToken !== descriptor.token
       entry.keyToken = descriptor.token
-      entry.item = descriptor.item
-      entry.index.value = descriptor.index
-      if (changedItem || changedKey) {
-        entry.controller.replace(
-          renderEntry(descriptor, entry.index),
-        )
-      }
+      untrack(() => {
+        batch(() => {
+          entry.item.value = descriptor.item
+          entry.index.value = descriptor.index
+        })
+      })
     }
 
     const removeFromPool = (entry: ItemsRepeaterEntry) => {
@@ -120,11 +118,15 @@ export class RendererItemsRepeaterService {
       if (index >= 0) {
         pool.splice(index, 1)
       }
-      if (pooledByKey.get(entry.keyToken) === entry) {
+      if (
+        entry.keyToken !== undefined &&
+        pooledByKey.get(entry.keyToken) === entry
+      ) {
         pooledByKey.delete(entry.keyToken)
       }
       entry.pooled = false
       entry.reserved =
+        entry.keyToken !== undefined &&
         preservedKeys.has(entry.keyToken)
     }
 
@@ -162,6 +164,36 @@ export class RendererItemsRepeaterService {
       }
     }
 
+    const disposeEntry = (
+      entry: ItemsRepeaterEntry,
+    ): unknown => {
+      let firstError: unknown
+      try {
+        entry.controller.dispose()
+      }
+      catch (error) {
+        firstError = error
+      }
+      try {
+        entry.scope.dispose()
+      }
+      catch (error) {
+        firstError ??= error
+      }
+      try {
+        releaseEntryNative(
+          entry.host,
+          entry.mountHost,
+          entry.inspectionNodeId,
+          entry.mountHostInspectionNodeId,
+        )
+      }
+      catch (error) {
+        firstError ??= error
+      }
+      return firstError
+    }
+
     const createEntry = (
       descriptor: ItemDescriptor,
     ): ItemsRepeaterEntry => {
@@ -174,16 +206,35 @@ export class RendererItemsRepeaterService {
         mountHost === host
           ? undefined
           : this.host.registerNative(mountHost, scope)
+      const entryScope = createScope(scope)
+      setReactiveScopeInspection(entryScope, {
+        kind: 'itemsRepeaterEntry',
+      })
+      const item = signal<unknown>(descriptor.item)
       const index = signal(descriptor.index)
       let controller: ItemsRepeaterChildController
       try {
-        controller = this.host.createItemController(
-          mountHost,
-          scope,
-          renderEntry(descriptor, index),
+        controller = untrack(() =>
+          runInScope(entryScope, () => {
+            const child = data.renderItem(item, index)
+            const created = this.host.createItemController(
+              mountHost,
+              entryScope,
+              child,
+            )
+            flushScopeMounts(entryScope)
+            return created
+          }),
         )
       }
       catch (error) {
+        let cleanupError: unknown
+        try {
+          entryScope.dispose()
+        }
+        catch (disposeError) {
+          cleanupError = disposeError
+        }
         try {
           releaseEntryNative(
             host,
@@ -193,8 +244,11 @@ export class RendererItemsRepeaterService {
           )
         }
         catch (releaseError) {
+          cleanupError ??= releaseError
+        }
+        if (cleanupError !== undefined) {
           throw new AggregateError(
-            [error, releaseError],
+            [error, cleanupError],
             'ItemsRepeater entry creation and native release failed.',
           )
         }
@@ -203,12 +257,13 @@ export class RendererItemsRepeaterService {
       const entry: ItemsRepeaterEntry = {
         host,
         mountHost,
+        scope: entryScope,
         controller,
+        item,
         index,
         inspectionNodeId,
         mountHostInspectionNodeId,
         keyToken: descriptor.token,
-        item: descriptor.item,
         pooled: false,
         reserved: false,
       }
@@ -250,9 +305,16 @@ export class RendererItemsRepeaterService {
           index >= 0;
           index -= 1
         ) {
-          if (!pool[index]?.reserved) {
+          const candidate = pool[index]
+          if (!candidate || candidate.reserved) {
+            continue
+          }
+          if (candidate.keyToken === undefined) {
             reusableIndex = index
             break
+          }
+          if (reusableIndex === -1) {
+            reusableIndex = index
           }
         }
         entry = reusableIndex >= 0
@@ -260,6 +322,7 @@ export class RendererItemsRepeaterService {
           : undefined
         if (entry) {
           if (
+            entry.keyToken !== undefined &&
             pooledByKey.get(entry.keyToken) === entry
           ) {
             pooledByKey.delete(entry.keyToken)
@@ -299,19 +362,26 @@ export class RendererItemsRepeaterService {
       }
 
       if (
+        entry.keyToken !== undefined &&
         activeByKey.get(entry.keyToken) === entry
       ) {
         activeByKey.delete(entry.keyToken)
       }
       entry.pooled = true
-      entry.reserved =
-        preservedKeys.has(entry.keyToken) ||
-        (
-          updatingSource &&
-          descriptors.has(entry.keyToken)
-        )
+      if (
+        entry.keyToken !== undefined &&
+        descriptors.has(entry.keyToken)
+      ) {
+        entry.reserved =
+          preservedKeys.has(entry.keyToken) ||
+          updatingSource
+        pooledByKey.set(entry.keyToken, entry)
+      }
+      else {
+        entry.keyToken = undefined
+        entry.reserved = false
+      }
       pool.push(entry)
-      pooledByKey.set(entry.keyToken, entry)
     }
 
     const buildDescriptors = (): {
@@ -366,44 +436,38 @@ export class RendererItemsRepeaterService {
       }
     }
 
-    const synchronizeSource = (
-      collection: NativeCollection,
-      current: unknown[],
-      desired: readonly unknown[],
-    ) => {
+    const trimOrphanedPool = (): unknown => {
+      let firstError: unknown
+      for (let i = pool.length - 1; i >= 0; i -= 1) {
+        const entry = pool[i]!
+        if (
+          entry.keyToken !== undefined &&
+          !descriptors.has(entry.keyToken)
+        ) {
+          if (pooledByKey.get(entry.keyToken) === entry) {
+            pooledByKey.delete(entry.keyToken)
+          }
+          entry.keyToken = undefined
+          entry.reserved = false
+        }
+      }
+
       for (
-        let index = 0;
-        index < desired.length;
-        index += 1
+        let i = pool.length - 1;
+        i >= 0 && activeByKey.size + pool.length > descriptors.size;
+        i -= 1
       ) {
-        const desiredValue = desired[index]
-        if (current[index] === desiredValue) {
+        const entry = pool[i]!
+        if (entry.reserved || entry.keyToken !== undefined) {
           continue
         }
-
-        const existingIndex = current.indexOf(
-          desiredValue,
-          index + 1,
-        )
-        if (existingIndex >= 0) {
-          collection.removeAt(existingIndex)
-          current.splice(existingIndex, 1)
-        }
-
-        if (index === current.length) {
-          collection.append(desiredValue)
-        }
-        else {
-          collection.insertAt(index, desiredValue)
-        }
-        current.splice(index, 0, desiredValue)
+        pool.splice(i, 1)
+        entries.delete(entry)
+        entryByHost.delete(entry.host)
+        const error = disposeEntry(entry)
+        firstError ??= error
       }
-
-      while (current.length > desired.length) {
-        const index = current.length - 1
-        collection.removeAt(index)
-        current.pop()
-      }
+      return firstError
     }
 
     const applyItems = () => {
@@ -437,7 +501,7 @@ export class RendererItemsRepeaterService {
       const snapshots = [...entries].map((entry) => ({
         entry,
         keyToken: entry.keyToken,
-        item: entry.item,
+        item: entry.item.peek(),
         index: entry.index.peek(),
         reserved: entry.reserved,
       }))
@@ -454,34 +518,46 @@ export class RendererItemsRepeaterService {
         }
         for (const entry of pool) {
           entry.reserved =
+            entry.keyToken !== undefined &&
             preservedKeys.has(entry.keyToken)
         }
         for (const entry of activeByKey.values()) {
           entry.reserved =
+            entry.keyToken !== undefined &&
             preservedKeys.has(entry.keyToken)
         }
-        for (const entry of entries) {
-          const descriptor =
-            descriptors.get(entry.keyToken)
-          if (descriptor) {
-            updateEntry(entry, descriptor)
-          }
-        }
+
+        untrack(() => {
+          batch(() => {
+            for (const entry of activeByKey.values()) {
+              if (entry.keyToken === undefined) {
+                continue
+              }
+              const descriptor =
+                descriptors.get(entry.keyToken)
+              if (descriptor) {
+                entry.item.value = descriptor.item
+                entry.index.value = descriptor.index
+              }
+            }
+          })
+        })
 
         if (source) {
           const current = [...sourceValues]
           updatingSource = true
           try {
-            synchronizeSource(
+            syncNativeCollection(
               source,
               current,
               next.sourceValues,
+              { trackCurrentOnFailure: true },
             )
           }
           catch (error) {
             let rollbackError: unknown
             try {
-              synchronizeSource(
+              syncNativeCollection(
                 source,
                 current,
                 sourceValues,
@@ -528,24 +604,29 @@ export class RendererItemsRepeaterService {
         for (const token of previousPreservedKeys) {
           preservedKeys.add(token)
         }
+        tokenByKey.clear()
+        sourceValueByToken.clear()
+        for (const [key, token] of previousTokens) {
+          tokenByKey.set(key, token)
+        }
+        for (
+          const [token, value] of previousSourceValueCache
+        ) {
+          sourceValueByToken.set(token, value)
+        }
         let rollbackError: unknown
         try {
-          for (const snapshot of snapshots) {
-            const descriptor =
-              previousDescriptors.get(snapshot.keyToken)
-            if (descriptor) {
-              updateEntry(snapshot.entry, descriptor)
-            }
-            else {
-              snapshot.entry.keyToken =
-                snapshot.keyToken
-              snapshot.entry.item = snapshot.item
-              snapshot.entry.index.value =
-                snapshot.index
-            }
-            snapshot.entry.reserved =
-              snapshot.reserved
-          }
+          untrack(() => {
+            batch(() => {
+              for (const snapshot of snapshots) {
+                snapshot.entry.keyToken =
+                  snapshot.keyToken
+                snapshot.entry.item.value = snapshot.item
+                snapshot.entry.index.value = snapshot.index
+                snapshot.entry.reserved = snapshot.reserved
+              }
+            })
+          })
           if (assignedInitialSource) {
             adapter.clearItemsSource(instance)
             source = undefined
@@ -563,6 +644,11 @@ export class RendererItemsRepeaterService {
           )
         }
         throw error
+      }
+
+      const trimError = trimOrphanedPool()
+      if (trimError !== undefined) {
+        throw trimError
       }
     }
 
@@ -618,23 +704,8 @@ export class RendererItemsRepeaterService {
         }
       }
       for (const entry of entries) {
-        try {
-          entry.controller.dispose()
-        }
-        catch (failure) {
-          cleanupError ??= failure
-        }
-        try {
-          releaseEntryNative(
-            entry.host,
-            entry.mountHost,
-            entry.inspectionNodeId,
-            entry.mountHostInspectionNodeId,
-          )
-        }
-        catch (failure) {
-          cleanupError ??= failure
-        }
+        const entryError = disposeEntry(entry)
+        cleanupError ??= entryError
       }
       entries.clear()
       entryByHost.clear()
@@ -681,23 +752,8 @@ export class RendererItemsRepeaterService {
         }
 
         for (const entry of entries) {
-          try {
-            entry.controller.dispose()
-          }
-          catch (error) {
-            firstError ??= error
-          }
-          try {
-            releaseEntryNative(
-              entry.host,
-              entry.mountHost,
-              entry.inspectionNodeId,
-              entry.mountHostInspectionNodeId,
-            )
-          }
-          catch (error) {
-            firstError ??= error
-          }
+          const entryError = disposeEntry(entry)
+          firstError ??= entryError
         }
         entries.clear()
         entryByHost.clear()
