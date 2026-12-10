@@ -26,7 +26,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryItemsRepeater,
   UI,
 } from '../../gallery-ui'
 import { loadGalleryBitmap } from '../../gallery-assets'
@@ -692,7 +691,7 @@ service.getAnimation('ForwardConnectedAnimation')
           )}
           fallback={
             <UI.ScrollViewer height={400}>
-              <GalleryItemsRepeater
+              <UI.ItemsRepeater
                 each={repeaterItems}
                 key={(item) => item.id}
                 layout={repeaterLayout}
@@ -757,7 +756,7 @@ service.getAnimation('ForwardConnectedAnimation')
                     </UI.Button>
                   )
                 }}
-              </GalleryItemsRepeater>
+              </UI.ItemsRepeater>
             </UI.ScrollViewer>
           }
         >

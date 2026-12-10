@@ -14,8 +14,6 @@ import {
   UniformGridLayout,
 } from '#winapp/bindings'
 import {
-  GalleryItemsView,
-  LayoutGrid,
   UI,
   type AppContext,
 } from '../gallery-ui'
@@ -75,7 +73,7 @@ export function AllControlsPage(context: AppContext) {
   )
 
   return (
-    <LayoutGrid
+    <UI.Grid
       rowDefinitions={[
         gridLength.auto(),
         gridLength.star(),
@@ -100,7 +98,7 @@ export function AllControlsPage(context: AppContext) {
         )}
         text="Controls"
       />
-      <GalleryItemsView
+      <UI.ItemsView
         ref={itemsView}
         automationId="ItemGridView"
         automationName="Items In Group"
@@ -130,7 +128,7 @@ export function AllControlsPage(context: AppContext) {
             ownProjected={context.ownProjected}
           />
         )}
-      </GalleryItemsView>
-    </LayoutGrid>
+      </UI.ItemsView>
+    </UI.Grid>
   )
 }

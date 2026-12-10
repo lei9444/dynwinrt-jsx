@@ -13,7 +13,6 @@ import {
 } from 'dynwinrt-jsx/core'
 import {
   createFocusTarget,
-  createNavigationViewControl,
   createRouterNavigationViewShell,
   createSymbolIcon,
   createWinUIControls,
@@ -39,7 +38,6 @@ import {
   ContentDialogButton,
   DispatcherQueuePriority,
   FocusState,
-  NavigationView,
   NavigationViewItem,
   NavigationViewPaneDisplayMode,
   Symbol,
@@ -54,10 +52,6 @@ import type { AppContext } from './app-shell'
 export type { AppContext } from './app-shell'
 
 const UI = createWinUIControls(WinUIBindings)
-const Navigation = createNavigationViewControl<
-  NavigationView,
-  NavigationViewItem
->({ NavigationView })
 
 const ThemeControllerContext = createContext<{
   setDark(value: boolean): void
@@ -311,7 +305,7 @@ function Shell(context: AppContext) {
   onCleanup(navigationShell.dispose)
   return (
     <ThemeControllerContext.Provider value={themeController}>
-      <Navigation
+      <UI.NavigationView
         ref={navigationShell.ref}
         automationId="AppNavigation"
         requestedTheme={themeController.requestedTheme}
@@ -325,7 +319,7 @@ function Shell(context: AppContext) {
         <RouterProvider router={router}>
           {navigationShell.render(() => <Outlet />)}
         </RouterProvider>
-      </Navigation>
+      </UI.NavigationView>
     </ThemeControllerContext.Provider>
   )
 }

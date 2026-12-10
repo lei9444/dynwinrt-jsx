@@ -20,8 +20,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
-  GalleryTabView,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -192,7 +190,7 @@ export function TabViewPage(context: AppContext) {
         code={`
 const tabSource = IObservableVector_Object.create(initialTabs)
 
-<GalleryTabView
+<UI.TabView
   tabItemsSource={tabSource}
   selectedIndex={0}
   onAddTabButtonClick={addTab}
@@ -219,7 +217,7 @@ const tabSource = IObservableVector_Object.create(initialTabs)
         }
         options={
           <UI.StackPanel spacing={10}>
-            <GalleryComboBox
+            <UI.ComboBox
               automationId="GalleryTabViewWidthMode"
               header={<UI.TextBlock text="TabWidthMode" />}
               selectedIndex={widthModeIndex}
@@ -232,7 +230,7 @@ const tabSource = IObservableVector_Object.create(initialTabs)
               {widthModes.map((mode) => (
                 <UI.TextBlock key={mode.name} text={mode.name} />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
             <UI.Button
               automationId="GalleryTabViewSelectDocument2"
               onClick={() => {
@@ -273,7 +271,7 @@ const tabSource = IObservableVector_Object.create(initialTabs)
             >
               Capture controlled state
             </UI.Button>
-            <GalleryComboBox
+            <UI.ComboBox
               automationId="GalleryTabViewCloseMode"
               header={<UI.TextBlock text="Close button mode" />}
               selectedIndex={closeModeIndex}
@@ -286,11 +284,11 @@ const tabSource = IObservableVector_Object.create(initialTabs)
               {closeModes.map((mode) => (
                 <UI.TextBlock key={mode.name} text={mode.name} />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
           </UI.StackPanel>
         }
       >
-        <GalleryTabView
+        <UI.TabView
           ref={tabView}
           automationId="GalleryTabViewControl"
           minHeight={340}

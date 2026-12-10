@@ -12,7 +12,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
   type SliderInstance,
   UI,
 } from '../../gallery-ui'
@@ -76,7 +75,7 @@ export function BorderPage(context: AppContext) {
                 }
               }}
             />
-            <GalleryComboBox
+            <UI.ComboBox
               automationId="GalleryBorderBackground"
               header={<UI.TextBlock text="Background" />}
               selectedIndex={backgroundIndex}
@@ -91,8 +90,8 @@ export function BorderPage(context: AppContext) {
               {colorNames.map((name) => (
                 <UI.TextBlock key={name} text={name} />
               ))}
-            </GalleryComboBox>
-            <GalleryComboBox
+            </UI.ComboBox>
+            <UI.ComboBox
               automationId="GalleryBorderBrush"
               header={<UI.TextBlock text="BorderBrush" />}
               selectedIndex={borderIndex}
@@ -107,7 +106,7 @@ export function BorderPage(context: AppContext) {
               {colorNames.map((name) => (
                 <UI.TextBlock key={name} text={name} />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
           </UI.StackPanel>
         }
       >

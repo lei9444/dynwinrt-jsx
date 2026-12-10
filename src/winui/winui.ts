@@ -951,6 +951,14 @@ export interface WinUIColor {
   readonly b: number
 }
 
+export interface WinUIDateTime {
+  readonly universalTime: bigint
+}
+
+export interface WinUITimeSpan {
+  readonly duration: bigint
+}
+
 export function thickness(
   value: number,
 ): WinUIThickness

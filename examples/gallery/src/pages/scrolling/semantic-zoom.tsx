@@ -15,8 +15,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryListView,
-  GallerySemanticZoom,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -98,9 +96,9 @@ export function SemanticZoomPage(context: AppContext) {
         title="Detailed and compact collection views"
         description="Two separately owned ISemanticZoomInformation slots hold a GridView and ListView."
         code={`
-<GallerySemanticZoom
+<UI.SemanticZoom
   zoomedInContent={<UI.GridView>...</UI.GridView>}
-  zoomedOutContent={<GalleryListView>...</GalleryListView>}
+  zoomedOutContent={<UI.ListView>...</UI.ListView>}
   onViewChangeCompleted={() => syncActiveView()}
 />
         `}
@@ -189,7 +187,7 @@ export function SemanticZoomPage(context: AppContext) {
           </UI.StackPanel>
         }
       >
-        <GallerySemanticZoom
+        <UI.SemanticZoom
           ref={semanticZoom}
           automationId="GallerySemanticZoomControl"
           height={380}
@@ -246,7 +244,7 @@ export function SemanticZoomPage(context: AppContext) {
             </UI.GridView>
           }
           zoomedOutContent={
-            <GalleryListView
+            <UI.ListView
               ref={listView}
               selectedIndex={selectedIndex}
               onSelectedIndexChange={(index) => {
@@ -268,7 +266,7 @@ export function SemanticZoomPage(context: AppContext) {
                   />
                 </UI.ListViewItem>
               ))}
-            </GalleryListView>
+            </UI.ListView>
           }
         />
       </SampleCard>

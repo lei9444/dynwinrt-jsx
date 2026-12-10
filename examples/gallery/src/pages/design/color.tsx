@@ -12,6 +12,8 @@ import {
   thickness,
   tokens,
   useProjected,
+  type ThemeResourceReference,
+  type WinUIBrushResource,
   type WinUIColor,
 } from 'dynwinrt-jsx'
 import {
@@ -29,8 +31,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GallerySelectorBar,
-  LayoutGrid,
   UI,
 } from '../../gallery-ui'
 import { Page } from '../../components/gallery-components'
@@ -88,7 +88,7 @@ interface HighContrastEntry {
 }
 
 type ColorForeground =
-  | ReturnType<typeof theme.ref>
+  | ThemeResourceReference<WinUIBrushResource>
   | SolidColorBrush
 
 const sections = [
@@ -493,7 +493,7 @@ function ThemeColorTile(props: {
           ? props.acrylic
         : null
   return (
-    <LayoutGrid
+    <UI.Grid
       automationId={`GalleryDesignColor${(props.entry.resource || props.entry.name).replaceAll(/[^A-Za-z0-9]/g, '')}`}
       minHeight={132}
       padding={thickness(12)}
@@ -551,7 +551,7 @@ function ThemeColorTile(props: {
         text={props.entry.label ?? props.entry.resource}
         textWrapping={TextWrapping.Wrap}
       />
-    </LayoutGrid>
+    </UI.Grid>
   )
 }
 
@@ -576,7 +576,7 @@ function ThemeColorGrid(props: {
       padding={thickness(0)}
       horizontalAlignment={HorizontalAlignment.Stretch}
     >
-      <LayoutGrid
+      <UI.Grid
         rowDefinitions={Array.from(
           { length: rowCount },
           () => gridLength.star(),
@@ -632,7 +632,7 @@ function ThemeColorGrid(props: {
             </UI.Border>
           )
         })}
-      </LayoutGrid>
+      </UI.Grid>
     </UI.Border>
   )
 }
@@ -716,10 +716,10 @@ function ColorPreviewContent(props: {
       if (props.group.title === 'Subtle Fill') {
         return (
           <UI.StackPanel>
-            <LayoutGrid padding={thickness(8)}>
+            <UI.Grid padding={thickness(8)}>
               <UI.TextBlock text="Rest" />
-            </LayoutGrid>
-            <LayoutGrid
+            </UI.Grid>
+            <UI.Grid
               minWidth={120}
               padding={thickness(12)}
               background={theme.ref(
@@ -728,7 +728,7 @@ function ColorPreviewContent(props: {
               cornerRadius={tokens.radius.control}
             >
               <UI.TextBlock text="Hover" />
-            </LayoutGrid>
+            </UI.Grid>
           </UI.StackPanel>
         )
       }
@@ -750,7 +750,7 @@ function ControlOnImagePreview() {
     ownProjected,
   )
   return (
-    <LayoutGrid
+    <UI.Grid
       height={150}
       cornerRadius={tokens.radius.control}
     >
@@ -773,7 +773,7 @@ function ControlOnImagePreview() {
         borderThickness={thickness(1)}
         cornerRadius={tokens.radius.control}
       />
-    </LayoutGrid>
+    </UI.Grid>
   )
 }
 
@@ -896,7 +896,7 @@ function ColorSurfacePreview(props: {
           borderThickness={thickness(1)}
           cornerRadius={tokens.radius.overlay}
         >
-          <LayoutGrid
+          <UI.Grid
             columnDefinitions={[
               gridLength.pixel(30),
               gridLength.pixel(90),
@@ -913,7 +913,7 @@ function ColorSurfacePreview(props: {
               borderBrush={theme.cardStroke}
               borderThickness={thickness(1, 0, 0, 0)}
             />
-          </LayoutGrid>
+          </UI.Grid>
         </UI.Border>
       )
     case 'Layer on Acrylic':
@@ -928,7 +928,7 @@ function ColorSurfacePreview(props: {
           borderThickness={thickness(1)}
           cornerRadius={tokens.radius.overlay}
         >
-          <LayoutGrid
+          <UI.Grid
             columnDefinitions={[
               gridLength.pixel(30),
               gridLength.pixel(90),
@@ -942,12 +942,12 @@ function ColorSurfacePreview(props: {
               borderBrush={theme.cardStroke}
               borderThickness={thickness(1, 0, 0, 0)}
             />
-          </LayoutGrid>
+          </UI.Grid>
         </UI.Border>
       )
     case 'Layer on Mica Base Alt':
       return (
-        <LayoutGrid>
+        <UI.Grid>
           <UI.SystemBackdropElement
             systemBackdrop={props.micaAlt}
             cornerRadius={tokens.radius.overlay}
@@ -960,7 +960,7 @@ function ColorSurfacePreview(props: {
             borderBrush={theme.controlStroke}
             borderThickness={thickness(1)}
           />
-        </LayoutGrid>
+        </UI.Grid>
       )
     case 'Solid Background':
       return (
@@ -1050,7 +1050,7 @@ function ColorGroupPreview(props: {
     props.blackBrush,
   )
   return (
-    <LayoutGrid
+    <UI.Grid
       margin={thickness(0, 36, 0, 8)}
       padding={thickness(12)}
       background={theme.ref(props.group.background)}
@@ -1089,7 +1089,7 @@ function ColorGroupPreview(props: {
           acrylic={props.acrylic}
         />
       </UI.Border>
-    </LayoutGrid>
+    </UI.Grid>
   )
 }
 
@@ -1153,7 +1153,7 @@ function HighContrastGrid(props: {
             padding={thickness(0)}
             horizontalAlignment={HorizontalAlignment.Stretch}
           >
-            <LayoutGrid
+            <UI.Grid
               rowDefinitions={[
                 gridLength.star(),
                 gridLength.star(),
@@ -1192,7 +1192,7 @@ function HighContrastGrid(props: {
                         row === 1 && column === 0 ? 8 : 0,
                     }}
                   >
-                    <LayoutGrid
+                    <UI.Grid
                       minHeight={132}
                       padding={thickness(12)}
                       background={entry.background}
@@ -1240,11 +1240,11 @@ function HighContrastGrid(props: {
                         text={entry.resource}
                         textWrapping={TextWrapping.Wrap}
                       />
-                    </LayoutGrid>
+                    </UI.Grid>
                   </UI.Border>
                 )
               })}
-            </LayoutGrid>
+            </UI.Grid>
           </UI.Border>
         </UI.StackPanel>
       ))}
@@ -1317,7 +1317,7 @@ export function ColorPage(context: AppContext) {
         />
       </UI.Border>
 
-      <GallerySelectorBar
+      <UI.SelectorBar
         automationId="GalleryDesignColorSelector"
         selectedIndex={selectedSection}
         onSelectedIndexChange={(index) => {
@@ -1328,7 +1328,7 @@ export function ColorPage(context: AppContext) {
         {sections.map((section) => (
           <UI.SelectorBarItem key={section} text={section} />
         ))}
-      </GallerySelectorBar>
+      </UI.SelectorBar>
 
       {standardSections.map((section, index) => (
         <Show

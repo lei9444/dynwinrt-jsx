@@ -32,7 +32,6 @@ import {
 import {
   type AppContext,
   type ComboBoxInstance,
-  GalleryComboBox,
   type TextBoxInstance,
   type ToggleInstance,
   UI,
@@ -671,7 +670,7 @@ presenter.initialSize = CompactOverlaySize.Small
 window.appWindow.setPresenter(presenter)`}
         options={
           <UI.StackPanel spacing={8} width={260}>
-            <GalleryComboBox
+            <UI.ComboBox
               ref={compactSizeBox}
               automationId="GalleryWindowingCompactOverlaySize"
               header="InitialSize"
@@ -685,7 +684,7 @@ window.appWindow.setPresenter(presenter)`}
               }}
             >
               {compactSizeNames}
-            </GalleryComboBox>
+            </UI.ComboBox>
             <UI.TextBlock
               text={computed(() => {
                 const percentages = ['5%', '15%', '25%']

@@ -43,8 +43,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  LayoutGrid,
-  Navigation,
   ThemeControllerContext,
   type TitleBarInstance,
   UI,
@@ -169,7 +167,7 @@ export function Shell(context: AppContext) {
 
   return (
     <ThemeControllerContext.Provider value={themeController}>
-      <LayoutGrid
+      <UI.Grid
         rowDefinitions={[
           gridLength.auto(),
           gridLength.star(),
@@ -231,7 +229,7 @@ export function Shell(context: AppContext) {
             verticalAlignment={VerticalAlignment.Center}
           />
         </UI.TitleBar>
-        <Navigation
+        <UI.NavigationView
           ref={navigationShell.ref}
           gridRow={1}
           automationId="GalleryNavigation"
@@ -286,8 +284,8 @@ export function Shell(context: AppContext) {
               </ErrorBoundary>
             ))}
           </RouterProvider>
-        </Navigation>
-      </LayoutGrid>
+        </UI.NavigationView>
+      </UI.Grid>
     </ThemeControllerContext.Provider>
   )
 }

@@ -17,7 +17,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryListView,
   UI,
 } from '../../gallery-ui'
 import { galleryPages } from '../../gallery-data'
@@ -114,7 +113,7 @@ export function ParallaxViewPage(context: AppContext) {
 >
   <UI.Image source={cliff} />
 </UI.ParallaxView>
-<GalleryListView ref={listView}>...</GalleryListView>`}
+<UI.ListView ref={listView}>...</UI.ListView>`}
       >
         <UI.Grid height={650}>
           <UI.ParallaxView
@@ -136,7 +135,7 @@ export function ParallaxViewPage(context: AppContext) {
               stretch={Stretch.UniformToFill}
             />
           </UI.ParallaxView>
-          <GalleryListView
+          <UI.ListView
             ref={(value) => {
               listView.current = value
               connectList()
@@ -169,7 +168,7 @@ export function ParallaxViewPage(context: AppContext) {
                 text={page.title}
               />
             ))}
-          </GalleryListView>
+          </UI.ListView>
         </UI.Grid>
       </SampleCard>
 

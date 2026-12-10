@@ -32,8 +32,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryItemsView,
-  LayoutGrid,
   UI,
 } from '../../gallery-ui'
 import { Page } from '../../components/gallery-components'
@@ -119,7 +117,7 @@ function CodeValue(props: {
         foreground={theme.secondaryText}
         text={props.label}
       />
-      <LayoutGrid
+      <UI.Grid
         minHeight={32}
         margin={thickness(0, 0, 0, 8)}
         columnDefinitions={[
@@ -167,7 +165,7 @@ function CodeValue(props: {
         >
           <UI.FontIcon glyph={'\uE8C8'} fontSize={16} />
         </UI.Button>
-      </LayoutGrid>
+      </UI.Grid>
     </UI.StackPanel>
   )
 }
@@ -252,7 +250,7 @@ export function IconographyPage(context: AppContext) {
       pageId="iconography"
       model={context.model}
     >
-      <LayoutGrid
+      <UI.Grid
         rowDefinitions={[
           gridLength.auto(),
           gridLength.star(),
@@ -299,7 +297,7 @@ export function IconographyPage(context: AppContext) {
         padding={thickness(0)}
         horizontalAlignment={HorizontalAlignment.Stretch}
       >
-        <LayoutGrid
+        <UI.Grid
           columnDefinitions={[
             { size: gridLength.star(), min: 320 },
             { size: gridLength.pixel(334), max: 334 },
@@ -307,7 +305,7 @@ export function IconographyPage(context: AppContext) {
           height={panelHeight}
           minHeight={320}
         >
-          <GalleryItemsView
+          <UI.ItemsView
             ref={itemsView}
             automationId="GalleryIconographyItems"
             each={filteredIcons}
@@ -346,7 +344,7 @@ export function IconographyPage(context: AppContext) {
                 height={96}
                 padding={thickness(8)}
               >
-                <LayoutGrid>
+                <UI.Grid>
                   <UI.Viewbox
                     width={28}
                     height={28}
@@ -368,10 +366,10 @@ export function IconographyPage(context: AppContext) {
                     textTrimming={TextTrimming.CharacterEllipsis}
                     textWrapping={TextWrapping.NoWrap}
                   />
-                </LayoutGrid>
+                </UI.Grid>
               </UI.Border>
             )}
-          </GalleryItemsView>
+          </UI.ItemsView>
 
           <UI.Border
             gridColumn={1}
@@ -393,7 +391,7 @@ export function IconographyPage(context: AppContext) {
           >
             <UI.ScrollViewer>
               <UI.StackPanel spacing={2}>
-                <LayoutGrid
+                <UI.Grid
                   margin={thickness(0, 0, 0, 24)}
                   columnDefinitions={[
                     gridLength.auto(),
@@ -442,7 +440,7 @@ export function IconographyPage(context: AppContext) {
                       verticalAlignment={VerticalAlignment.Center}
                     />
                   </UI.StackPanel>
-                </LayoutGrid>
+                </UI.Grid>
                 <CodeValue
                   label="Icon name"
                   value={computed(() => selectedIcon.value.name)}
@@ -566,9 +564,9 @@ export function IconographyPage(context: AppContext) {
               </UI.StackPanel>
             </UI.ScrollViewer>
           </UI.Border>
-        </LayoutGrid>
+        </UI.Grid>
       </UI.Border>
-      </LayoutGrid>
+      </UI.Grid>
     </Page>
   )
 }

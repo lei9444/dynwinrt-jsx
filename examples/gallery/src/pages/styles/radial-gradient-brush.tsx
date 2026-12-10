@@ -15,7 +15,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  LayoutGrid,
   type SliderInstance,
   UI,
 } from '../../gallery-ui'
@@ -178,7 +177,7 @@ brush.radiusY = .5
                 Absolute
               </UI.Button>
             </UI.StackPanel>
-            <LayoutGrid
+            <UI.Grid
               columnDefinitions={[
                 gridLength.star(),
                 gridLength.star(),
@@ -211,7 +210,7 @@ brush.radiusY = .5
                     updateSlider(index, config.target)}
                 />
               ))}
-            </LayoutGrid>
+            </UI.Grid>
             <UI.Button
               automationId="GalleryStylesRadialGradientApply"
               onClick={() => {

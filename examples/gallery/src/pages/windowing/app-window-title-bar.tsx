@@ -20,7 +20,6 @@ import {
 import {
   type AppContext,
   type ComboBoxInstance,
-  GalleryComboBox,
   UI,
 } from '../../gallery-ui'
 import {
@@ -425,7 +424,7 @@ if (titleBar.extendsContentIntoTitleBar) {
             >
               Extend content into title bar
             </UI.CheckBox>
-            <GalleryComboBox
+            <UI.ComboBox
               ref={heightBox}
               automationId="GalleryWindowingTitleBarHeightOption"
               header="TitleBarHeightOption"
@@ -446,7 +445,7 @@ if (titleBar.extendsContentIntoTitleBar) {
               }}
             >
               {['Standard', 'Tall', 'Collapsed']}
-            </GalleryComboBox>
+            </UI.ComboBox>
           </UI.StackPanel>
         }
       >
@@ -500,7 +499,7 @@ if (titleBar.extendsContentIntoTitleBar) {
         code={`window.appWindow.titleBar.preferredTheme =
   TitleBarTheme.UseDefaultAppMode`}
         options={
-          <GalleryComboBox
+          <UI.ComboBox
             ref={themeBox}
             automationId="GalleryWindowingTitleBarThemeOption"
             width={220}
@@ -520,7 +519,7 @@ if (titleBar.extendsContentIntoTitleBar) {
             }}
           >
             {['Legacy', 'UseDefaultAppMode', 'Light', 'Dark']}
-          </GalleryComboBox>
+          </UI.ComboBox>
         }
       >
         <UI.Button

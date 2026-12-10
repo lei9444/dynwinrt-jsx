@@ -5,7 +5,6 @@ import {
 import { Symbol } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryAppBarButton,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -46,15 +45,15 @@ export function AppBarButtonPage(context: AppContext) {
         title="Attach a MenuFlyout"
         description="The AppBarButton adapter owns a FlyoutBase child through its native flyout property."
         code={`
-<GalleryAppBarButton label="Share">
+<UI.AppBarButton label="Share">
   <UI.MenuFlyout>
     <UI.MenuFlyoutItem text="Mail" />
     <UI.MenuFlyoutItem text="Link" />
   </UI.MenuFlyout>
-</GalleryAppBarButton>
+</UI.AppBarButton>
         `}
       >
-        <GalleryAppBarButton
+        <UI.AppBarButton
           automationId="GalleryAppBarButtonFlyout"
           icon={symbolIcon(Symbol.Share)}
           label="Share"
@@ -74,7 +73,7 @@ export function AppBarButtonPage(context: AppContext) {
               }}
             />
           </UI.MenuFlyout>
-        </GalleryAppBarButton>
+        </UI.AppBarButton>
       </SampleCard>
     </Page>
   )

@@ -7,7 +7,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -46,7 +45,7 @@ export function ExpanderPage(context: AppContext) {
 </UI.Expander>
         `}
         options={
-          <GalleryComboBox
+          <UI.ComboBox
             automationId="GalleryExpanderDirection"
             header={<UI.TextBlock text="ExpandDirection" />}
             selectedIndex={directionIndex}
@@ -61,7 +60,7 @@ export function ExpanderPage(context: AppContext) {
             {directions.map((item) => (
               <UI.TextBlock key={item.name} text={item.name} />
             ))}
-          </GalleryComboBox>
+          </UI.ComboBox>
         }
       >
         <UI.Expander

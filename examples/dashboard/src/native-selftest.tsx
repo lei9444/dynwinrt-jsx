@@ -8,9 +8,6 @@ import {
   type ReadonlySignal,
 } from 'dynwinrt-jsx/core'
 import {
-  createComboBoxControl,
-  createItemsRepeaterControl,
-  createListViewControl,
   createWinUIControls,
   type RefObject,
 } from 'dynwinrt-jsx/controls'
@@ -27,14 +24,10 @@ import {
   AutomationProperties,
   Button,
   ComboBox,
-  ContentControl,
   FocusState,
-  IElementFactory,
-  IObservableVector_Object,
   ItemsRepeater,
   ListView,
   ScrollViewer,
-  Selector,
   StackLayout,
   StackPanel,
   TextBlock,
@@ -84,23 +77,6 @@ interface NativeSelfTestContext {
 }
 
 const UI = createWinUIControls(WinUIBindings)
-
-const SelfTestListView = createListViewControl({
-  ListView,
-  selectedIndexProperty: Selector.selectedIndexProperty,
-})
-
-const SelfTestComboBox = createComboBoxControl({
-  ComboBox,
-  selectedIndexProperty: Selector.selectedIndexProperty,
-})
-
-const SelfTestItemsRepeater = createItemsRepeaterControl({
-  ItemsRepeater,
-  ContentControl,
-  IElementFactory,
-  IObservableVector_Object,
-})
 
 const ExplodingText = native<
   TextBlock,
@@ -268,7 +244,7 @@ export function createNativeSelfTest(
       >
         Focus target
       </UI.Button>
-      <SelfTestListView
+      <UI.ListView
         ref={selectionRef}
         selectedIndex={selectedIndex}
         onSelectedIndexChange={(index) => {
@@ -283,8 +259,8 @@ export function createNativeSelfTest(
             <UI.TextBlock text={computed(() => item.value.label)} />
           )}
         </For>
-      </SelfTestListView>
-      <SelfTestComboBox
+      </UI.ListView>
+      <UI.ComboBox
         ref={comboBoxRef}
         selectedIndex={comboBoxIndex}
         onSelectedIndexChange={(index) => {
@@ -303,12 +279,12 @@ export function createNativeSelfTest(
             <UI.TextBlock text={computed(() => item.value.label)} />
           )}
         </For>
-      </SelfTestComboBox>
+      </UI.ComboBox>
       <UI.ScrollViewer
         ref={repeaterScrollRef}
         height={180}
       >
-        <SelfTestItemsRepeater
+        <UI.ItemsRepeater
           ref={repeaterRef}
           each={virtualItems}
           key={(item) => item.id}
@@ -324,7 +300,7 @@ export function createNativeSelfTest(
               index={index}
             />
           )}
-        </SelfTestItemsRepeater>
+        </UI.ItemsRepeater>
       </UI.ScrollViewer>
       <ErrorBoundary
         fallback={(error) => {

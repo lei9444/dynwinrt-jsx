@@ -35,7 +35,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  LayoutGrid,
   type ToggleInstance,
   UI,
 } from '../../gallery-ui'
@@ -341,7 +340,7 @@ preview.source = MediaSource.createFromMediaFrameSource(frameSource)`}
           </UI.StackPanel>
         }
       >
-        <LayoutGrid
+        <UI.Grid
           minWidth={400}
           minHeight={300}
           columnDefinitions={[
@@ -386,7 +385,7 @@ preview.source = MediaSource.createFromMediaFrameSource(frameSource)`}
               </For>
             </UI.StackPanel>
           </UI.ScrollViewer>
-        </LayoutGrid>
+        </UI.Grid>
       </SampleCard>
     </Page>
   )

@@ -11,7 +11,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
   type SliderInstance,
   UI,
 } from '../../gallery-ui'
@@ -93,7 +92,7 @@ export function ViewboxPage(context: AppContext) {
                 }
               }}
             />
-            <GalleryComboBox
+            <UI.ComboBox
               automationId="GalleryViewboxStretch"
               header={<UI.TextBlock text="Stretch" />}
               selectedIndex={stretchIndex}
@@ -108,8 +107,8 @@ export function ViewboxPage(context: AppContext) {
               {stretches.map((item) => (
                 <UI.TextBlock key={item.name} text={item.name} />
               ))}
-            </GalleryComboBox>
-            <GalleryComboBox
+            </UI.ComboBox>
+            <UI.ComboBox
               automationId="GalleryViewboxStretchDirection"
               header={<UI.TextBlock text="StretchDirection" />}
               selectedIndex={directionIndex}
@@ -124,7 +123,7 @@ export function ViewboxPage(context: AppContext) {
               {directions.map((item) => (
                 <UI.TextBlock key={item.name} text={item.name} />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
           </UI.StackPanel>
         }
       >

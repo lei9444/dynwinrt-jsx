@@ -28,8 +28,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryListView,
-  LayoutGrid,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -192,7 +190,7 @@ export function KeyboardNavigationPage(context: AppContext) {
 <UI.Button isTabStop={false}>Not a stop</UI.Button>
         `}
       >
-        <LayoutGrid
+        <UI.Grid
           rowDefinitions={[
             gridLength.auto(),
             gridLength.auto(),
@@ -252,7 +250,7 @@ export function KeyboardNavigationPage(context: AppContext) {
           >
             Not a stop
           </UI.Button>
-        </LayoutGrid>
+        </UI.Grid>
       </SampleCard>
 
       <GuidanceSection title="Arrow keys">
@@ -264,14 +262,14 @@ export function KeyboardNavigationPage(context: AppContext) {
         title="Automatically supporting arrow keys"
         description="ListView handles arrow-key navigation, selection, Home/End, and accessibility set information natively."
         code={`
-<GalleryListView automationName="Colors">
+<UI.ListView automationName="Colors">
   <UI.ListViewItem>Red</UI.ListViewItem>
   <UI.ListViewItem>Blue</UI.ListViewItem>
-</GalleryListView>
+</UI.ListView>
         `}
       >
         <UI.StackPanel spacing={4}>
-          <GalleryListView
+          <UI.ListView
             automationId="GalleryAccessibilityKeyboardList"
             automationName="Colors"
             width={300}
@@ -281,7 +279,7 @@ export function KeyboardNavigationPage(context: AppContext) {
                 {item}
               </UI.ListViewItem>
             ))}
-          </GalleryListView>
+          </UI.ListView>
           <UI.TextBlock
             foreground={theme.secondaryText}
             text="Tab enters the control; arrow keys navigate within it."

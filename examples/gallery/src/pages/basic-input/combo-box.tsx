@@ -6,7 +6,6 @@ import {
 import { FontFamily } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -64,7 +63,7 @@ export function ComboBoxPage(context: AppContext) {
         description="The ComboBox adapter synchronizes selectedIndex with a signal."
         code={`
 const selectedIndex = signal(0)
-<GalleryComboBox
+<UI.ComboBox
   automationId="GalleryBasicInputComboBoxControl"
   selectedIndex={selectedIndex}
   onSelectedIndexChange={(index) => selectedIndex.value = index}
@@ -72,11 +71,11 @@ const selectedIndex = signal(0)
 >
   <UI.TextBlock text="Blue" />
   <UI.TextBlock text="Green" />
-</GalleryComboBox>
+</UI.ComboBox>
         `}
       >
         <UI.StackPanel spacing={10}>
-          <GalleryComboBox
+          <UI.ComboBox
             selectedIndex={selectedIndex}
             onSelectedIndexChange={(index) => {
               selectedIndex.value = index
@@ -93,7 +92,7 @@ const selectedIndex = signal(0)
                 text={name}
               />
             ))}
-          </GalleryComboBox>
+          </UI.ComboBox>
           <UI.TextBlock
             text={computed(
               () =>
@@ -107,14 +106,14 @@ const selectedIndex = signal(0)
         description="A collection can populate ComboBox items while the selected value updates another control."
         code={`
 const fontIndex = signal(2)
-<GalleryComboBox selectedIndex={fontIndex} header="Font">
+<UI.ComboBox selectedIndex={fontIndex} header="Font">
   {fonts.map((font) => <UI.TextBlock key={font.name} text={font.name} />)}
-</GalleryComboBox>
+</UI.ComboBox>
 <UI.TextBlock fontFamily={computed(() => fonts[fontIndex.value].family)} />
         `}
       >
         <UI.StackPanel spacing={10}>
-          <GalleryComboBox
+          <UI.ComboBox
             selectedIndex={fontIndex}
             onSelectedIndexChange={(index) => {
               fontIndex.value = index
@@ -126,7 +125,7 @@ const fontIndex = signal(2)
             {fonts.map((font) => (
               <UI.TextBlock key={font.name} text={font.name} />
             ))}
-          </GalleryComboBox>
+          </UI.ComboBox>
           <UI.TextBlock
             fontFamily={computed(
               () => fonts[fontIndex.value]?.family ?? fonts[2]!.family,
@@ -139,17 +138,17 @@ const fontIndex = signal(2)
         title="Editable input"
         description="TextSubmitted accepts listed or custom font sizes and rejects invalid input without replacing the selected value."
         code={`
-<GalleryComboBox
+<UI.ComboBox
   isEditable
   onTextSubmitted={(sender) => validate(sender.text)}
 >
   <UI.TextBlock text="12" />
   <UI.TextBlock text="16" />
-</GalleryComboBox>
+</UI.ComboBox>
         `}
       >
         <UI.StackPanel spacing={10}>
-          <GalleryComboBox
+          <UI.ComboBox
             isEditable
             selectedIndex={2}
             header={<UI.TextBlock text="Font size" />}
@@ -179,7 +178,7 @@ const fontIndex = signal(2)
             {fontSizes.map((size) => (
               <UI.TextBlock key={size} text={size} />
             ))}
-          </GalleryComboBox>
+          </UI.ComboBox>
           <UI.TextBlock
             fontSize={fontSize}
             text="You can set the font size used for this text."

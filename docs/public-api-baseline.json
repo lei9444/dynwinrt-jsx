@@ -513,7 +513,7 @@
         {
           "name": "createWinUIControls",
           "kind": "function",
-          "signature": "<const Bindings extends object>(bindings: Bindings): import(\"<repo>/src/renderer/native\").WinUIControls<Bindings>"
+          "signature": "<const Bindings extends object, const Overrides extends Record<string, unknown> = {}>(bindings: Bindings, options?: import(\"<repo>/src/winui/controls\").WinUIControlsOptions<Bindings, Overrides>): import(\"<repo>/src/winui/controls\").WinUIControls<Bindings, Overrides>"
         },
         {
           "name": "createWinUIPropertyConverters",
@@ -1081,6 +1081,16 @@
           "signature": "Partial<Record<Extract<keyof Props, string>, import(\"<repo>/src/renderer/adapters\").NativeAdapter<Instance>>>"
         },
         {
+          "name": "NativeBaseProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/native\").NativeBaseProps<Value>"
+        },
+        {
+          "name": "NativeChildrenProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/native\").NativeChildrenProps"
+        },
+        {
           "name": "NativeCollection",
           "kind": "interface",
           "signature": "import(\"<repo>/src/renderer/renderer-children\").NativeCollection"
@@ -1092,7 +1102,7 @@
         },
         {
           "name": "NativeCommonProps",
-          "kind": "interface",
+          "kind": "type",
           "signature": "import(\"<repo>/src/renderer/native\").NativeCommonProps<Value>"
         },
         {
@@ -1119,6 +1129,11 @@
           "name": "NativeConstructor",
           "kind": "type",
           "signature": "import(\"<repo>/src/renderer/native\").NativeConstructor<Instance>"
+        },
+        {
+          "name": "NativeConstructorKeys",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/renderer/native\").NativeConstructorKeys<Bindings>"
         },
         {
           "name": "NativeControlledEchoMode",
@@ -1189,6 +1204,11 @@
           "name": "NativeSlotAdapter",
           "kind": "type",
           "signature": "import(\"<repo>/src/renderer/adapters\").NativeSlotAdapter<Instance>"
+        },
+        {
+          "name": "NativeUIElementAttachedProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/native\").NativeUIElementAttachedProps"
         },
         {
           "name": "NativeValue",
@@ -1513,7 +1533,7 @@
         {
           "name": "resource",
           "kind": "function",
-          "signature": "<Value = unknown>(key: string, fallback?: Value): import(\"<repo>/src/winui/resource\").ResourceReference<Value> | <Value = unknown>(key: string, fallback: Value | undefined, refresh: import(\"<repo>/src/core/reactive\").ReadonlySignal<unknown>): import(\"<repo>/src/core/reactive\").ReadonlySignal<import(\"<repo>/src/winui/resource\").ResourceReference<Value>>"
+          "signature": "<Value = unknown>(key: string, fallback?: Value): import(\"<repo>/src/winui/resource\").StaticResourceReference<Value> | <Value = unknown>(key: string, fallback: Value | undefined, refresh: import(\"<repo>/src/core/reactive\").ReadonlySignal<unknown>): import(\"<repo>/src/core/reactive\").ReadonlySignal<import(\"<repo>/src/winui/resource\").StaticResourceReference<Value>>"
         },
         {
           "name": "ResourceReference",
@@ -1901,6 +1921,16 @@
           "signature": "(value: unknown): value is Value"
         },
         {
+          "name": "staticResource",
+          "kind": "function",
+          "signature": "<Value = unknown>(key: string, fallback?: Value): import(\"<repo>/src/winui/resource\").StaticResourceReference<Value> | <Value = unknown>(key: string, fallback: Value | undefined, refresh: import(\"<repo>/src/core/reactive\").ReadonlySignal<unknown>): import(\"<repo>/src/core/reactive\").ReadonlySignal<import(\"<repo>/src/winui/resource\").StaticResourceReference<Value>>"
+        },
+        {
+          "name": "StaticResourceReference",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/resource\").StaticResourceReference<Value>"
+        },
+        {
           "name": "stringifyRouterQuery",
           "kind": "function",
           "signature": "(query?: import(\"<repo>/src/core/router\").RouterQueryInput): string"
@@ -2003,7 +2033,7 @@
         {
           "name": "theme",
           "kind": "value",
-          "signature": "Readonly<{ accent: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; accentSecondary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; accentTertiary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; accentDisabled: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; primaryText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; secondaryText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; tertiaryText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; disabledText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; accentText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; textOnAccent: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; solidBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; cardBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; smokeFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; subtleFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; layerFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlFillSecondary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlFillTertiary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlFillDisabled: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlFillInputActive: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; cardStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; surfaceStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; dividerStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlStrokeSecondary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemAttention: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemSuccess: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemCaution: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemCritical: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemNeutral: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemSolidNeutral: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemAttentionBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemSuccessBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemCautionBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemCriticalBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemNeutralBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemSolidAttention: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; ref: <Value = unknown>(key: string, fallback?: Value) => import(\"<repo>/src/winui/resource\").ThemeResourceReference<Value>; }>"
+          "signature": "Readonly<{ accent: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; accentSecondary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; accentTertiary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; accentDisabled: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; primaryText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; secondaryText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; tertiaryText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; disabledText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; accentText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; textOnAccent: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; solidBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; cardBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; smokeFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; subtleFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; layerFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; controlFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; controlFillSecondary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; controlFillTertiary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; controlFillDisabled: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; controlFillInputActive: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; cardStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; surfaceStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; dividerStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; controlStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; controlStrokeSecondary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemAttention: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemSuccess: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemCaution: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemCritical: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemNeutral: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemSolidNeutral: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemAttentionBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemSuccessBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemCautionBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemCriticalBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemNeutralBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemSolidAttention: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; ref: <Value = import(\"<repo>/src/winui/theme\").WinUIBrushResource>(key: string, fallback?: Value) => import(\"<repo>/src/winui/resource\").ThemeResourceReference<Value>; }>"
         },
         {
           "name": "themeResource",
@@ -2131,9 +2161,34 @@
           "signature": "import(\"<repo>/src/core/vnode\").VNode<Props>"
         },
         {
+          "name": "WinUIAnnotatedScrollBarProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIAnnotatedScrollBarProps<Label>"
+        },
+        {
           "name": "WinUIBindings",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/winui\").WinUIBindings"
+        },
+        {
+          "name": "WinUIBreadcrumbBarProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIBreadcrumbBarProps"
+        },
+        {
+          "name": "WinUIBrushResource",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/theme\").WinUIBrushResource"
+        },
+        {
+          "name": "WinUICalendarDatePickerProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUICalendarDatePickerProps<Instance>"
+        },
+        {
+          "name": "WinUICheckBoxProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUICheckBoxProps<Instance>"
         },
         {
           "name": "WinUIColor",
@@ -2141,9 +2196,49 @@
           "signature": "import(\"<repo>/src/winui/winui\").WinUIColor"
         },
         {
+          "name": "WinUIColorPickerProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIColorPickerProps<Instance>"
+        },
+        {
+          "name": "WinUIComboBoxProps",
+          "kind": "type",
+          "signature": "Omit<import(\"<repo>/src/renderer/native\").NativeComponentProps<Instance, import(\"<repo>/src/winui/controls\").WinUIHeaderSlotProps & import(\"<repo>/src/winui/controls\").WinUISelectedIndexProps<Instance>>, \"selectedItem\">"
+        },
+        {
+          "name": "WinUICommandBarFlyoutProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUICommandBarFlyoutProps"
+        },
+        {
+          "name": "WinUICommandBarProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUICommandBarProps<Instance>"
+        },
+        {
+          "name": "WinUIComponentWithDisplayName",
+          "kind": "interface",
+          "signature": "(props: Props): import(\"<repo>/src/core/vnode\").Child"
+        },
+        {
+          "name": "WinUIContentDialogProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIContentDialogProps"
+        },
+        {
+          "name": "WinUIControlAdapterOverrides",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIControlAdapterOverrides<Bindings>"
+        },
+        {
           "name": "WinUIControls",
           "kind": "type",
-          "signature": "import(\"<repo>/src/renderer/native\").WinUIControls<Bindings>"
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIControls<Bindings, Overrides>"
+        },
+        {
+          "name": "WinUIControlsOptions",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIControlsOptions<Bindings, Overrides>"
         },
         {
           "name": "WinUICornerRadius",
@@ -2151,9 +2246,24 @@
           "signature": "import(\"<repo>/src/winui/winui\").WinUICornerRadius"
         },
         {
+          "name": "WinUIDatePickerProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIDatePickerProps<Instance>"
+        },
+        {
+          "name": "WinUIDateTime",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/winui\").WinUIDateTime"
+        },
+        {
           "name": "WinUIElevation",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/style\").WinUIElevation"
+        },
+        {
+          "name": "WinUIExpanderProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIExpanderProps<Instance>"
         },
         {
           "name": "WinUIGridLength",
@@ -2171,9 +2281,54 @@
           "signature": "import(\"<repo>/src/winui/grid\").WinUIGridUnitType"
         },
         {
+          "name": "WinUIHeaderFooterSlotProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIHeaderFooterSlotProps"
+        },
+        {
+          "name": "WinUIHeaderSlotProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIHeaderSlotProps"
+        },
+        {
           "name": "WinUIIconDescriptor",
           "kind": "type",
           "signature": "import(\"<repo>/src/winui/icons\").WinUIIconDescriptor"
+        },
+        {
+          "name": "WinUIInfoBarProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIInfoBarProps<Instance>"
+        },
+        {
+          "name": "WinUINavigationViewProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUINavigationViewProps<Instance>"
+        },
+        {
+          "name": "WinUINumberBoxProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUINumberBoxProps<Instance>"
+        },
+        {
+          "name": "WinUIPasswordBoxProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIPasswordBoxProps<Instance>"
+        },
+        {
+          "name": "WinUIPipsPagerProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIPipsPagerProps<Instance>"
+        },
+        {
+          "name": "WinUIPivotProps",
+          "kind": "type",
+          "signature": "Omit<import(\"<repo>/src/renderer/native\").NativeComponentProps<Instance, { readonly leftHeader?: import(\"<repo>/src/core/vnode\").Child; readonly rightHeader?: import(\"<repo>/src/core/vnode\").Child; } & import(\"<repo>/src/winui/controls\").WinUISelectedIndexProps<Instance>>, \"selectedItem\">"
+        },
+        {
+          "name": "WinUIRatingControlProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIRatingControlProps<Instance>"
         },
         {
           "name": "WinUIRendererCapabilities",
@@ -2201,6 +2356,51 @@
           "signature": "Readonly<Record<string, unknown>>"
         },
         {
+          "name": "WinUISelectedIndexProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUISelectedIndexProps<Instance>"
+        },
+        {
+          "name": "WinUISemanticZoomProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUISemanticZoomProps<Instance>"
+        },
+        {
+          "name": "WinUISliderProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUISliderProps<Instance>"
+        },
+        {
+          "name": "WinUISplitViewProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUISplitViewProps<Instance>"
+        },
+        {
+          "name": "WinUISwipeControlProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUISwipeControlProps"
+        },
+        {
+          "name": "WinUISwipeItemsProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUISwipeItemsProps"
+        },
+        {
+          "name": "WinUITabViewProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUITabViewProps<Instance>"
+        },
+        {
+          "name": "WinUITeachingTipProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUITeachingTipProps<Instance>"
+        },
+        {
+          "name": "WinUITextBoxProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUITextBoxProps<Instance>"
+        },
+        {
           "name": "WinUIThemeController",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/theme-controller\").WinUIThemeController<ElementTheme>"
@@ -2226,9 +2426,44 @@
           "signature": "import(\"<repo>/src/winui/winui\").WinUIThickness"
         },
         {
+          "name": "WinUITimePickerProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUITimePickerProps<Instance>"
+        },
+        {
+          "name": "WinUITimeSpan",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/winui\").WinUITimeSpan"
+        },
+        {
+          "name": "WinUITitleBarProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUITitleBarProps"
+        },
+        {
+          "name": "WinUIToggleSplitButtonProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIToggleSplitButtonProps<Instance>"
+        },
+        {
+          "name": "WinUIToggleSwitchProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIToggleSwitchProps<Instance>"
+        },
+        {
+          "name": "WinUITreeViewProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUITreeViewProps<Node>"
+        },
+        {
           "name": "WinUITypographyToken",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/style\").WinUITypographyToken"
+        },
+        {
+          "name": "WinUIVirtualizedControlComponent",
+          "kind": "interface",
+          "signature": "<Item>(props: import(\"<repo>/src/winui/items-repeater\").VirtualizedItemsProps<Instance, Item>): import(\"<repo>/src/core/vnode\").Child"
         },
         {
           "name": "WinUIWindowHandleInput",
@@ -2973,7 +3208,7 @@
         {
           "name": "createWinUIControls",
           "kind": "function",
-          "signature": "<const Bindings extends object>(bindings: Bindings): import(\"<repo>/src/renderer/native\").WinUIControls<Bindings>"
+          "signature": "<const Bindings extends object, const Overrides extends Record<string, unknown> = {}>(bindings: Bindings, options?: import(\"<repo>/src/winui/controls\").WinUIControlsOptions<Bindings, Overrides>): import(\"<repo>/src/winui/controls\").WinUIControls<Bindings, Overrides>"
         },
         {
           "name": "FlyoutController",
@@ -3101,8 +3336,18 @@
           "signature": "import(\"<repo>/src/winui/overlays\").MenuFlyoutOptions<ClosedArgs>"
         },
         {
-          "name": "NativeCommonProps",
+          "name": "NativeBaseProps",
           "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/native\").NativeBaseProps<Value>"
+        },
+        {
+          "name": "NativeChildrenProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/native\").NativeChildrenProps"
+        },
+        {
+          "name": "NativeCommonProps",
+          "kind": "type",
           "signature": "import(\"<repo>/src/renderer/native\").NativeCommonProps<Value>"
         },
         {
@@ -3131,6 +3376,11 @@
           "signature": "import(\"<repo>/src/renderer/native\").NativeConstructor<Instance>"
         },
         {
+          "name": "NativeConstructorKeys",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/renderer/native\").NativeConstructorKeys<Bindings>"
+        },
+        {
           "name": "NativeEventProps",
           "kind": "type",
           "signature": "import(\"<repo>/src/renderer/native\").NativeEventProps<Value>"
@@ -3144,6 +3394,11 @@
           "name": "NativeProps",
           "kind": "type",
           "signature": "import(\"<repo>/src/renderer/native\").NativeProps<Value>"
+        },
+        {
+          "name": "NativeUIElementAttachedProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/native\").NativeUIElementAttachedProps"
         },
         {
           "name": "NativeValue",
@@ -3441,9 +3696,79 @@
           "signature": "import(\"<repo>/src/winui/items-repeater\").VirtualizedItemsProps<Instance, Item>"
         },
         {
+          "name": "WinUIAnnotatedScrollBarProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIAnnotatedScrollBarProps<Label>"
+        },
+        {
+          "name": "WinUIBreadcrumbBarProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIBreadcrumbBarProps"
+        },
+        {
+          "name": "WinUICalendarDatePickerProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUICalendarDatePickerProps<Instance>"
+        },
+        {
+          "name": "WinUICheckBoxProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUICheckBoxProps<Instance>"
+        },
+        {
+          "name": "WinUIColorPickerProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIColorPickerProps<Instance>"
+        },
+        {
+          "name": "WinUIComboBoxProps",
+          "kind": "type",
+          "signature": "Omit<import(\"<repo>/src/renderer/native\").NativeComponentProps<Instance, import(\"<repo>/src/winui/controls\").WinUIHeaderSlotProps & import(\"<repo>/src/winui/controls\").WinUISelectedIndexProps<Instance>>, \"selectedItem\">"
+        },
+        {
+          "name": "WinUICommandBarFlyoutProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUICommandBarFlyoutProps"
+        },
+        {
+          "name": "WinUICommandBarProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUICommandBarProps<Instance>"
+        },
+        {
+          "name": "WinUIComponentWithDisplayName",
+          "kind": "interface",
+          "signature": "(props: Props): import(\"<repo>/src/core\").Child"
+        },
+        {
+          "name": "WinUIContentDialogProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIContentDialogProps"
+        },
+        {
+          "name": "WinUIControlAdapterOverrides",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIControlAdapterOverrides<Bindings>"
+        },
+        {
           "name": "WinUIControls",
           "kind": "type",
-          "signature": "import(\"<repo>/src/renderer/native\").WinUIControls<Bindings>"
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIControls<Bindings, Overrides>"
+        },
+        {
+          "name": "WinUIControlsOptions",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIControlsOptions<Bindings, Overrides>"
+        },
+        {
+          "name": "WinUIDatePickerProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIDatePickerProps<Instance>"
+        },
+        {
+          "name": "WinUIExpanderProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIExpanderProps<Instance>"
         },
         {
           "name": "WinUIGridLength",
@@ -3461,9 +3786,129 @@
           "signature": "import(\"<repo>/src/winui/grid\").WinUIGridUnitType"
         },
         {
+          "name": "WinUIHeaderFooterSlotProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIHeaderFooterSlotProps"
+        },
+        {
+          "name": "WinUIHeaderSlotProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIHeaderSlotProps"
+        },
+        {
           "name": "WinUIIconDescriptor",
           "kind": "type",
           "signature": "import(\"<repo>/src/winui/icons\").WinUIIconDescriptor"
+        },
+        {
+          "name": "WinUIInfoBarProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIInfoBarProps<Instance>"
+        },
+        {
+          "name": "WinUINavigationViewProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUINavigationViewProps<Instance>"
+        },
+        {
+          "name": "WinUINumberBoxProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUINumberBoxProps<Instance>"
+        },
+        {
+          "name": "WinUIPasswordBoxProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIPasswordBoxProps<Instance>"
+        },
+        {
+          "name": "WinUIPipsPagerProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIPipsPagerProps<Instance>"
+        },
+        {
+          "name": "WinUIPivotProps",
+          "kind": "type",
+          "signature": "Omit<import(\"<repo>/src/renderer/native\").NativeComponentProps<Instance, { readonly leftHeader?: import(\"<repo>/src/core\").Child; readonly rightHeader?: import(\"<repo>/src/core\").Child; } & import(\"<repo>/src/winui/controls\").WinUISelectedIndexProps<Instance>>, \"selectedItem\">"
+        },
+        {
+          "name": "WinUIRatingControlProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIRatingControlProps<Instance>"
+        },
+        {
+          "name": "WinUISelectedIndexProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUISelectedIndexProps<Instance>"
+        },
+        {
+          "name": "WinUISemanticZoomProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUISemanticZoomProps<Instance>"
+        },
+        {
+          "name": "WinUISliderProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUISliderProps<Instance>"
+        },
+        {
+          "name": "WinUISplitViewProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUISplitViewProps<Instance>"
+        },
+        {
+          "name": "WinUISwipeControlProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUISwipeControlProps"
+        },
+        {
+          "name": "WinUISwipeItemsProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUISwipeItemsProps"
+        },
+        {
+          "name": "WinUITabViewProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUITabViewProps<Instance>"
+        },
+        {
+          "name": "WinUITeachingTipProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUITeachingTipProps<Instance>"
+        },
+        {
+          "name": "WinUITextBoxProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUITextBoxProps<Instance>"
+        },
+        {
+          "name": "WinUITimePickerProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUITimePickerProps<Instance>"
+        },
+        {
+          "name": "WinUITitleBarProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUITitleBarProps"
+        },
+        {
+          "name": "WinUIToggleSplitButtonProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIToggleSplitButtonProps<Instance>"
+        },
+        {
+          "name": "WinUIToggleSwitchProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUIToggleSwitchProps<Instance>"
+        },
+        {
+          "name": "WinUITreeViewProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/controls\").WinUITreeViewProps<Node>"
+        },
+        {
+          "name": "WinUIVirtualizedControlComponent",
+          "kind": "interface",
+          "signature": "<Item>(props: import(\"<repo>/src/winui/items-repeater\").VirtualizedItemsProps<Instance, Item>): import(\"<repo>/src/core\").Child"
         }
       ]
     },
@@ -3663,7 +4108,7 @@
         {
           "name": "resource",
           "kind": "function",
-          "signature": "<Value = unknown>(key: string, fallback?: Value): import(\"<repo>/src/winui/resource\").ResourceReference<Value> | <Value = unknown>(key: string, fallback: Value | undefined, refresh: import(\"<repo>/src/core\").ReadonlySignal<unknown>): import(\"<repo>/src/core\").ReadonlySignal<import(\"<repo>/src/winui/resource\").ResourceReference<Value>>"
+          "signature": "<Value = unknown>(key: string, fallback?: Value): import(\"<repo>/src/winui/resource\").StaticResourceReference<Value> | <Value = unknown>(key: string, fallback: Value | undefined, refresh: import(\"<repo>/src/core\").ReadonlySignal<unknown>): import(\"<repo>/src/core\").ReadonlySignal<import(\"<repo>/src/winui/resource\").StaticResourceReference<Value>>"
         },
         {
           "name": "ResourceReference",
@@ -3679,6 +4124,16 @@
           "name": "SolidColorBrushConstructor",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/values\").SolidColorBrushConstructor<Instance>"
+        },
+        {
+          "name": "staticResource",
+          "kind": "function",
+          "signature": "<Value = unknown>(key: string, fallback?: Value): import(\"<repo>/src/winui/resource\").StaticResourceReference<Value> | <Value = unknown>(key: string, fallback: Value | undefined, refresh: import(\"<repo>/src/core\").ReadonlySignal<unknown>): import(\"<repo>/src/core\").ReadonlySignal<import(\"<repo>/src/winui/resource\").StaticResourceReference<Value>>"
+        },
+        {
+          "name": "StaticResourceReference",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/resource\").StaticResourceReference<Value>"
         },
         {
           "name": "StyleRecipe",
@@ -3728,7 +4183,7 @@
         {
           "name": "theme",
           "kind": "value",
-          "signature": "Readonly<{ accent: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; accentSecondary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; accentTertiary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; accentDisabled: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; primaryText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; secondaryText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; tertiaryText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; disabledText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; accentText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; textOnAccent: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; solidBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; cardBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; smokeFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; subtleFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; layerFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlFillSecondary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlFillTertiary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlFillDisabled: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlFillInputActive: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; cardStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; surfaceStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; dividerStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlStrokeSecondary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemAttention: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemSuccess: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemCaution: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemCritical: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemNeutral: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemSolidNeutral: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemAttentionBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemSuccessBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemCautionBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemCriticalBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemNeutralBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemSolidAttention: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; ref: <Value = unknown>(key: string, fallback?: Value) => import(\"<repo>/src/winui/resource\").ThemeResourceReference<Value>; }>"
+          "signature": "Readonly<{ accent: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; accentSecondary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; accentTertiary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; accentDisabled: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; primaryText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; secondaryText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; tertiaryText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; disabledText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; accentText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; textOnAccent: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; solidBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; cardBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; smokeFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; subtleFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; layerFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; controlFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; controlFillSecondary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; controlFillTertiary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; controlFillDisabled: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; controlFillInputActive: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; cardStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; surfaceStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; dividerStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; controlStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; controlStrokeSecondary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemAttention: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemSuccess: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemCaution: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemCritical: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemNeutral: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemSolidNeutral: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemAttentionBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemSuccessBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemCautionBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemCriticalBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemNeutralBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; systemSolidAttention: import(\"<repo>/src/winui/resource\").ThemeResourceReference<import(\"<repo>/src/winui/theme\").WinUIBrushResource>; ref: <Value = import(\"<repo>/src/winui/theme\").WinUIBrushResource>(key: string, fallback?: Value) => import(\"<repo>/src/winui/resource\").ThemeResourceReference<Value>; }>"
         },
         {
           "name": "themeResource",
@@ -3771,6 +4226,11 @@
           "signature": "import(\"<repo>/src/winui/winui\").WinUIBindings"
         },
         {
+          "name": "WinUIBrushResource",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/theme\").WinUIBrushResource"
+        },
+        {
           "name": "WinUIColor",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/winui\").WinUIColor"
@@ -3779,6 +4239,11 @@
           "name": "WinUICornerRadius",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/winui\").WinUICornerRadius"
+        },
+        {
+          "name": "WinUIDateTime",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/winui\").WinUIDateTime"
         },
         {
           "name": "WinUIElevation",
@@ -3839,6 +4304,11 @@
           "name": "WinUIThickness",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/winui\").WinUIThickness"
+        },
+        {
+          "name": "WinUITimeSpan",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/winui\").WinUITimeSpan"
         },
         {
           "name": "WinUITypographyToken",
@@ -4031,6 +4501,16 @@
           "signature": "Partial<Record<Extract<keyof Props, string>, import(\"<repo>/src/renderer/adapters\").NativeAdapter<Instance>>>"
         },
         {
+          "name": "NativeBaseProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/native\").NativeBaseProps<Value>"
+        },
+        {
+          "name": "NativeChildrenProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/native\").NativeChildrenProps"
+        },
+        {
           "name": "NativeCollection",
           "kind": "interface",
           "signature": "import(\"<repo>/src/renderer/renderer-children\").NativeCollection"
@@ -4042,7 +4522,7 @@
         },
         {
           "name": "NativeCommonProps",
-          "kind": "interface",
+          "kind": "type",
           "signature": "import(\"<repo>/src/renderer/native\").NativeCommonProps<Value>"
         },
         {
@@ -4064,6 +4544,11 @@
           "name": "NativeConstructor",
           "kind": "type",
           "signature": "import(\"<repo>/src/renderer/native\").NativeConstructor<Instance>"
+        },
+        {
+          "name": "NativeConstructorKeys",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/renderer/native\").NativeConstructorKeys<Bindings>"
         },
         {
           "name": "NativeControlledEchoMode",
@@ -4134,6 +4619,11 @@
           "name": "NativeSlotAdapter",
           "kind": "type",
           "signature": "import(\"<repo>/src/renderer/adapters\").NativeSlotAdapter<Instance>"
+        },
+        {
+          "name": "NativeUIElementAttachedProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/native\").NativeUIElementAttachedProps"
         },
         {
           "name": "NativeValue",
@@ -5806,7 +6296,7 @@
   "declarations": [
     {
       "file": "controls.d.ts",
-      "sha256": "239acf472d79c87feb3f0c5e66c8a2a211eaa5a900e08de4929c599276ca7a8e"
+      "sha256": "86b2c75e5bdff33969cab101448895cb3dfb9a28690ee0e02ea4d18201012ad7"
     },
     {
       "file": "core.d.ts",
@@ -5866,7 +6356,7 @@
     },
     {
       "file": "index.d.ts",
-      "sha256": "516b317ce0967dc42526c9909698dbbac8a91275e36d97304dff8087c55fc285"
+      "sha256": "27545003dd0c514aba241d452d7297394286f1b96339f8e864637293db5c3003"
     },
     {
       "file": "jsx-dev-runtime.d.ts",
@@ -5878,7 +6368,7 @@
     },
     {
       "file": "native.d.ts",
-      "sha256": "4e56dd04caf8eea8b40552ff04b6e078e8d8057521af1c6f409f145807e518be"
+      "sha256": "2611e5932e532acc2987b54e289bb5fc8a9fc1fd6fa685812dad0104d9ad1360"
     },
     {
       "file": "renderer/adapters.d.ts",
@@ -5894,7 +6384,7 @@
     },
     {
       "file": "renderer/native.d.ts",
-      "sha256": "2443b70e5ec19770f524830a14ac1439553221667993eb186ca47313c00b619a"
+      "sha256": "7cb38bbb24d55502d63bd51b4b61057ee1934fd90d16e65e0b5659eff12078e0"
     },
     {
       "file": "renderer/renderer-children.d.ts",
@@ -5962,7 +6452,7 @@
     },
     {
       "file": "winui.d.ts",
-      "sha256": "5b62b45f4ab7a7fa62566cf6ede5e303b682f987e7a534e862f9f721a0befde7"
+      "sha256": "57bcf50184a7f723dc62a3d28e3448ac79e8d65229b105e8b31fd3c550f81c49"
     },
     {
       "file": "winui/combo-box.d.ts",
@@ -5971,6 +6461,10 @@
     {
       "file": "winui/composition.d.ts",
       "sha256": "ec4baaac6bf33e5a7f858a7134e39c58d7c88ec4d9e62af8ea94e5f0d5e8625d"
+    },
+    {
+      "file": "winui/controls.d.ts",
+      "sha256": "cfa38b80390fcee219f93cfe01f74b8861ba931c3b2059b0eb1fe5bd7b33c3a6"
     },
     {
       "file": "winui/dialog.d.ts",
@@ -6014,7 +6508,7 @@
     },
     {
       "file": "winui/resource.d.ts",
-      "sha256": "8f6937bd53964ea24c61ddb7b9a5376bf0b4d1049d9462de427367faf2dc0166"
+      "sha256": "620836a0b7e252655af4a3fe9bd12b8247fee54a83f7c2bc625a0e5a61e85438"
     },
     {
       "file": "winui/router.d.ts",
@@ -6034,7 +6528,7 @@
     },
     {
       "file": "winui/style.d.ts",
-      "sha256": "4cbaec81be412795ba2c4d28d7e56d23f72bbc431949b04f2f51f69966553d0b"
+      "sha256": "af45caa96800c96875423827c56810c96cb211b1a8c92cd755379b50d95df0b0"
     },
     {
       "file": "winui/theme-controller.d.ts",
@@ -6042,7 +6536,7 @@
     },
     {
       "file": "winui/theme.d.ts",
-      "sha256": "ea1f542a21c932a500d5156cc98e804eed34158cf1ce23531f6b670466e2aa60"
+      "sha256": "5cc981ccc617821d6be64d6509809e60e2b55eea87e25f469b88c542cdd5f9a4"
     },
     {
       "file": "winui/values.d.ts",
@@ -6058,7 +6552,7 @@
     },
     {
       "file": "winui/winui.d.ts",
-      "sha256": "200091014c6ee4fd8c73b4dff8a4bb579648a16b72ff8c94fe472234ffc7f6d2"
+      "sha256": "66f1b21bf08caa8349073486be42f36c614b800754e83b6658fe81eb6c6fe8e4"
     },
     {
       "file": "worker.d.ts",

@@ -17,6 +17,7 @@ import {
   NavigationViewPaneDisplayMode,
   NumberBoxSpinButtonPlacementMode,
   Orientation,
+  Style,
   Symbol,
   SymbolIcon,
   SymbolIconSource,
@@ -25,9 +26,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
-  LayoutGrid,
-  Navigation,
   type NumberBoxInstance,
   type ToggleInstance,
   UI,
@@ -101,13 +99,13 @@ export function InfoBadgePage(context: AppContext) {
     () => badgeStyleNames[styleIndex.value] ?? badgeStyleNames[0],
   )
   const iconStyle = computed(() =>
-    resource(`${styleName.value}IconInfoBadgeStyle`),
+    resource<Style>(`${styleName.value}IconInfoBadgeStyle`),
   )
   const valueStyle = computed(() =>
-    resource(`${styleName.value}ValueInfoBadgeStyle`),
+    resource<Style>(`${styleName.value}ValueInfoBadgeStyle`),
   )
   const dotStyle = computed(() =>
-    resource(`${styleName.value}DotInfoBadgeStyle`),
+    resource<Style>(`${styleName.value}DotInfoBadgeStyle`),
   )
   const badgeIcon = new SymbolIconSource()
   badgeIcon.symbol = Symbol.Sync
@@ -134,7 +132,7 @@ export function InfoBadgePage(context: AppContext) {
 const badge = new InfoBadge()
 badge.value = 5
 inboxItem.infoBadge = badge
-<Navigation menuItems={[homeItem, accountItem, inboxItem]} />
+<UI.NavigationView menuItems={[homeItem, accountItem, inboxItem]} />
         `}
         options={
           <UI.StackPanel spacing={12}>
@@ -153,7 +151,7 @@ inboxItem.infoBadge = badge
                 }
               }}
             />
-            <GalleryComboBox
+            <UI.ComboBox
               automationId="GalleryInfoBadgeDisplayMode"
               header={<UI.TextBlock text="Display Mode" />}
               selectedIndex={displayModeIndex}
@@ -168,11 +166,11 @@ inboxItem.infoBadge = badge
               {displayModes.map((mode) => (
                 <UI.TextBlock key={mode.name} text={mode.name} />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
           </UI.StackPanel>
         }
       >
-        <Navigation
+        <UI.NavigationView
           automationId="GalleryInfoBadgeNavigation"
           height={300}
           paneDisplayMode={computed(() => displayMode.value.value)}
@@ -185,7 +183,7 @@ inboxItem.infoBadge = badge
             margin={{ left: 24, top: 24, right: 24, bottom: 24 }}
             text="Select a navigation item."
           />
-        </Navigation>
+        </UI.NavigationView>
       </SampleCard>
       <SampleCard
         automationId="GalleryStatusInfoBadgeStylesSample"
@@ -202,7 +200,7 @@ inboxItem.infoBadge = badge
 />
         `}
         options={
-          <GalleryComboBox
+          <UI.ComboBox
             automationId="GalleryInfoBadgeStyle"
             header={<UI.TextBlock text="Styles" />}
             selectedIndex={styleIndex}
@@ -217,7 +215,7 @@ inboxItem.infoBadge = badge
             {badgeStyleNames.map((name) => (
               <UI.TextBlock key={name} text={name} />
             ))}
-          </GalleryComboBox>
+          </UI.ComboBox>
         }
       >
         <UI.StackPanel
@@ -247,14 +245,14 @@ inboxItem.infoBadge = badge
         description="Overlay an icon badge in the top-right corner of a button."
         code={`
 <UI.Button toolTip="Refresh required">
-  <LayoutGrid>
+  <UI.Grid>
     <UI.SymbolIcon symbol={Symbol.Sync} />
     <UI.InfoBadge
       horizontalAlignment={HorizontalAlignment.Right}
       verticalAlignment={VerticalAlignment.Top}
       iconSource={alertIcon}
     />
-  </LayoutGrid>
+  </UI.Grid>
 </UI.Button>
         `}
       >
@@ -266,7 +264,7 @@ inboxItem.infoBadge = badge
           height={60}
           padding={thickness(0)}
         >
-          <LayoutGrid>
+          <UI.Grid>
             <UI.SymbolIcon
               horizontalAlignment={HorizontalAlignment.Center}
               symbol={Symbol.Sync}
@@ -277,7 +275,7 @@ inboxItem.infoBadge = badge
               background={theme.ref('SystemFillColorCriticalBrush')}
               iconSource={alertIcon}
             />
-          </LayoutGrid>
+          </UI.Grid>
         </UI.Button>
       </SampleCard>
       <SampleCard
