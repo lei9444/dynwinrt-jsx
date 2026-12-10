@@ -14,14 +14,12 @@ import {
   HorizontalAlignment,
   NavigationThemeTransition,
   NavigationTransitionInfo,
-  projectAs,
   releaseProjected,
   SlideNavigationTransitionEffect,
   SlideNavigationTransitionInfo,
   SuppressNavigationTransitionInfo,
   TextWrapping,
   TransitionCollection,
-  UIElement,
   XamlReader,
 } from '#winapp/bindings'
 import {
@@ -34,7 +32,6 @@ import {
 } from '../../components/gallery-components'
 import {
   MotionStatus,
-  releaseMotionResources,
   useMotionSettings,
 } from './shared'
 
@@ -87,16 +84,14 @@ export function PageTransitionsPage(context: AppContext) {
     'Common',
     'Continuum',
   ] as const
-  const loadedRoot = XamlReader.load(frameXaml)
-  if (!loadedRoot) {
+  const root = XamlReader.load(frameXaml)
+  if (!(root instanceof Grid)) {
     throw new Error('Failed to load PageTransitions root Grid.')
   }
-  const root = projectAs(loadedRoot, Grid)
-  const foundFrame = root.findName('ContentFrame')
-  if (!foundFrame) {
+  const frame = root.findName('ContentFrame')
+  if (!(frame instanceof Frame)) {
     throw new Error('Failed to find ContentFrame in PageTransitions root.')
   }
-  const frame = projectAs(foundFrame, Frame)
   const defaultTransition =
     new NavigationThemeTransition()
   const configuredTransition =
@@ -126,10 +121,10 @@ export function PageTransitionsPage(context: AppContext) {
   ]
   const createPage = (pageNumber: number) => {
     const loaded = XamlReader.load(pageXaml(pageNumber))
-    if (!loaded) {
+    if (!(loaded instanceof Grid)) {
       throw new Error(`Failed to load PageTransitions page ${pageNumber}.`)
     }
-    return projectAs(loaded, UIElement)
+    return loaded
   }
   const pages = [createPage(0), createPage(1)] as const
   const history = [0]
@@ -147,7 +142,7 @@ export function PageTransitionsPage(context: AppContext) {
       frame.contentTransitions = defaultTransitions
     }
   }
-  const showPage = (page: UIElement) => {
+  const showPage = (page: Grid) => {
     applyTransition()
     frame.content = page
   }
@@ -190,13 +185,9 @@ export function PageTransitionsPage(context: AppContext) {
       }
       frame.content = null
     })
-    attempt(() => {
-      for (const page of pages) {
-        releaseProjected(page)
-      }
-    })
     attempt(() =>
-      releaseMotionResources([
+      releaseProjected(
+        ...pages,
         configuredTransitions,
         defaultTransitions,
         configuredTransition,
@@ -208,10 +199,10 @@ export function PageTransitionsPage(context: AppContext) {
         slideLeft,
         common,
         continuum,
-      ]),
+        frame,
+        root,
+      ),
     )
-    attempt(() => releaseProjected(frame))
-    attempt(() => releaseProjected(root))
     mountedHost = null
     if (firstError !== undefined) {
       throw firstError
@@ -237,10 +228,10 @@ export function PageTransitionsPage(context: AppContext) {
       <SampleCard
         title="Page transitions"
         description="Select a transition mode, then move forward or backward between native XAML page surfaces hosted by a XamlReader-created Frame."
-        code={`const frame = projectAs(
-  XamlReader.load(frameXaml).findName('ContentFrame'),
-  Frame,
-)
+        code={`const root = XamlReader.load(frameXaml)
+if (!(root instanceof Grid)) throw new Error('Expected Grid.')
+const frame = root.findName('ContentFrame')
+if (!(frame instanceof Frame)) throw new Error('Expected Frame.')
 const transition = new SlideNavigationTransitionInfo()
 transition.effect = SlideNavigationTransitionEffect.FromRight
 const themeTransition = new NavigationThemeTransition()

@@ -36,7 +36,6 @@ import {
 } from '../../components/gallery-components'
 import {
   MotionStatus,
-  releaseMotionResources,
   useMotionSettings,
 } from './shared'
 
@@ -294,16 +293,11 @@ export function ConnectedAnimationPage(context: AppContext) {
       firstError = error
     }
     try {
-      releaseMotionResources([
-        ...configurations.filter(Boolean),
+      releaseProjected(
+        ...configurations,
         repeaterLayout,
-      ])
-    }
-    catch (error: unknown) {
-      firstError ??= error
-    }
-    try {
-      releaseProjected(service)
+        service,
+      )
     }
     catch (error: unknown) {
       firstError ??= error

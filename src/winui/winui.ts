@@ -11,6 +11,11 @@ import {
   createWinUIResourceRuntime,
   type WinUIResourceBindings,
 } from './winui-resources'
+import {
+  hasConsumerWave6AutoBoxing,
+  supportsDirectNullableBoxing,
+  supportsDirectResourceKeys,
+} from './winui-autobox'
 
 interface ProjectedCollection {
   as(interfaceType: unknown): NativeCollection
@@ -106,24 +111,36 @@ function hasStaticMethods(
 function createCapabilities(
   bindings: WinUIBindings,
 ): WinUIRendererCapabilities {
+  const directResourceKeys =
+    !bindings.PropertyValue?.createString &&
+    supportsDirectResourceKeys(bindings)
+  const directNullable =
+    supportsDirectNullableBoxing(
+      bindings as WinUIBindings & {
+        readonly releaseProjected?: unknown
+      },
+    )
   const resources = Boolean(
     bindings.Application &&
-    bindings.IMap_Object_Object &&
-    bindings.PropertyValue?.createString,
+    (bindings.IMap_Object_Object || directResourceKeys) &&
+    (bindings.PropertyValue?.createString || directResourceKeys),
   )
   return Object.freeze({
     text: typeof bindings.TextBlock === 'function',
     nullableBoolean: Boolean(
-      bindings.PropertyValue?.createBoolean &&
-      bindings.IReference_Boolean?.from,
+      (bindings.PropertyValue?.createBoolean &&
+        bindings.IReference_Boolean?.from) ||
+      directNullable,
     ),
     nullableDateTime: Boolean(
-      bindings.PropertyValue?.createDateTime &&
-      bindings.IReference_DateTime?.from,
+      (bindings.PropertyValue?.createDateTime &&
+        bindings.IReference_DateTime?.from) ||
+      directNullable,
     ),
     nullableTimeSpan: Boolean(
-      bindings.PropertyValue?.createTimeSpan &&
-      bindings.IReference_TimeSpan?.from,
+      (bindings.PropertyValue?.createTimeSpan &&
+        bindings.IReference_TimeSpan?.from) ||
+      directNullable,
     ),
     uiElementCollections:
       bindings.IVector_UIElement !== undefined,
@@ -467,6 +484,10 @@ export function createWinUIAttachedPropertyRegistrations(
 export function createWinUIPropertyConverters(
   bindings: WinUIBindings,
 ): Record<string, NativePropertyConverter> {
+  let wave6AutoBoxing: boolean | undefined
+  const supportsDirectNullable = (target: object): boolean =>
+    '_obj' in target &&
+    (wave6AutoBoxing ??= hasConsumerWave6AutoBoxing())
   const primitiveText = (
     property: string,
   ): NativePropertyConverter => (_target, value) => {
@@ -489,40 +510,48 @@ export function createWinUIPropertyConverters(
   }
   const boxDateTime = (
     feature: string,
+    target: object,
     value: unknown,
   ): unknown => {
     if (
-      !bindings.PropertyValue?.createDateTime ||
-      !bindings.IReference_DateTime?.from
+      bindings.PropertyValue?.createDateTime &&
+      bindings.IReference_DateTime?.from
     ) {
-      throw missingCapability(
-        feature,
-        ['PropertyValue', 'IReference_DateTime'],
+      return bindings.IReference_DateTime.from(
+        bindings.PropertyValue.createDateTime(
+          value as { readonly universalTime: bigint },
+        ),
       )
     }
-    return bindings.IReference_DateTime.from(
-      bindings.PropertyValue.createDateTime(
-        value as { readonly universalTime: bigint },
-      ),
+    if (supportsDirectNullable(target)) {
+      return value
+    }
+    throw missingCapability(
+      feature,
+      ['PropertyValue', 'IReference_DateTime'],
     )
   }
   const boxTimeSpan = (
     feature: string,
+    target: object,
     value: unknown,
   ): unknown => {
     if (
-      !bindings.PropertyValue?.createTimeSpan ||
-      !bindings.IReference_TimeSpan?.from
+      bindings.PropertyValue?.createTimeSpan &&
+      bindings.IReference_TimeSpan?.from
     ) {
-      throw missingCapability(
-        feature,
-        ['PropertyValue', 'IReference_TimeSpan'],
+      return bindings.IReference_TimeSpan.from(
+        bindings.PropertyValue.createTimeSpan(
+          value as { readonly duration: bigint },
+        ),
       )
     }
-    return bindings.IReference_TimeSpan.from(
-      bindings.PropertyValue.createTimeSpan(
-        value as { readonly duration: bigint },
-      ),
+    if (supportsDirectNullable(target)) {
+      return value
+    }
+    throw missingCapability(
+      feature,
+      ['PropertyValue', 'IReference_TimeSpan'],
     )
   }
   const converters: Record<string, NativePropertyConverter> = {
@@ -540,16 +569,19 @@ export function createWinUIPropertyConverters(
         return value
       }
       if (
-        !bindings.PropertyValue?.createBoolean ||
-        !bindings.IReference_Boolean?.from
+        bindings.PropertyValue?.createBoolean &&
+        bindings.IReference_Boolean?.from
       ) {
-        throw missingCapability(
-          'Boolean isChecked conversion',
-          ['PropertyValue', 'IReference_Boolean'],
+        return bindings.IReference_Boolean.from(
+          bindings.PropertyValue.createBoolean(value),
         )
       }
-      return bindings.IReference_Boolean.from(
-        bindings.PropertyValue.createBoolean(value),
+      if (supportsDirectNullable(target)) {
+        return value
+      }
+      throw missingCapability(
+        'Boolean isChecked conversion',
+        ['PropertyValue', 'IReference_Boolean'],
       )
     },
     date: (target, value) => {
@@ -566,6 +598,7 @@ export function createWinUIPropertyConverters(
       }
       return boxDateTime(
         'CalendarDatePicker date conversion',
+        target,
         value,
       )
     },
@@ -583,6 +616,7 @@ export function createWinUIPropertyConverters(
       }
       return boxDateTime(
         'DatePicker selectedDate conversion',
+        target,
         value,
       )
     },
@@ -600,6 +634,7 @@ export function createWinUIPropertyConverters(
       }
       return boxTimeSpan(
         'TimePicker selectedTime conversion',
+        target,
         value,
       )
     },

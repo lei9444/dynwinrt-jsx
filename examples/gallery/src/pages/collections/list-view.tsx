@@ -12,14 +12,11 @@ import {
 import {
   DispatchingDispatcherQueuePriority as DispatcherQueuePriority,
   HorizontalAlignment,
-  FlyoutBase,
   ListView,
-  ListViewItem,
   ListViewSelectionMode,
   MenuFlyout,
   MenuFlyoutItem,
   Orientation,
-  projectAs,
   releaseProjected,
   TextBox,
   TextTrimming,
@@ -62,13 +59,10 @@ function ContextMenuRow(props: {
     requireCollection(menu.items, 'MenuFlyout.items'),
   )
   menuItems.append(deleteItem)
-  const contextFlyout = props.context.ownProjected(
-    projectAs(menu, FlyoutBase),
-  )
   onCleanup(deleteItem.onClick(props.onDelete))
   onCleanup(() => menuItems.clear())
   return (
-    <UI.ListViewItem contextFlyout={contextFlyout}>
+    <UI.ListViewItem contextFlyout={menu}>
       <UI.TextBlock
         padding={thickness(10)}
         text={props.message.text}
@@ -162,27 +156,19 @@ export function ListViewPage(context: AppContext) {
           return
         }
         const items = list.items
+        let item: ReturnType<typeof items.getAt> = null
         try {
           if (items.size === 0) {
             return
           }
-          const rawItem = items.getAt(items.size - 1)
-          if (!rawItem) {
+          item = items.getAt(items.size - 1)
+          if (!item) {
             return
           }
-          const item = projectAs(
-            rawItem,
-            ListViewItem,
-          )
-          try {
-            list.scrollIntoView(item)
-          }
-          finally {
-            releaseProjected(item)
-          }
+          list.scrollIntoView(item)
         }
         finally {
-          releaseProjected(items)
+          releaseProjected(item, items)
         }
       },
     )

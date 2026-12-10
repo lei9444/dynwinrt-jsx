@@ -3,6 +3,9 @@ import {
   isThemeResourceReference,
 } from './resource'
 import {
+  supportsDirectResourceKeys,
+} from './winui-autobox'
+import {
   onCleanup,
   runInScope,
 } from '../core/reactive'
@@ -135,17 +138,7 @@ function enumMatches(
   )
 }
 
-function createResourceKey(
-  bindings: WinUIResourceBindings,
-  key: string,
-): unknown {
-  if (!bindings.PropertyValue) {
-    throw new Error(
-      `PropertyValue.createString is required to resolve resource "${key}".`,
-    )
-  }
-  return bindings.PropertyValue.createString(key)
-}
+type ResourceKeyFactory = (key: string) => unknown
 
 function asResourceMap(
   dictionary: ResourceDictionary,
@@ -168,10 +161,11 @@ function asResourceMap(
 function readEntry(
   dictionary: ResourceDictionary,
   bindings: WinUIResourceBindings,
+  createKey: ResourceKeyFactory,
   key: string,
 ): ResourceSnapshot {
   const map = asResourceMap(dictionary, bindings)
-  const resourceKey = createResourceKey(bindings, key)
+  const resourceKey = createKey(key)
   if (!map.hasKey(resourceKey)) {
     return { exists: false }
   }
@@ -184,11 +178,12 @@ function readEntry(
 function writeEntry(
   dictionary: ResourceDictionary,
   bindings: WinUIResourceBindings,
+  createKey: ResourceKeyFactory,
   key: string,
   value: unknown,
 ): void {
   asResourceMap(dictionary, bindings).insert(
-    createResourceKey(bindings, key),
+    createKey(key),
     value,
   )
 }
@@ -196,10 +191,11 @@ function writeEntry(
 function removeEntry(
   dictionary: ResourceDictionary,
   bindings: WinUIResourceBindings,
+  createKey: ResourceKeyFactory,
   key: string,
 ): void {
   const map = asResourceMap(dictionary, bindings)
-  const resourceKey = createResourceKey(bindings, key)
+  const resourceKey = createKey(key)
   if (map.hasKey(resourceKey)) {
     map.remove(resourceKey)
   }
@@ -221,10 +217,10 @@ function getMergedDictionaries(
 
 function lookupMapValue(
   map: ResourceMap,
-  bindings: WinUIResourceBindings,
+  createKey: ResourceKeyFactory,
   key: string,
 ): ResourceSnapshot {
-  const resourceKey = createResourceKey(bindings, key)
+  const resourceKey = createKey(key)
   if (!map.hasKey(resourceKey)) {
     return { exists: false }
   }
@@ -237,6 +233,7 @@ function lookupMapValue(
 function resolveStaticResource(
   dictionary: ResourceDictionary,
   bindings: WinUIResourceBindings,
+  createKey: ResourceKeyFactory,
   key: string,
   visited = new Set<ResourceDictionary>(),
 ): ResourceSnapshot {
@@ -245,7 +242,7 @@ function resolveStaticResource(
   }
   visited.add(dictionary)
 
-  const direct = readEntry(dictionary, bindings, key)
+  const direct = readEntry(dictionary, bindings, createKey, key)
   if (direct.exists) {
     return direct
   }
@@ -253,6 +250,7 @@ function resolveStaticResource(
     const resolved = resolveStaticResource(
       merged,
       bindings,
+      createKey,
       key,
       visited,
     )
@@ -266,6 +264,7 @@ function resolveStaticResource(
 function resolveThemeResource(
   dictionary: ResourceDictionary,
   bindings: WinUIResourceBindings,
+  createKey: ResourceKeyFactory,
   key: string,
   themeName: string,
   visited = new Set<ResourceDictionary>(),
@@ -280,7 +279,7 @@ function resolveThemeResource(
     for (const candidate of [...new Set([themeName, 'Default'])]) {
       const theme = lookupMapValue(
         themeDictionaries,
-        bindings,
+        createKey,
         candidate,
       )
       if (
@@ -292,6 +291,7 @@ function resolveThemeResource(
         const resolved = resolveStaticResource(
           theme.value as unknown as ResourceDictionary,
           bindings,
+          createKey,
           key,
         )
         if (resolved.exists) {
@@ -301,7 +301,7 @@ function resolveThemeResource(
     }
   }
 
-  const direct = readEntry(dictionary, bindings, key)
+  const direct = readEntry(dictionary, bindings, createKey, key)
   if (direct.exists) {
     return direct
   }
@@ -310,6 +310,7 @@ function resolveThemeResource(
     const resolved = resolveThemeResource(
       merged,
       bindings,
+      createKey,
       key,
       themeName,
       visited,
@@ -358,13 +359,20 @@ export function createWinUIResourceRuntime(
   bindings: WinUIResourceBindings,
   customResolver?: RendererOptions['resolveResource'],
 ): WinUIResourceRuntime | undefined {
+  const directKeys =
+    !bindings.PropertyValue?.createString &&
+    supportsDirectResourceKeys(bindings)
   if (
     !bindings.Application ||
-    !bindings.IMap_Object_Object ||
-    !bindings.PropertyValue
+    (!bindings.IMap_Object_Object && !directKeys) ||
+    (!bindings.PropertyValue?.createString && !directKeys)
   ) {
     return undefined
   }
+  const createKey: ResourceKeyFactory =
+    bindings.PropertyValue?.createString
+      ? (key) => bindings.PropertyValue!.createString(key)
+      : (key) => key
 
   let accessibilitySettings: AccessibilitySettings | undefined
   let highContrastTimer:
@@ -536,10 +544,16 @@ export function createWinUIResourceRuntime(
         ? resolveThemeResource(
             dictionary,
             bindings,
+            createKey,
             key,
             themeName,
           )
-        : resolveStaticResource(dictionary, bindings, key)
+        : resolveStaticResource(
+            dictionary,
+            bindings,
+            createKey,
+            key,
+          )
       if (resolved.exists) {
         return resolved.value
       }
@@ -744,18 +758,18 @@ export function createWinUIResourceRuntime(
     try {
       for (const key of state.currentValues.keys()) {
         if (!nextKeys.has(key)) {
-          removeEntry(state.dictionary, bindings, key)
+          removeEntry(state.dictionary, bindings, createKey, key)
         }
       }
       for (const [key, entry] of resolved) {
-        writeEntry(state.dictionary, bindings, key, entry)
+        writeEntry(state.dictionary, bindings, createKey, key, entry)
       }
     }
     catch (error) {
       let rollbackError: unknown
       for (const key of affectedKeys) {
         try {
-          removeEntry(state.dictionary, bindings, key)
+          removeEntry(state.dictionary, bindings, createKey, key)
         }
         catch (rollbackFailure) {
           rollbackError ??= rollbackFailure
@@ -763,7 +777,7 @@ export function createWinUIResourceRuntime(
       }
       for (const [key, entry] of state.currentValues) {
         try {
-          writeEntry(state.dictionary, bindings, key, entry)
+          writeEntry(state.dictionary, bindings, createKey, key, entry)
         }
         catch (rollbackFailure) {
           rollbackError ??= rollbackFailure

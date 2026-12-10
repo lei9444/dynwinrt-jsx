@@ -18,7 +18,6 @@ import {
   ItemClickEventArgs,
   ListViewSelectionMode,
   Orientation,
-  projectAs,
   releaseProjected,
   Stretch,
   TextTrimming,
@@ -72,34 +71,18 @@ function createItemsWrapGridPanel(
           MaximumRowsOrColumns="${maximumRowsOrColumns}" />
       </ItemsPanelTemplate>
     `)
-  if (!loaded) {
+  if (!(loaded instanceof ItemsPanelTemplate)) {
     throw new Error('Failed to load ItemsWrapGrid ItemsPanelTemplate.')
   }
-  return projectAs(loaded, ItemsPanelTemplate)
+  return loaded
 }
 
 function readClickedTitle(value: unknown): string | undefined {
-  if (typeof value !== 'object' || value === null) {
+  if (!(value instanceof ItemClickEventArgs)) {
     return undefined
   }
-  let eventArgs = value
-  if (!Reflect.has(eventArgs, 'clickedItem')) {
-    const fromNative = Reflect.get(ItemClickEventArgs, '_fromNative')
-    if (typeof fromNative !== 'function') {
-      return undefined
-    }
-    const projected = Reflect.apply(
-      fromNative,
-      ItemClickEventArgs,
-      [eventArgs],
-    )
-    if (typeof projected !== 'object' || projected === null) {
-      return undefined
-    }
-    eventArgs = projected
-  }
-  const clickedItem = Reflect.get(eventArgs, 'clickedItem')
-  if (clickedItem === null || clickedItem === undefined) {
+  const clickedItem = value.clickedItem
+  if (!clickedItem) {
     return undefined
   }
   return IFrameworkElement.from(clickedItem).name

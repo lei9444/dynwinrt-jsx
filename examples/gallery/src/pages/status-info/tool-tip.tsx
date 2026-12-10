@@ -1,7 +1,10 @@
 import { thickness } from 'dynwinrt-jsx'
 import {
+  PropertyType,
+  typedPropertyValue,
+} from '@microsoft/dynwinrt'
+import {
   PlacementMode,
-  PropertyValue,
   TextBlock,
   ToolTip,
 } from '#winapp/bindings'
@@ -31,10 +34,15 @@ export function ToolTipPage(context: AppContext) {
   const imageToolTip = createToolTip(
     'Non-occluding ToolTip.',
     (toolTip) => {
-      // The preview.24 direct Rect setter fails on ARM64; WinUI accepts the boxed dependency property.
+      // On ARM64 the direct Rect setter rejects a plain Rect; WinUI accepts the explicitly boxed dependency property.
       toolTip.setValue(
         ToolTip.placementRectProperty,
-        PropertyValue.createRect({ x: 0, y: 0, width: 400, height: 266 }),
+        typedPropertyValue(PropertyType.Rect, {
+          x: 0,
+          y: 0,
+          width: 400,
+          height: 266,
+        }),
       )
       toolTip.placement = PlacementMode.Right
     },
@@ -92,7 +100,7 @@ toolTip.verticalOffset = -80
         code={`
 toolTip.setValue(
   ToolTip.placementRectProperty,
-  PropertyValue.createRect({ x: 0, y: 0, width: 400, height: 266 }),
+  typedPropertyValue(PropertyType.Rect, { x: 0, y: 0, width: 400, height: 266 }),
 )
 toolTip.placement = PlacementMode.Right
 <UI.Image toolTip={toolTip} source={image} />

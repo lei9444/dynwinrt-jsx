@@ -94,39 +94,42 @@ const app = defineWinUIApp({
     releaseProjected,
     window,
   }) {
-    window.extendsContentIntoTitleBar = true
-    const application = bindings.Application.current
+    let application:
+      | typeof bindings.Application.current
+      | undefined
+    let configuredAppWindow:
+      | typeof window.appWindow
+      | undefined
+    let titleBar:
+      | typeof window.appWindow.titleBar
+      | undefined
     try {
+      window.extendsContentIntoTitleBar = true
+      application = bindings.Application.current
       application.requestedTheme =
         workerData.initialState.darkTheme
           ? ApplicationTheme.Dark
           : ApplicationTheme.Light
-    }
-    finally {
-      releaseProjected(application)
-    }
-    window.title = 'dynwinrt-jsx Gallery'
-    const configuredAppWindow = window.appWindow
-    try {
+      window.title = 'dynwinrt-jsx Gallery'
+      configuredAppWindow = window.appWindow
       configuredAppWindow.resize({
         width: 1280,
         height: 820,
       })
-      const titleBar = configuredAppWindow.titleBar
-      try {
-        titleBar.preferredTheme =
-          workerData.initialState.darkTheme
-            ? TitleBarTheme.Dark
-            : TitleBarTheme.Light
-        titleBar.preferredHeightOption =
-          TitleBarHeightOption.Tall
-      }
-      finally {
-        releaseProjected(titleBar)
-      }
+      titleBar = configuredAppWindow.titleBar
+      titleBar.preferredTheme =
+        workerData.initialState.darkTheme
+          ? TitleBarTheme.Dark
+          : TitleBarTheme.Light
+      titleBar.preferredHeightOption =
+        TitleBarHeightOption.Tall
     }
     finally {
-      releaseProjected(configuredAppWindow)
+      releaseProjected(
+        titleBar,
+        configuredAppWindow,
+        application,
+      )
     }
   },
   mount({

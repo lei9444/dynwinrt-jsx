@@ -40,12 +40,6 @@
     "jsBindings": {
       "additionalWinmds": [
         {
-          "namespace": "Windows.Foundation",
-          "classes": [
-            "PropertyValue"
-          ]
-        },
-        {
           "namespace": "Microsoft.UI.Windowing",
           "classes": [
             "AppWindow"

@@ -1972,3 +1972,68 @@ void runWinUIWorkerApp({
   mount: () => ({ child: null }),
   onError() {},
 })
+
+interface Wave6DynWinRtValue {
+  isNull(): boolean
+  release(): void
+}
+
+interface Wave6WinRtObject {
+  readonly _obj: Wave6DynWinRtValue
+}
+
+interface Wave6Brush {
+  readonly _obj: Wave6DynWinRtValue
+  opacity: number
+}
+
+declare class Wave6CommandButton {
+  get commandParameter(): Wave6WinRtObject | Wave6DynWinRtValue | null
+  set commandParameter(
+    value:
+      | Wave6WinRtObject
+      | Wave6DynWinRtValue
+      | null
+      | boolean
+      | string
+      | Date
+      | Uint8Array
+      | { readonly propertyType: number; readonly value: unknown },
+  )
+  get title(): Wave6WinRtObject | Wave6DynWinRtValue | null
+  set title(
+    value:
+      | Wave6WinRtObject
+      | Wave6DynWinRtValue
+      | null
+      | boolean
+      | string,
+  )
+  foreground: Wave6Brush
+}
+
+const Wave6AutoBoxUI = createControls({
+  Button: Wave6CommandButton,
+})
+declare const wave6Brush: Wave6Brush
+const wave6AutoBoxTree = (
+  <>
+    <Wave6AutoBoxUI.Button
+      title="EMAIL"
+      commandParameter="Delete"
+      foreground={wave6Brush}
+    />
+    <Wave6AutoBoxUI.Button
+      commandParameter={{ propertyType: 4, value: 3 }}
+    />
+    <Wave6AutoBoxUI.Button commandParameter={true} />
+    <Wave6AutoBoxUI.Button commandParameter={new Date()} />
+    <Wave6AutoBoxUI.Button commandParameter={new Uint8Array([1, 2])} />
+    <Wave6AutoBoxUI.Button commandParameter={['a', 'b']} />
+    {/* @ts-expect-error Wave 6 Object setters fail closed on bare JS numbers. */}
+    <Wave6AutoBoxUI.Button commandParameter={42} />
+    {/* @ts-expect-error Concrete WinRT object properties must not widen to strings. */}
+    <Wave6AutoBoxUI.Button foreground="red" />
+  </>
+)
+void wave6AutoBoxTree

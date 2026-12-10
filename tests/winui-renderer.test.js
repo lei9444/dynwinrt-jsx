@@ -359,3 +359,168 @@ test('WinUI renderer reports missing generated conversion bindings', () => {
     /TimePicker selectedTime conversion requires generated WinUI bindings for PropertyValue and IReference_TimeSpan/,
   )
 })
+
+test('WinUI renderer supports Wave 6 auto-boxing without PropertyValue or IReference bindings', () => {
+  const Module = require('node:module')
+  const { resource } = require('../dist/index.js')
+  const originalLoad = Module._load
+  Module._load = function patchedLoad(request, parent, isMain) {
+    if (request === '@microsoft/dynwinrt') {
+      return {
+        toWinrtObject(value) {
+          return value
+        },
+        typedPropertyValue(propertyType, value) {
+          return { propertyType, value }
+        },
+      }
+    }
+    return originalLoad.call(this, request, parent, isMain)
+  }
+
+  class Wave6ResourceDictionary {
+    #entries = new Map()
+    mergedDictionaries = {
+      entries: [],
+      get size() {
+        return this.entries.length
+      },
+      getAt(index) {
+        return this.entries[index]
+      },
+      append(value) {
+        this.entries.push(value)
+      },
+      removeAt(index) {
+        this.entries.splice(index, 1)
+      },
+    }
+    constructor(entries = []) {
+      for (const [key, value] of entries) {
+        this.#entries.set(key, value)
+      }
+    }
+    hasKey(key) {
+      assert.equal(typeof key, 'string')
+      return this.#entries.has(key)
+    }
+    lookup(key) {
+      assert.equal(typeof key, 'string')
+      return this.#entries.get(key)
+    }
+    insert(key, value) {
+      assert.equal(typeof key, 'string')
+      const existed = this.#entries.has(key)
+      this.#entries.set(key, value)
+      return existed
+    }
+    remove(key) {
+      assert.equal(typeof key, 'string')
+      this.#entries.delete(key)
+    }
+  }
+
+  class Wave6CheckBox {
+    _obj = {}
+    isThreeState = false
+    isChecked = null
+    resources = new Wave6ResourceDictionary()
+    foreground = null
+  }
+
+  class Wave6CalendarDatePicker {
+    _obj = {}
+    isCalendarOpen = false
+    placeholderText = ''
+    date = null
+  }
+
+  class Wave6DatePicker {
+    _obj = {}
+    dayVisible = true
+    yearVisible = true
+    selectedDate = null
+  }
+
+  class Wave6TimePicker {
+    _obj = {}
+    clockIdentifier = '24HourClock'
+    minuteIncrement = 1
+    selectedTime = null
+  }
+
+  try {
+    const appResources = new Wave6ResourceDictionary([
+      ['AccentBrush', 'wave6-accent'],
+    ])
+    const bindings = {
+      Application: {
+        current: {
+          resources: appResources,
+          requestedTheme: 'Light',
+        },
+      },
+      ResourceDictionary: Wave6ResourceDictionary,
+      releaseProjected() {},
+    }
+    const preset = createWinUIRendererPreset(bindings)
+    assert.equal(preset.capabilities.resources, true)
+    assert.equal(preset.capabilities.resourceOverrides, true)
+    assert.equal(preset.capabilities.nullableBoolean, true)
+    assert.equal(preset.capabilities.nullableDateTime, true)
+    assert.equal(preset.capabilities.nullableTimeSpan, true)
+
+    const UI = createControls({
+      CheckBox: Wave6CheckBox,
+      CalendarDatePicker: Wave6CalendarDatePicker,
+      DatePicker: Wave6DatePicker,
+      TimePicker: Wave6TimePicker,
+    })
+
+    const checkWindow = new TestWindow()
+    const checkHandle = preset.createRenderer().render(
+      UI.CheckBox({
+        isChecked: true,
+        resourceOverrides: { CustomKey: { propertyType: 4, value: 3 } },
+        foreground: resource('AccentBrush'),
+      }),
+      checkWindow,
+    )
+    assert.equal(checkWindow.content.isChecked, true)
+    assert.equal(checkWindow.content.foreground, 'wave6-accent')
+    assert.deepEqual(
+      checkWindow.content.resources.lookup('CustomKey'),
+      { propertyType: 4, value: 3 },
+    )
+    checkHandle.dispose()
+
+    const date = { universalTime: 133_986_528_000_000_000n }
+    const calendarWindow = new TestWindow()
+    const calendarHandle = preset.createRenderer().render(
+      UI.CalendarDatePicker({ date }),
+      calendarWindow,
+    )
+    assert.deepEqual(calendarWindow.content.date, date)
+    calendarHandle.dispose()
+
+    const datePickerWindow = new TestWindow()
+    const datePickerHandle = preset.createRenderer().render(
+      UI.DatePicker({ selectedDate: date }),
+      datePickerWindow,
+    )
+    assert.deepEqual(datePickerWindow.content.selectedDate, date)
+    datePickerHandle.dispose()
+
+    const time = { duration: 342_000_000_000n }
+    const timePickerWindow = new TestWindow()
+    const timePickerHandle = preset.createRenderer().render(
+      UI.TimePicker({ selectedTime: time }),
+      timePickerWindow,
+    )
+    assert.deepEqual(timePickerWindow.content.selectedTime, time)
+    timePickerHandle.dispose()
+  }
+  finally {
+    Module._load = originalLoad
+  }
+})

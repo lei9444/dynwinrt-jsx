@@ -1,7 +1,6 @@
 import { signal } from 'dynwinrt-jsx'
 import {
   IObservableVector_Object,
-  PropertyValue,
 } from '#winapp/bindings'
 import { type AppContext, UI } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -17,9 +16,7 @@ const initialFolders = [
 export function BreadcrumbBarPage(context: AppContext) {
   const visibleFolders = [...initialFolders]
   const items = IObservableVector_Object.create(
-    visibleFolders.map((folder) =>
-      PropertyValue.createString(folder),
-    ),
+    [...visibleFolders],
   )
   const status = signal(
     `Current location: ${visibleFolders.at(-1)}`,
@@ -38,7 +35,7 @@ export function BreadcrumbBarPage(context: AppContext) {
     visibleFolders.splice(0, visibleFolders.length)
     for (const folder of initialFolders) {
       visibleFolders.push(folder)
-      items.append(PropertyValue.createString(folder))
+      items.append(folder)
     }
     status.value = `Current location: ${visibleFolders.at(-1)}`
     context.model.recordInteraction()
@@ -57,9 +54,7 @@ export function BreadcrumbBarPage(context: AppContext) {
         title="A mutable navigation path"
         description="Selecting an earlier node removes the folders that follow it, while reset restores the original path."
         code={`
-const folders = IObservableVector_Object.create(
-  names.map((name) => PropertyValue.createString(name)),
-)
+const folders = IObservableVector_Object.create([...names])
 
 <UI.BreadcrumbBar
   itemsSource={folders}

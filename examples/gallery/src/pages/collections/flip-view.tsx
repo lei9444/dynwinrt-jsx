@@ -9,7 +9,6 @@ import {
 import {
   HorizontalAlignment,
   ItemsPanelTemplate,
-  projectAs,
   releaseProjected,
   SolidColorBrush,
   Stretch,
@@ -34,10 +33,10 @@ function createVerticalItemsPanel(): ItemsPanelTemplate {
         <VirtualizingStackPanel Orientation="Vertical" />
       </ItemsPanelTemplate>
     `)
-  if (!loaded) {
+  if (!(loaded instanceof ItemsPanelTemplate)) {
     throw new Error('Failed to load vertical ItemsPanelTemplate.')
   }
-  return projectAs(loaded, ItemsPanelTemplate)
+  return loaded
 }
 
 export function FlipViewPage(context: AppContext) {

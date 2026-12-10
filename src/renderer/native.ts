@@ -73,14 +73,56 @@ type WinRtBufferLike = {
   readonly _obj: DynWinRtValueLike
 }
 
+type WinRtTypedArrayLike =
+  | Uint8Array
+  | Int16Array
+  | Uint16Array
+  | Int32Array
+  | Uint32Array
+  | BigInt64Array
+  | BigUint64Array
+  | Float32Array
+  | Float64Array
+
+type WinRtPropertyValueLike = {
+  readonly propertyType: number
+  readonly value: unknown
+}
+
+type WinRtAutoBoxableScalar =
+  | boolean
+  | string
+  | Date
+  | WinRtTypedArrayLike
+  | WinRtPropertyValueLike
+  | readonly boolean[]
+  | readonly string[]
+  | readonly Date[]
+
+type NativeObjectGetterWidening<
+  NonNullValue,
+  RawValue = Extract<NonNullValue, DynWinRtValueLike>,
+  WrapperValue = Exclude<NonNullValue, DynWinRtValueLike>,
+> =
+  [RawValue] extends [never]
+    ? never
+    : [WrapperValue] extends [never]
+      ? { readonly _obj: RawValue }
+      : IfEqual<
+          WrapperValue,
+          { readonly _obj: RawValue },
+          WinRtAutoBoxableScalar,
+          never
+        >
+
 type NativeSetterWidening<Value> =
   [NonNullable<Value>] extends [never]
     ? never
-    : [NonNullable<Value>] extends [DynWinRtValueLike]
-      ? { readonly _obj: NonNullable<Value> }
-      : [NonNullable<Value>] extends [WinRtBufferLike]
+    : NativeObjectGetterWidening<NonNullable<Value>> extends never
+      ? [NonNullable<Value>] extends [WinRtBufferLike]
         ? Uint8Array
         : never
+      : NativeObjectGetterWidening<NonNullable<Value>>
 
 type PrimitiveTextPropertyKey =
   | 'content'

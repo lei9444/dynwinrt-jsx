@@ -79,7 +79,6 @@
         {
           "namespace": "Windows.Foundation",
           "classes": [
-            "PropertyValue",
             "Uri"
           ]
         },
@@ -350,7 +349,6 @@
             "FontFamily",
             "GeometryGroup",
             "GradientStop",
-            "GradientStopCollection",
             "LineGeometry",
             "MicaBackdrop",
             "RadialGradientBrush",

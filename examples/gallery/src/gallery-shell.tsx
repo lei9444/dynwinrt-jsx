@@ -16,6 +16,10 @@ import {
   type RefObject,
 } from 'dynwinrt-jsx'
 import {
+  PropertyType,
+  typedPropertyValue,
+} from '@microsoft/dynwinrt'
+import {
   AccessibilityView,
   Application,
   ApplicationTheme,
@@ -27,7 +31,6 @@ import {
   NavigationViewBackButtonVisible,
   NavigationViewItem,
   NavigationViewPaneDisplayMode,
-  PropertyValue,
   Symbol,
   SymbolIcon,
   TextBlock,
@@ -178,7 +181,8 @@ export function Shell(context: AppContext) {
           isPaneToggleButtonVisible
           resourceOverrides={{
             TitleBarContentHorizontalAlignment:
-              PropertyValue.createInt32(
+              typedPropertyValue(
+                PropertyType.Int32,
                 HorizontalAlignment.Stretch,
               ),
           }}

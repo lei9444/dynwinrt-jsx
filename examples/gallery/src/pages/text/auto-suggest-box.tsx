@@ -7,7 +7,6 @@ import {
   AutoSuggestBox,
   AutoSuggestionBoxTextChangeReason,
   IObservableVector_Object,
-  PropertyValue,
   Symbol,
   SymbolIcon,
 } from '#winapp/bindings'
@@ -28,7 +27,7 @@ export function AutoSuggestBoxPage(context: AppContext) {
   }
   const status = signal('Type a control name.')
   const items = IObservableVector_Object.create(
-    suggestions.map((item) => PropertyValue.createString(item)),
+    [...suggestions],
   )
 
   return (
