@@ -1,5 +1,6 @@
 import {
   For,
+  computed,
   effect,
   onCleanup,
   signal,
@@ -271,7 +272,7 @@ export function PullToRefreshPage(context: AppContext) {
                 <UI.ListViewItem>
                   <UI.TextBlock
                     padding={thickness(10)}
-                    text={row.text}
+                    text={computed(() => row.value.text)}
                   />
                 </UI.ListViewItem>
               )}
@@ -323,7 +324,7 @@ visualizer.content = sunIcon
                 <UI.ListViewItem>
                   <UI.TextBlock
                     padding={thickness(10)}
-                    text={row.text}
+                    text={computed(() => row.value.text)}
                   />
                 </UI.ListViewItem>
               )}

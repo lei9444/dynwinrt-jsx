@@ -2,13 +2,13 @@ import {
   adapter,
   type NativeItemsRepeaterData,
 } from '../renderer/adapters'
-import { For, type ForProps } from '../core/control-flow'
+import { For } from '../core/control-flow'
 import {
   native,
   type NativeComponentProps,
   type NativeConstructor,
 } from '../renderer/native'
-import type { MaybeSignal } from '../core/reactive'
+import type { MaybeSignal, ReadonlySignal } from '../core/reactive'
 import type { Child, Key } from '../core/vnode'
 
 export interface VirtualizedItemsInstance {
@@ -151,8 +151,8 @@ export type VirtualizedItemsProps<
   & {
       readonly each: MaybeSignal<readonly Item[]>
       readonly children: (
-        item: Item,
-        index: Parameters<ForProps<Item>['children']>[1],
+        item: ReadonlySignal<Item>,
+        index: ReadonlySignal<number>,
       ) => Child
       readonly key?: (item: Item, index: number) => Key
     }

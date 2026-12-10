@@ -1,10 +1,13 @@
 import {
   ErrorBoundary,
   For,
+  Index,
+  Match,
   Outlet,
   Portal,
   RouterProvider,
   Show,
+  Switch,
   VirtualFor,
   AsyncView,
   adapter,
@@ -104,6 +107,10 @@ import {
 } from 'dynwinrt-jsx'
 import {
   For as LayeredFor,
+  Index as LayeredIndex,
+  Match as LayeredMatch,
+  Show as LayeredShow,
+  Switch as LayeredSwitch,
   signal as layeredSignal,
   type Child as LayeredChild,
 } from 'dynwinrt-jsx/core'
@@ -140,7 +147,32 @@ const layeredChild: LayeredChild = LayeredFor({
   each: [1],
   children: (value) => value,
 })
+const layeredIndexChild: LayeredChild = LayeredIndex({
+  each: ['a'],
+  children: (value, index) => {
+    const itemSignal: ReadonlySignal<string> = value
+    const slotIndex: number = index
+    void itemSignal
+    void slotIndex
+    return value
+  },
+})
+const layeredSwitchChild: LayeredChild = LayeredSwitch({
+  fallback: 'none',
+  children: [
+    LayeredMatch({
+      when: layeredSignal<string | null>('ok'),
+      children: (value) => {
+        const narrowed: ReadonlySignal<string> = value
+        return narrowed
+      },
+    }),
+  ],
+})
 void layeredChild
+void layeredIndexChild
+void layeredSwitchChild
+void LayeredShow
 void layeredSignal
 void layeredCreateControls
 void layeredCreateWinUIControls
@@ -1485,6 +1517,11 @@ function LocaleLabel() {
   return <UI.TextBlock text={locale} />
 }
 
+const maybeUser = signal<{ readonly name: string } | null>({
+  name: 'Ada',
+})
+const maybeDynamicKeyed: boolean = Math.random() > 0.5
+
 export const typeCheckedTree = (
   <UI.Panel spacing={12}>
     <LayoutGrid
@@ -1562,7 +1599,7 @@ export const typeCheckedTree = (
       {(item, index) => (
         <UI.TextBlock
           text={computed(
-            () => `${index.value}:${item.title}`,
+            () => `${index.value}:${item.value.title}`,
           )}
         />
       )}
@@ -1572,7 +1609,9 @@ export const typeCheckedTree = (
       key={(item) => item.id}
       layout={{}}
     >
-      {(item) => <UI.TextBlock text={item.title} />}
+      {(item) => (
+        <UI.TextBlock text={computed(() => item.value.title)} />
+      )}
     </VirtualizedTypeItemsView>
 
     <UI.TextBlock
@@ -1620,23 +1659,81 @@ export const typeCheckedTree = (
       <UI.TextBlock text="Enabled" />
     </Show>
 
+    <Show when={maybeUser}>
+      {(user) => {
+        const typedUser: ReadonlySignal<{ readonly name: string }> = user
+        // @ts-expect-error Non-keyed Show passes a ReadonlySignal, not the raw value.
+        void user.name
+        return <UI.TextBlock text={computed(() => typedUser.value.name)} />
+      }}
+    </Show>
+
+    <Show when={maybeUser} keyed>
+      {(user) => {
+        const directUser: { readonly name: string } = user
+        // @ts-expect-error Keyed Show passes the narrowed value directly, not a signal.
+        void user.value
+        return <UI.TextBlock text={directUser.name} />
+      }}
+    </Show>
+
+    <Show when={maybeUser} keyed={maybeDynamicKeyed}>
+      <UI.TextBlock text="Dynamic keyed static child" />
+    </Show>
+
+    <Switch fallback={<UI.TextBlock text="Fallback" />}>
+      <Match when={maybeUser}>
+        {(user) => (
+          <UI.TextBlock text={computed(() => user.value.name)} />
+        )}
+      </Match>
+      <Match when={maybeUser} keyed>
+        {(user) => <UI.TextBlock text={user.name} />}
+      </Match>
+      <Match when={enabled}>
+        <UI.TextBlock text="Enabled branch" />
+      </Match>
+    </Switch>
+
     <For each={items} key={(item) => item.id}>
-      {(item, index) => (
-        <UI.TextBlock
-          text={computed(() => `${index.value}: ${item.title}`)}
-        />
-      )}
+      {(item, index) => {
+        // @ts-expect-error v2 For passes item as ReadonlySignal<Item>.
+        void item.title
+        return (
+          <UI.TextBlock
+            text={computed(() => `${index.value}: ${item.value.title}`)}
+          />
+        )
+      }}
     </For>
+
+    <Index each={items}>
+      {(item, index) => {
+        const slotIndex: number = index
+        return (
+          <UI.TextBlock
+            text={computed(() => `${slotIndex}: ${item.value.title}`)}
+          />
+        )
+      }}
+    </Index>
 
     <VirtualFor
       each={items}
       start={windowStart}
       count={20}
       itemSize={32}
-      renderSpacer={(size) => <UI.Panel spacing={size} />}
+      renderSpacer={(size, position) => {
+        const spacerSize: ReadonlySignal<number> = size
+        const spacerPos: 'before' | 'after' = position
+        void spacerPos
+        return <UI.Panel spacing={spacerSize} />
+      }}
       key={(item) => item.id}
     >
-      {(item) => <UI.TextBlock text={item.title} />}
+      {(item) => (
+        <UI.TextBlock text={computed(() => item.value.title)} />
+      )}
     </VirtualFor>
 
     <Locale.Provider value="fr-FR">

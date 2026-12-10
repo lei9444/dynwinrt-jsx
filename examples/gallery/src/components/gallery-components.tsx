@@ -2,6 +2,7 @@ import {
   computed,
   createFontFamily,
   gridLength,
+  readSignal,
   signal,
   styles,
   theme,
@@ -486,7 +487,7 @@ export function Page(props: {
 }
 
 export function PageLink(props: {
-  readonly page: GalleryPageInfo
+  readonly page: MaybeSignal<GalleryPageInfo>
   readonly model: AppModel
   readonly gridRow?: MaybeSignal<number>
   readonly gridColumn?: MaybeSignal<number>
@@ -494,22 +495,34 @@ export function PageLink(props: {
   readonly height?: MaybeSignal<number>
   readonly compact?: boolean
   readonly catalog?: boolean
-  readonly enabled?: boolean
+  readonly enabled?: MaybeSignal<boolean>
   readonly ownProjected?: ProjectedOwnership['ownProjected']
 }) {
   const compact = props.compact ?? false
   const catalog = props.catalog ?? false
-  const enabled = props.enabled ?? true
-  const imageSize = catalog ? 32 : compact ? 28 : 36
-  const image = loadGalleryBitmap(
-    props.page.image,
-    imageSize,
-    props.ownProjected,
+  const pageInfo = computed(() => readSignal(props.page))
+  const enabled = computed(() =>
+    props.enabled === undefined ? true : readSignal(props.enabled),
   )
+  const imageSize = catalog ? 32 : compact ? 28 : 36
+  const imageCache = new Map<string, BitmapImageInstance>()
+  const image = computed(() => {
+    const relativePath = pageInfo.value.image
+    let cached = imageCache.get(relativePath)
+    if (!cached) {
+      cached = loadGalleryBitmap(
+        relativePath,
+        imageSize,
+        props.ownProjected,
+      )
+      imageCache.set(relativePath, cached)
+    }
+    return cached
+  })
   return (
     <UI.Button
-      automationId={`GalleryOpenPage-${props.page.id}`}
-      automationName={`Open ${props.page.title}`}
+      automationId={computed(() => `GalleryOpenPage-${pageInfo.value.id}`)}
+      automationName={computed(() => `Open ${pageInfo.value.title}`)}
       isEnabled={enabled}
       {...(props.gridRow === undefined
         ? {}
@@ -537,8 +550,8 @@ export function PageLink(props: {
           }
         : {})}
       onClick={() => {
-        if (enabled) {
-          props.model.navigate(props.page.id as GalleryPageId)
+        if (enabled.peek()) {
+          props.model.navigate(pageInfo.peek().id as GalleryPageId)
         }
       }}
     >
@@ -581,7 +594,7 @@ export function PageLink(props: {
               : VerticalAlignment.Stretch
           }
           maxLines={2}
-          text={props.page.title}
+          text={computed(() => pageInfo.value.title)}
           textWrapping={TextWrapping.Wrap}
         />
         <UI.TextBlock
@@ -590,11 +603,11 @@ export function PageLink(props: {
           foreground={theme.secondaryText}
           {...(catalog ? { fontSize: 12 } : {})}
           maxLines={2}
-          text={props.page.subtitle}
+          text={computed(() => pageInfo.value.subtitle)}
           textTrimming={TextTrimming.WordEllipsis}
           textWrapping={TextWrapping.Wrap}
           {...(catalog
-            ? { toolTip: props.page.subtitle }
+            ? { toolTip: computed(() => pageInfo.value.subtitle) }
             : {})}
         />
       </LayoutGrid>

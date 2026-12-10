@@ -121,12 +121,12 @@ export function AllControlsPage(context: AppContext) {
       >
         {(page) => (
           <PageLink
-            page={page as CatalogItem}
+            page={page}
             model={context.model}
             width={cardWidth}
             height={cardHeight}
             catalog
-            enabled={(page as CatalogItem).enabled}
+            enabled={computed(() => (page.value as CatalogItem).enabled)}
             ownProjected={context.ownProjected}
           />
         )}

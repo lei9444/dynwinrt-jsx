@@ -8,6 +8,7 @@ const {
   For,
   Show,
   adapter,
+  computed,
   createControls,
   createRenderer,
   native,
@@ -465,7 +466,8 @@ test('collection slots synchronize dynamic keyed children', () => {
       children: For({
         each: items,
         key: (item) => item.id,
-        children: (item) => UI.Text({ text: item.label }),
+        children: (item) =>
+          UI.Text({ text: computed(() => item.value.label) }),
       }),
     }),
     new TestHost(),
@@ -587,7 +589,8 @@ test('collection slot getters re-resolve replaced native views', () => {
       children: For({
         each: items,
         key: (item) => item.id,
-        children: (item) => UI.Text({ text: item.label }),
+        children: (item) =>
+          UI.Text({ text: computed(() => item.value.label) }),
       }),
     }),
     new TestHost(),
@@ -659,7 +662,8 @@ test('failed previous collection cleanup remains retryable', () => {
       children: For({
         each: items,
         key: (item) => item.id,
-        children: (item) => UI.Text({ text: item.label }),
+        children: (item) =>
+          UI.Text({ text: computed(() => item.value.label) }),
       }),
     }),
     new TestHost(),
@@ -722,4 +726,97 @@ test('slot afterSync failures leave native ownership consistent', () => {
   assert.equal(control.content, null)
   fail = false
   handle.dispose()
+})
+
+test('GetterCollectionAdapter performs incremental LIS updates without clear() when collection reference is unchanged', () => {
+  class InstrumentedVector extends TestVector {
+    ops = { removeAt: 0, insertAt: 0, append: 0, clear: 0 }
+    resetOps() {
+      this.ops = { removeAt: 0, insertAt: 0, append: 0, clear: 0 }
+    }
+    insertAt(index, value) {
+      this.ops.insertAt += 1
+      super.insertAt(index, value)
+    }
+    removeAt(index) {
+      this.ops.removeAt += 1
+      super.removeAt(index)
+    }
+    append(value) {
+      this.ops.append += 1
+      super.append(value)
+    }
+    clear() {
+      this.ops.clear += 1
+      super.clear()
+    }
+  }
+  class StableGetterControl {
+    mutableItems = new InstrumentedVector()
+  }
+
+  const UI = createControls({ Text: TestText })
+  const base = Array.from({ length: 20 }, (_, id) => ({
+    id,
+    label: `Item ${id}`,
+  }))
+  const items = signal(base)
+  let control
+  const Control = native(StableGetterControl, {
+    children: adapter.collectionSlotFrom(
+      (instance) => instance.mutableItems,
+    ),
+  })
+  const handle = renderer().render(
+    Control({
+      ref(value) {
+        control = value
+      },
+      children: For({
+        each: items,
+        key: (item) => item.id,
+        children: (item) =>
+          UI.Text({ text: computed(() => item.value.label) }),
+      }),
+    }),
+    new TestHost(),
+  )
+
+  const vector = control.mutableItems
+  assert.equal(vector.ops.clear, 0)
+  assert.equal(vector.size, 20)
+
+  // Move last item to front: 1 removeAt + 1 insertAt, 0 clears!
+  vector.resetOps()
+  items.value = [base[19], ...base.slice(0, 19)]
+  assert.deepEqual(vector.ops, {
+    removeAt: 1,
+    insertAt: 1,
+    append: 0,
+    clear: 0,
+  })
+  assert.equal(vector.getAt(0).text, 'Item 19')
+  assert.equal(vector.getAt(1).text, 'Item 0')
+
+  // Prepend 1 item: 0 removes, 1 insertAt, 0 clears!
+  vector.resetOps()
+  items.value = [{ id: -1, label: 'Prepended' }, ...base]
+  assert.equal(vector.ops.clear, 0)
+  assert.equal(vector.getAt(0).text, 'Prepended')
+
+  // Immutable payload update: 0 collection mutations at all!
+  vector.resetOps()
+  items.update((xs) =>
+    xs.map((x) => (x.id === 5 ? { ...x, label: 'Item 5 edited' } : x)),
+  )
+  assert.deepEqual(vector.ops, {
+    removeAt: 0,
+    insertAt: 0,
+    append: 0,
+    clear: 0,
+  })
+  assert.equal(vector.getAt(6).text, 'Item 5 edited')
+
+  handle.dispose()
+  assert.equal(vector.size, 0)
 })

@@ -881,6 +881,16 @@
           "signature": "import(\"<repo>/src/renderer/hot\").HotRoot"
         },
         {
+          "name": "Index",
+          "kind": "function",
+          "signature": "<Item>(props: import(\"<repo>/src/core/control-flow\").IndexProps<Item>): import(\"<repo>/src/core/vnode\").ListNode<Item>"
+        },
+        {
+          "name": "IndexProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/control-flow\").IndexProps<Item>"
+        },
+        {
           "name": "isDiagnosticProtocolRecord",
           "kind": "function",
           "signature": "(value: unknown): value is import(\"<repo>/src/runtime/diagnostics\").DiagnosticProtocolRecord"
@@ -979,6 +989,36 @@
           "name": "mapCapability",
           "kind": "function",
           "signature": "<Value, Result, Details>(capability: import(\"<repo>/src/runtime/capability\").Capability<Value, Details>, map: (value: Value) => Result): import(\"<repo>/src/runtime/capability\").Capability<Result, Details>"
+        },
+        {
+          "name": "Match",
+          "kind": "function",
+          "signature": "<Value>(props: import(\"<repo>/src/core/control-flow\").MatchKeyedProps<Value>): import(\"<repo>/src/core/vnode\").Child | <Value>(props: import(\"<repo>/src/core/control-flow\").MatchNonKeyedProps<Value>): import(\"<repo>/src/core/vnode\").Child | <Value>(props: import(\"<repo>/src/core/control-flow\").MatchStaticProps<Value>): import(\"<repo>/src/core/vnode\").Child"
+        },
+        {
+          "name": "MatchKeyedProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/control-flow\").MatchKeyedProps<Value>"
+        },
+        {
+          "name": "MatchNode",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/vnode\").MatchNode"
+        },
+        {
+          "name": "MatchNonKeyedProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/control-flow\").MatchNonKeyedProps<Value>"
+        },
+        {
+          "name": "MatchProps",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/core/control-flow\").MatchProps<Value>"
+        },
+        {
+          "name": "MatchStaticProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/control-flow\").MatchStaticProps<Value>"
         },
         {
           "name": "MaybeSignal",
@@ -1678,7 +1718,7 @@
         {
           "name": "Show",
           "kind": "function",
-          "signature": "<Value>(props: import(\"<repo>/src/core/control-flow\").ShowProps<Value>): import(\"<repo>/src/core/vnode\").Child"
+          "signature": "<Value>(props: import(\"<repo>/src/core/control-flow\").ShowKeyedProps<Value>): import(\"<repo>/src/core/vnode\").Child | <Value>(props: import(\"<repo>/src/core/control-flow\").ShowNonKeyedProps<Value>): import(\"<repo>/src/core/vnode\").Child | <Value>(props: import(\"<repo>/src/core/control-flow\").ShowStaticProps<Value>): import(\"<repo>/src/core/vnode\").Child"
         },
         {
           "name": "showContentDialog",
@@ -1696,9 +1736,19 @@
           "signature": "<Native extends import(\"<repo>/src/winui/overlays\").FlyoutLike<Target, ShowOptions, ClosedArgs>, Target, ShowOptions = unknown, ClosedArgs = unknown>(renderer: import(\"<repo>/src/renderer/renderer\").Renderer, flyout: Native, target: Target, content: import(\"<repo>/src/core/vnode\").Child, options?: import(\"<repo>/src/winui/overlays\").FlyoutOptions<ShowOptions, ClosedArgs>): import(\"<repo>/src/winui/overlays\").FlyoutController<Native>"
         },
         {
+          "name": "ShowKeyedProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/control-flow\").ShowKeyedProps<Value>"
+        },
+        {
           "name": "showMenuFlyout",
           "kind": "function",
           "signature": "<Native extends import(\"<repo>/src/winui/overlays\").MenuFlyoutLike<Target, ClosedArgs>, Target, ClosedArgs = unknown>(renderer: import(\"<repo>/src/renderer/renderer\").Renderer, menuFlyout: Native, target: Target, items: import(\"<repo>/src/core/vnode\").Child, options?: import(\"<repo>/src/winui/overlays\").MenuFlyoutOptions<ClosedArgs>): import(\"<repo>/src/winui/overlays\").FlyoutController<Native>"
+        },
+        {
+          "name": "ShowNonKeyedProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/control-flow\").ShowNonKeyedProps<Value>"
         },
         {
           "name": "showPopup",
@@ -1707,8 +1757,13 @@
         },
         {
           "name": "ShowProps",
-          "kind": "interface",
+          "kind": "type",
           "signature": "import(\"<repo>/src/core/control-flow\").ShowProps<Value>"
+        },
+        {
+          "name": "ShowStaticProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/control-flow\").ShowStaticProps<Value>"
         },
         {
           "name": "signal",
@@ -1834,6 +1889,26 @@
           "name": "summarizeRendererInspectionIdle",
           "kind": "function",
           "signature": "(snapshot: import(\"<repo>/src/renderer/inspector\").RendererInspectionSnapshot): import(\"<repo>/src/runtime/diagnostic-evidence\").RendererInspectionIdleSummary"
+        },
+        {
+          "name": "Switch",
+          "kind": "function",
+          "signature": "(props: import(\"<repo>/src/core/control-flow\").SwitchProps): import(\"<repo>/src/core/vnode\").Child"
+        },
+        {
+          "name": "SwitchBranch",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/vnode\").SwitchBranch"
+        },
+        {
+          "name": "SwitchNode",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/vnode\").SwitchNode"
+        },
+        {
+          "name": "SwitchProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/control-flow\").SwitchProps"
         },
         {
           "name": "TeachingTipController",
@@ -2296,6 +2371,16 @@
           "signature": "typeof import(\"<repo>/src/core/vnode\").Fragment"
         },
         {
+          "name": "Index",
+          "kind": "function",
+          "signature": "<Item>(props: import(\"<repo>/src/core/control-flow\").IndexProps<Item>): import(\"<repo>/src/core/vnode\").ListNode<Item>"
+        },
+        {
+          "name": "IndexProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/control-flow\").IndexProps<Item>"
+        },
+        {
           "name": "isSignal",
           "kind": "function",
           "signature": "<T = unknown>(value: unknown): value is import(\"<repo>/src/core/reactive\").ReadonlySignal<T>"
@@ -2319,6 +2404,36 @@
           "name": "ListNode",
           "kind": "interface",
           "signature": "import(\"<repo>/src/core/vnode\").ListNode<Item>"
+        },
+        {
+          "name": "Match",
+          "kind": "function",
+          "signature": "<Value>(props: import(\"<repo>/src/core/control-flow\").MatchKeyedProps<Value>): import(\"<repo>/src/core/vnode\").Child | <Value>(props: import(\"<repo>/src/core/control-flow\").MatchNonKeyedProps<Value>): import(\"<repo>/src/core/vnode\").Child | <Value>(props: import(\"<repo>/src/core/control-flow\").MatchStaticProps<Value>): import(\"<repo>/src/core/vnode\").Child"
+        },
+        {
+          "name": "MatchKeyedProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/control-flow\").MatchKeyedProps<Value>"
+        },
+        {
+          "name": "MatchNode",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/vnode\").MatchNode"
+        },
+        {
+          "name": "MatchNonKeyedProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/control-flow\").MatchNonKeyedProps<Value>"
+        },
+        {
+          "name": "MatchProps",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/core/control-flow\").MatchProps<Value>"
+        },
+        {
+          "name": "MatchStaticProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/control-flow\").MatchStaticProps<Value>"
         },
         {
           "name": "MaybeSignal",
@@ -2518,12 +2633,27 @@
         {
           "name": "Show",
           "kind": "function",
-          "signature": "<Value>(props: import(\"<repo>/src/core/control-flow\").ShowProps<Value>): import(\"<repo>/src/core/vnode\").Child"
+          "signature": "<Value>(props: import(\"<repo>/src/core/control-flow\").ShowKeyedProps<Value>): import(\"<repo>/src/core/vnode\").Child | <Value>(props: import(\"<repo>/src/core/control-flow\").ShowNonKeyedProps<Value>): import(\"<repo>/src/core/vnode\").Child | <Value>(props: import(\"<repo>/src/core/control-flow\").ShowStaticProps<Value>): import(\"<repo>/src/core/vnode\").Child"
+        },
+        {
+          "name": "ShowKeyedProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/control-flow\").ShowKeyedProps<Value>"
+        },
+        {
+          "name": "ShowNonKeyedProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/control-flow\").ShowNonKeyedProps<Value>"
         },
         {
           "name": "ShowProps",
-          "kind": "interface",
+          "kind": "type",
           "signature": "import(\"<repo>/src/core/control-flow\").ShowProps<Value>"
+        },
+        {
+          "name": "ShowStaticProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/control-flow\").ShowStaticProps<Value>"
         },
         {
           "name": "signal",
@@ -2544,6 +2674,26 @@
           "name": "SubscribeOptions",
           "kind": "interface",
           "signature": "import(\"<repo>/src/core/reactive\").SubscribeOptions"
+        },
+        {
+          "name": "Switch",
+          "kind": "function",
+          "signature": "(props: import(\"<repo>/src/core/control-flow\").SwitchProps): import(\"<repo>/src/core/vnode\").Child"
+        },
+        {
+          "name": "SwitchBranch",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/vnode\").SwitchBranch"
+        },
+        {
+          "name": "SwitchNode",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/vnode\").SwitchNode"
+        },
+        {
+          "name": "SwitchProps",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/core/control-flow\").SwitchProps"
         },
         {
           "name": "twoWay",
@@ -5360,7 +5510,7 @@
     },
     {
       "file": "core.d.ts",
-      "sha256": "116f994b0d3db435309dbd65ec3c77d237a2bad8ccd8bd0d1c3d1cd3970f8690"
+      "sha256": "9e2118c13376252068a33eebdff3f0a8378f8bd47709b749f741305ffd84bd42"
     },
     {
       "file": "core/async.d.ts",
@@ -5380,7 +5530,7 @@
     },
     {
       "file": "core/control-flow.d.ts",
-      "sha256": "31b00b0b02f13d783c2cde15c96bfe92da6e1943e3dd03970831310c9a9be1de"
+      "sha256": "4a657c4fd686957b9f6f14e68a9708cd4f7e1a5f38797a8a36987d1d49a77713"
     },
     {
       "file": "core/lazy.d.ts",
@@ -5404,7 +5554,7 @@
     },
     {
       "file": "core/vnode.d.ts",
-      "sha256": "323ba96d66753e128dc25021772f722809a67b4f395392ba9eaa5506a8e13954"
+      "sha256": "2ea2d041a292c9421eb092feb0fb45103f8e86d392d3035c8f89512796729a08"
     },
     {
       "file": "diagnostics.d.ts",
@@ -5416,7 +5566,7 @@
     },
     {
       "file": "index.d.ts",
-      "sha256": "18d3929d259c890a44e0a594c9a56a1e1ca07e09cb7e9d56bbb08c0c5da4233e"
+      "sha256": "1a4f3e1f685b99aa1936e7ff42b0f544248c15065749fc951d843721774c6bac"
     },
     {
       "file": "jsx-dev-runtime.d.ts",
@@ -5432,7 +5582,7 @@
     },
     {
       "file": "renderer/adapters.d.ts",
-      "sha256": "f777f6b1ed30c020381594b804dade674969be4097e9b7f9ad765052549dfede"
+      "sha256": "9578ca0345e84d63a9d190c3f22c1457bbf5e177fc0f629120872acf5c79116c"
     },
     {
       "file": "renderer/hot.d.ts",
@@ -5448,7 +5598,7 @@
     },
     {
       "file": "renderer/renderer-children.d.ts",
-      "sha256": "39b08ba924e08274ce7b450bd183e6f6a95bca4ba5439edba2af77d6f66685b9"
+      "sha256": "f3bf3dda82d01874ac55b62801d27266a2b36b62f06a73baa102454ae4773cb3"
     },
     {
       "file": "renderer/renderer-lifecycle.d.ts",
@@ -5540,7 +5690,7 @@
     },
     {
       "file": "winui/items-repeater.d.ts",
-      "sha256": "8c5d414a8a89fd2d3ec8ddc8645a25840d580cc3e06b02b962aeb32dba76bf71"
+      "sha256": "420e46ee52caead3d14a1e672fdcef7ee9f7efcede169e430eecbdd33ea4937a"
     },
     {
       "file": "winui/list-view.d.ts",

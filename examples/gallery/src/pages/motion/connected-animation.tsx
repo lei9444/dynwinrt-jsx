@@ -697,56 +697,66 @@ service.getAnimation('ForwardConnectedAnimation')
                 key={(item) => item.id}
                 layout={repeaterLayout}
               >
-                {(item) => (
-                  <UI.Button
-                    onClick={() => {
-                      const source =
-                        repeaterImages.get(item.id)
-                      if (source) {
-                        prepare(
-                          'motion-repeater-forward',
-                          source,
-                        )
+                {(item) => {
+                  const imageRef = signal<Image | null>(null)
+                  effect(() => {
+                    const currentId = item.value.id
+                    const currentImage = imageRef.value
+                    if (!currentImage) {
+                      return
+                    }
+                    repeaterImages.set(currentId, currentImage)
+                    if (
+                      repeaterBackPending &&
+                      repeaterBackItemId === currentId
+                    ) {
+                      start('motion-repeater-back', currentImage)
+                      repeaterBackPending = false
+                      repeaterBackItemId = null
+                    }
+                    return () => {
+                      if (repeaterImages.get(currentId) === currentImage) {
+                        repeaterImages.delete(currentId)
                       }
-                      repeaterSelection.value = item
-                    }}
-                  >
-                    <UI.StackPanel spacing={6}>
-                      <UI.Image
-                        ref={(value) => {
-                          if (value) {
-                            repeaterImages.set(
-                              item.id,
-                              value,
-                            )
-                            if (
-                              repeaterBackPending &&
-                              repeaterBackItemId === item.id
-                            ) {
-                              start(
-                                'motion-repeater-back',
-                                value,
-                              )
-                              repeaterBackPending = false
-                              repeaterBackItemId = null
-                            }
-                          }
-                          else {
-                            repeaterImages.delete(item.id)
-                          }
-                        }}
-                        width={150}
-                        height={100}
-                        source={loadGalleryBitmap(
-                          item.image,
-                          300,
-                        )}
-                        stretch={Stretch.UniformToFill}
-                      />
-                      <UI.TextBlock text={item.title} />
-                    </UI.StackPanel>
-                  </UI.Button>
-                )}
+                    }
+                  })
+                  return (
+                    <UI.Button
+                      onClick={() => {
+                        const current = item.peek()
+                        const source =
+                          repeaterImages.get(current.id)
+                        if (source) {
+                          prepare(
+                            'motion-repeater-forward',
+                            source,
+                          )
+                        }
+                        repeaterSelection.value = current
+                      }}
+                    >
+                      <UI.StackPanel spacing={6}>
+                        <UI.Image
+                          ref={(value) => {
+                            imageRef.value = value
+                          }}
+                          width={150}
+                          height={100}
+                          source={computed(() =>
+                            loadGalleryBitmap(
+                              item.value.image,
+                              300,
+                            ),
+                          )}
+                          stretch={Stretch.UniformToFill}
+                        />
+                        <UI.TextBlock
+                          text={computed(() => item.value.title)}
+                        />
+                      </UI.StackPanel>
+                    </UI.Button>
+                  )
+                }}
               </GalleryItemsRepeater>
             </UI.ScrollViewer>
           }

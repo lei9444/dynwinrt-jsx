@@ -346,7 +346,7 @@ export function IconographyPage(context: AppContext) {
             {(item) => (
               <UI.Border
                 {...styles.card({ surface: 'card' })}
-                automationName={item.name}
+                automationName={computed(() => item.value.name)}
                 width={96}
                 height={96}
                 padding={thickness(8)}
@@ -359,7 +359,9 @@ export function IconographyPage(context: AppContext) {
                     horizontalAlignment={HorizontalAlignment.Center}
                     verticalAlignment={VerticalAlignment.Center}
                   >
-                    <UI.FontIcon glyph={item.character} />
+                    <UI.FontIcon
+                      glyph={computed(() => item.value.character)}
+                    />
                   </UI.Viewbox>
                   <UI.TextBlock
                     margin={thickness(8, 0, 8, 8)}
@@ -367,7 +369,7 @@ export function IconographyPage(context: AppContext) {
                     verticalAlignment={VerticalAlignment.Bottom}
                     fontSize={12}
                     foreground={theme.secondaryText}
-                    text={item.name}
+                    text={computed(() => item.value.name)}
                     textTrimming={TextTrimming.CharacterEllipsis}
                     textWrapping={TextWrapping.NoWrap}
                   />
@@ -484,14 +486,14 @@ export function IconographyPage(context: AppContext) {
                         label="SymbolIcon TSX"
                         value={computed(
                           () =>
-                            `<UI.SymbolIcon symbol={Symbol.${symbolName}} />`,
+                            `<UI.SymbolIcon symbol={Symbol.${symbolName.value}} />`,
                         )}
                       />
                       <CodeValue
                         label="SymbolIcon JavaScript"
                         value={computed(
                           () =>
-                            `const icon = new SymbolIcon()\nicon.symbol = Symbol.${symbolName}`,
+                            `const icon = new SymbolIcon()\nicon.symbol = Symbol.${symbolName.value}`,
                         )}
                       />
                     </>
@@ -529,10 +531,12 @@ export function IconographyPage(context: AppContext) {
                     >
                       {(tag) => (
                         <UI.Button
-                          variableSizedWrapGridColumnSpan={Math.max(
-                            8,
-                            Math.ceil(
-                              (tag.length * 9 + 24) / 4,
+                          variableSizedWrapGridColumnSpan={computed(() =>
+                            Math.max(
+                              8,
+                              Math.ceil(
+                                (tag.value.length * 9 + 24) / 4,
+                              ),
                             ),
                           )}
                           minHeight={24}
@@ -545,9 +549,10 @@ export function IconographyPage(context: AppContext) {
                           cornerRadius={cornerRadius(12)}
                           foreground={theme.secondaryText}
                           onClick={() => {
-                            search.value = tag
+                            const currentTag = tag.peek()
+                            search.value = currentTag
                             const next = filterIcons(
-                              tag,
+                              currentTag,
                               loadedIcons.value,
                             )[0]
                             if (next) {

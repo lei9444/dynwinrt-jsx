@@ -6,6 +6,7 @@ const test = require('node:test')
 const {
   For,
   batch,
+  computed,
   createComboBoxControl,
   createControls,
   createRenderer,
@@ -236,7 +237,9 @@ test('ComboBox restores rejected selection after items finish updating', () => {
         each: items,
         key: (item) => item.id,
         children: (item) =>
-          jsx(UI.TextBlock, { text: item.label }),
+          jsx(UI.TextBlock, {
+            text: computed(() => item.value.label),
+          }),
       }),
     }),
     window,
@@ -244,8 +247,8 @@ test('ComboBox restores rejected selection after items finish updating', () => {
   const comboBox = window.content
 
   items.value = [
-    { id: 1, label: 'One updated' },
-    { id: 2, label: 'Two updated' },
+    { id: 3, label: 'One updated' },
+    { id: 4, label: 'Two updated' },
   ]
 
   assert.equal(selectedIndex.value, 1)
@@ -269,7 +272,9 @@ test('ComboBox applies batched selection after item updates', () => {
         each: items,
         key: (item) => item.id,
         children: (item) =>
-          jsx(UI.TextBlock, { text: item.label }),
+          jsx(UI.TextBlock, {
+            text: computed(() => item.value.label),
+          }),
       }),
     }),
     window,

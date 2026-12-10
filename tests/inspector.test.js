@@ -1023,11 +1023,11 @@ test('failed keyed staging preserves the previous native entries', () => {
         each: items,
         key: (item) => item.id,
         children: (item) => {
-          if (item.fail) {
+          if (item.peek().fail) {
             throw new Error('item failed')
           }
           return jsx(UI.Button, {
-            children: item.label,
+            children: computed(() => item.value.label),
           })
         },
       }),
@@ -1040,8 +1040,8 @@ test('failed keyed staging preserves the previous native entries', () => {
   assert.throws(
     () => {
       items.value = [
-        { id: 'a', label: 'A2' },
-        { id: 'b', label: 'B2', fail: true },
+        { id: 'c', label: 'C' },
+        { id: 'd', label: 'D', fail: true },
       ]
     },
     /item failed/,

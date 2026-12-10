@@ -7,6 +7,7 @@ import {
   styles,
   theme,
   thickness,
+  type ReadonlySignal,
   type RefObject,
 } from 'dynwinrt-jsx'
 import {
@@ -45,7 +46,10 @@ interface Contact {
 
 function ContextMenuRow(props: {
   readonly context: AppContext
-  readonly message: { readonly id: number; readonly text: string }
+  readonly message: ReadonlySignal<{
+    readonly id: number
+    readonly text: string
+  }>
   readonly onDelete: () => void
 }) {
   const menu = props.context.createProjected(
@@ -65,7 +69,7 @@ function ContextMenuRow(props: {
     <UI.ListViewItem contextFlyout={menu}>
       <UI.TextBlock
         padding={thickness(10)}
-        text={props.message.text}
+        text={computed(() => props.message.value.text)}
       />
     </UI.ListViewItem>
   )
@@ -366,7 +370,7 @@ export function ListViewPage(context: AppContext) {
           <For each={contacts} key={(contact) => contact.id}>
             {(contact) => (
               <UI.ListViewItem
-                automationName={contact.name}
+                automationName={computed(() => contact.value.name)}
                 horizontalContentAlignment={
                   HorizontalAlignment.Stretch
                 }
@@ -379,11 +383,11 @@ export function ListViewPage(context: AppContext) {
                     {...styles.heading({
                       level: 'bodyStrong',
                     })}
-                    text={contact.name}
+                    text={computed(() => contact.value.name)}
                   />
                   <UI.TextBlock
                     foreground={theme.secondaryText}
-                    text={contact.company}
+                    text={computed(() => contact.value.company)}
                   />
                 </UI.StackPanel>
               </UI.ListViewItem>
@@ -479,11 +483,11 @@ const filtered = computed(() =>
                       gridLength.auto(),
                     ]}
                   >
-                    <UI.TextBlock text={contact.name} />
+                    <UI.TextBlock text={computed(() => contact.value.name)} />
                     <UI.TextBlock
                       gridColumn={1}
                       foreground={theme.secondaryText}
-                      text={contact.company}
+                      text={computed(() => contact.value.company)}
                     />
                   </LayoutGrid>
                 </UI.ListViewItem>
@@ -524,7 +528,7 @@ const messages = signal(initialMessages)
                     columnDefinitions={[gridLength.star()]}
                   >
                     <UI.TextBlock
-                      text={message.text}
+                      text={computed(() => message.value.text)}
                       textWrapping={TextWrapping.Wrap}
                       verticalAlignment={VerticalAlignment.Center}
                     />
@@ -639,8 +643,9 @@ const messages = signal(initialMessages)
                 context={context}
                 message={message}
                 onDelete={() => {
+                  const id = message.peek().id
                   messages.value = messages.value.filter(
-                    (item) => item.id !== message.id,
+                    (item) => item.id !== id,
                   )
                 }}
               />

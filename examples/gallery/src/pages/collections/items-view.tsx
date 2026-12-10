@@ -52,7 +52,7 @@ const selectionModes = [
 ] as const
 
 function OverlayCaption(props: {
-  readonly item: ItemsViewPhoto
+  readonly item: ReadonlySignal<ItemsViewPhoto>
 }) {
   return (
     <UI.Border
@@ -65,12 +65,12 @@ function OverlayCaption(props: {
       <UI.StackPanel spacing={0}>
         <UI.TextBlock
           foreground={theme.textOnAccent}
-          text={props.item.title}
+          text={computed(() => props.item.value.title)}
         />
         <UI.TextBlock
           foreground={theme.textOnAccent}
           fontSize={12}
-          text={`${props.item.likes} Likes`}
+          text={computed(() => `${props.item.value.likes} Likes`)}
         />
       </UI.StackPanel>
     </UI.Border>
@@ -78,7 +78,7 @@ function OverlayCaption(props: {
 }
 
 function SwappableItemsViewItem(props: {
-  readonly item: ItemsViewPhoto
+  readonly item: ReadonlySignal<ItemsViewPhoto>
   readonly layoutIndex: ReadonlySignal<number>
   readonly lineHeightIndex: ReadonlySignal<number>
 }) {
@@ -88,9 +88,10 @@ function SwappableItemsViewItem(props: {
         ? Visibility.Visible
         : Visibility.Collapsed,
     )
+  const source = computed(() => props.item.value.source)
 
   return (
-    <LayoutGrid automationName={props.item.title}>
+    <LayoutGrid automationName={computed(() => props.item.value.title)}>
       <LayoutGrid
         visibility={visibleWhen(0)}
         width={150}
@@ -102,7 +103,7 @@ function SwappableItemsViewItem(props: {
           minWidth={70}
           horizontalAlignment={HorizontalAlignment.Center}
           verticalAlignment={VerticalAlignment.Center}
-          source={props.item.source}
+          source={source}
           stretch={Stretch.UniformToFill}
         />
         <OverlayCaption item={props.item} />
@@ -116,7 +117,7 @@ function SwappableItemsViewItem(props: {
         <UI.Image
           horizontalAlignment={HorizontalAlignment.Center}
           verticalAlignment={VerticalAlignment.Center}
-          source={props.item.source}
+          source={source}
           stretch={Stretch.UniformToFill}
         />
         <OverlayCaption item={props.item} />
@@ -143,20 +144,20 @@ function SwappableItemsViewItem(props: {
           margin={thickness(0, 4, 0, 0)}
           horizontalAlignment={HorizontalAlignment.Center}
           verticalAlignment={VerticalAlignment.Center}
-          source={props.item.source}
+          source={source}
           stretch={Stretch.UniformToFill}
         />
         <UI.TextBlock
           gridColumn={1}
           {...styles.heading({ level: 'bodyStrong' })}
-          text={props.item.title}
+          text={computed(() => props.item.value.title)}
         />
         <UI.TextBlock
           gridRow={1}
           gridColumnSpan={2}
           margin={thickness(0, 4, 8, 4)}
           foreground={theme.secondaryText}
-          text={props.item.detail}
+          text={computed(() => props.item.value.detail)}
           textTrimming={TextTrimming.WordEllipsis}
           textWrapping={TextWrapping.Wrap}
         />
@@ -166,18 +167,18 @@ function SwappableItemsViewItem(props: {
 }
 
 function UniformItemsViewItem(props: {
-  readonly item: ItemsViewPhoto
+  readonly item: ReadonlySignal<ItemsViewPhoto>
 }) {
   return (
     <LayoutGrid
-      automationName={props.item.title}
+      automationName={computed(() => props.item.value.title)}
       width={150}
       height={120}
     >
       <UI.Image
         horizontalAlignment={HorizontalAlignment.Center}
         verticalAlignment={VerticalAlignment.Center}
-        source={props.item.source}
+        source={computed(() => props.item.value.source)}
         stretch={Stretch.UniformToFill}
       />
       <OverlayCaption item={props.item} />
@@ -307,13 +308,13 @@ export function ItemsViewPage(context: AppContext) {
         >
           {(photo) => (
             <UI.Image
-              automationName={photo.title}
+              automationName={computed(() => photo.value.title)}
               width={200}
               height={140}
               margin={thickness(4)}
               horizontalAlignment={HorizontalAlignment.Center}
               verticalAlignment={VerticalAlignment.Center}
-              source={photo.source}
+              source={computed(() => photo.value.source)}
               stretch={Stretch.UniformToFill}
             />
           )}

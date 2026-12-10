@@ -1,6 +1,7 @@
 import {
   For,
   batch,
+  computed,
   gridLength,
   onCleanup,
   signal,
@@ -298,7 +299,7 @@ function KeyedBenchmark(props: {
           >
             {(row) => (
               <UI.TextBlock
-                text={row.label}
+                text={computed(() => row.value.label)}
                 fontSize={12}
               />
             )}

@@ -4,6 +4,7 @@ import {
   cornerRadius,
   createItemsRepeaterControl,
   createSolidColorBrush,
+  effect,
   onCleanup,
   signal,
   thickness,
@@ -91,7 +92,7 @@ function mod(value: number, length: number): number {
 }
 
 function VirtualRow(props: {
-  readonly item: VirtualListItem
+  readonly item: ReadonlySignal<VirtualListItem>
   readonly index: ReadonlySignal<number>
   readonly context: BenchmarkContext
   readonly whiteRow: SolidColorBrush
@@ -108,9 +109,12 @@ function VirtualRow(props: {
   const avatar = context.createProjected(
     () => createSolidColorBrush(
       SolidColorBrush,
-      hslColor(item.avatarHue),
+      hslColor(item.peek().avatarHue),
     ),
   )
+  effect(() => {
+    avatar.color = hslColor(item.value.avatarHue)
+  })
   return (
     <UI.Border
       height={virtualRowHeight}
@@ -132,7 +136,7 @@ function VirtualRow(props: {
           cornerRadius={cornerRadius(6)}
         >
           <UI.TextBlock
-            text={item.initial}
+            text={computed(() => item.value.initial)}
             fontSize={18}
             foreground={props.whiteText}
             horizontalAlignment={
@@ -145,15 +149,19 @@ function VirtualRow(props: {
         </UI.Border>
         <UI.StackPanel spacing={2}>
           <UI.TextBlock
-            text={`${item.name} • ${item.category}`}
+            text={computed(
+              () => `${item.value.name} • ${item.value.category}`,
+            )}
             fontSize={14}
           />
           <UI.TextBlock
-            text={item.message}
+            text={computed(() => item.value.message)}
             fontSize={14}
           />
           <UI.TextBlock
-            text={`${item.timestamp} • #${item.tag}`}
+            text={computed(
+              () => `${item.value.timestamp} • #${item.value.tag}`,
+            )}
             fontSize={12}
             foreground={props.dimText}
           />
@@ -166,7 +174,7 @@ function VirtualRow(props: {
           }
         >
           <UI.TextBlock
-            text={`♥ ${item.likes}`}
+            text={computed(() => `♥ ${item.value.likes}`)}
             fontSize={12}
             padding={thickness(8, 2)}
           />

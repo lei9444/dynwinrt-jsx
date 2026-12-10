@@ -5,11 +5,14 @@ const test = require('node:test')
 
 const {
   computed,
+  createContext,
   createControls,
   createItemsRepeaterControl,
   createVirtualizedItemsControl,
   createRenderer,
+  onCleanup,
   signal,
+  useContext,
 } = require('../dist')
 const { jsx } = require('../dist/jsx-runtime')
 const { FakeWindow } = require('./fakes')
@@ -239,7 +242,9 @@ test('ItemsRepeater setup failure releases synchronously realized entries', () =
         each: [{ id: 1, label: 'One' }],
         key: (item) => item.id,
         children: (item) =>
-          jsx(UI.TextBlock, { text: item.label }),
+          jsx(UI.TextBlock, {
+            text: computed(() => item.value.label),
+          }),
       }),
       new FakeWindow(),
     ),
@@ -273,7 +278,7 @@ test('ItemsRepeater realizes a bounded native working set', () => {
       children: (item, index) =>
         jsx(UI.TextBlock, {
           text: computed(
-            () => `${index.value}:${item.label}`,
+            () => `${index.value}:${item.value.label}`,
           ),
         }),
     }),
@@ -306,6 +311,7 @@ test('ItemsRepeater realizes a bounded native working set', () => {
     (_, offset) => repeater.realize(100 + offset),
   )
   assert.equal(nativeRenderer.diagnostics.activeNative, 11)
+  assert.equal(nativeRenderer.diagnostics.nativeCreated, 11)
   assert.ok(
     scrolledHosts.every((host) => hosts.includes(host)),
   )
@@ -333,7 +339,9 @@ test('virtualized items controls support persistent element hosts', () => {
       each: [{ id: 1, label: 'One' }],
       key: (item) => item.id,
       children: (item) =>
-        jsx(UI.TextBlock, { text: item.label }),
+        jsx(UI.TextBlock, {
+          text: computed(() => item.value.label),
+        }),
     }),
     window,
   )
@@ -365,7 +373,7 @@ test('ItemsRepeater preserves keyed hosts and item scope across reorder', () => 
       children: (item, index) =>
         jsx(UI.TextBlock, {
           text: computed(
-            () => `${index.value}:${item.label}`,
+            () => `${index.value}:${item.value.label}`,
           ),
         }),
     }),
@@ -388,29 +396,34 @@ test('ItemsRepeater preserves keyed hosts and item scope across reorder', () => 
   handle.dispose()
 })
 
-test('ItemsRepeater resets item scope when the keyed item identity changes', () => {
+test('ItemsRepeater updates item signals in place when the keyed item identity changes', () => {
   const ItemsRepeater = createRepeater()
   const items = signal([{ id: 1, label: 'Before' }])
   const window = new FakeWindow()
-  const handle = renderer().render(
+  const nativeRenderer = renderer()
+  const handle = nativeRenderer.render(
     jsx(ItemsRepeater, {
       each: items,
       key: (item) => item.id,
       children: (item) =>
-        jsx(UI.TextBlock, { text: item.label }),
+        jsx(UI.TextBlock, {
+          text: computed(() => item.value.label),
+        }),
     }),
     window,
   )
   const repeater = window.content
   const host = repeater.realize(0)
   const previousContent = host.content
+  const createdBefore = nativeRenderer.diagnostics.nativeCreated
 
   items.value = [{ id: 1, label: 'After' }]
   const updated = repeater.realize(0)
 
   assert.equal(updated, host)
-  assert.notEqual(updated.content, previousContent)
+  assert.equal(updated.content, previousContent)
   assert.equal(updated.content.text, 'After')
+  assert.equal(nativeRenderer.diagnostics.nativeCreated, createdBefore)
   handle.dispose()
 })
 
@@ -425,7 +438,9 @@ test('ItemsRepeater rolls back content when an incremental source mutation fails
       each: items,
       key: (item) => item.id,
       children: (item) =>
-        jsx(UI.TextBlock, { text: item.label }),
+        jsx(UI.TextBlock, {
+          text: computed(() => item.value.label),
+        }),
     }),
     window,
   )
@@ -456,7 +471,9 @@ test('ItemsRepeater rejects duplicate keys before mutating the source', () => {
       each: items,
       key: (item) => item.id,
       children: (item) =>
-        jsx(UI.TextBlock, { text: String(item.id) }),
+        jsx(UI.TextBlock, {
+          text: computed(() => String(item.value.id)),
+        }),
     }),
     window,
   )
@@ -506,12 +523,128 @@ test('ItemsRepeater supports Wave 5 toWinrtObject/unboxObject boxing without Pro
     jsx(Repeater, {
       each: items,
       key: (item) => item.id,
-      children: (item) => jsx(UI.TextBlock, { text: item.label }),
+      children: (item) =>
+        jsx(UI.TextBlock, {
+          text: computed(() => item.value.label),
+        }),
     }),
     window,
   )
   const host = window.content.realize(0)
   assert.equal(host.content.text, 'Alpha')
   assert.deepEqual(boxedCalls, [[1, 4]])
+  handle.dispose()
+})
+
+test('ItemsRepeater recycles inner native controls in place with atomic batched updates and scoped context/cleanup', () => {
+  const PrefixContext = createContext('default')
+  const ItemsRepeater = createRepeater()
+  const items = signal(
+    Array.from({ length: 100 }, (_, id) => ({
+      id,
+      label: `Row ${id}`,
+    })),
+  )
+  const window = new FakeWindow()
+  const nativeRenderer = renderer()
+  const observed = []
+  let templateMounts = 0
+  let templateCleanups = 0
+
+  const handle = nativeRenderer.render(
+    jsx(PrefixContext.Provider, {
+      value: 'ctx',
+      children: jsx(ItemsRepeater, {
+        each: items,
+        key: (item) => item.id,
+        children: (item, index) => {
+          templateMounts += 1
+          const prefix = useContext(PrefixContext)
+          onCleanup(() => {
+            templateCleanups += 1
+          })
+          return jsx(UI.TextBlock, {
+            text: computed(() => {
+              const formatted = `${prefix}:${index.value}:${item.value.label}`
+              observed.push(formatted)
+              return formatted
+            }),
+          })
+        },
+      }),
+    }),
+    window,
+  )
+  const repeater = window.content
+
+  // Realize 3 hosts once
+  const hosts = [0, 1, 2].map((i) => repeater.realize(i))
+  const innerControls = hosts.map((h) => h.content)
+  const createdAfterRealize = nativeRenderer.diagnostics.nativeCreated
+  assert.equal(templateMounts, 3)
+  assert.deepEqual(
+    innerControls.map((c) => c.text),
+    ['ctx:0:Row 0', 'ctx:1:Row 1', 'ctx:2:Row 2'],
+  )
+
+  // Recycle all 3 and realize 50, 51, 52 -> ZERO inner native recreations, atomic batch updates
+  observed.length = 0
+  for (let i = 0; i < 3; i += 1) {
+    repeater.recycle(i)
+  }
+  const recycledHosts = [50, 51, 52].map((i) => repeater.realize(i))
+  assert.equal(templateMounts, 3)
+  assert.equal(nativeRenderer.diagnostics.nativeCreated, createdAfterRealize)
+  assert.ok(recycledHosts.every((h) => hosts.includes(h)))
+  assert.ok(recycledHosts.every((h) => innerControls.includes(h.content)))
+  assert.deepEqual(
+    recycledHosts.map((h) => h.content.text),
+    ['ctx:50:Row 50', 'ctx:51:Row 51', 'ctx:52:Row 52'],
+  )
+  // Exactly 3 evaluations (1 per recycle, never a torn pair)
+  assert.deepEqual(observed, [
+    'ctx:50:Row 50',
+    'ctx:51:Row 51',
+    'ctx:52:Row 52',
+  ])
+
+  // Shrinking list to empty disposes orphaned pooled entries cleanly
+  for (const i of [50, 51, 52]) {
+    repeater.recycle(i)
+  }
+  items.value = []
+  assert.equal(templateCleanups, 3)
+  assert.equal(nativeRenderer.diagnostics.activeNative, 1)
+
+  handle.dispose()
+  assert.equal(nativeRenderer.diagnostics.activeNative, 0)
+  assert.equal(nativeRenderer.inspector.snapshot().nodes.length, 0)
+  assert.equal(nativeRenderer.inspector.snapshot().reactive.scopes.length, 0)
+})
+
+test('ItemsRepeater synchronizeSource uses LIS to perform minimal mutations on single-item move', () => {
+  const ItemsRepeater = createRepeater()
+  const base = Array.from({ length: 100 }, (_, id) => ({
+    id,
+    label: `Item ${id}`,
+  }))
+  const items = signal(base)
+  const window = new FakeWindow()
+  const handle = renderer().render(
+    jsx(ItemsRepeater, {
+      each: items,
+      key: (item) => item.id,
+      children: (item) =>
+        jsx(UI.TextBlock, { text: computed(() => item.value.label) }),
+    }),
+    window,
+  )
+  const source = window.content.itemsSource
+  source.mutationCount = 0
+
+  // Move last item to front: only 1 removeAt + 1 insertAt = 2 mutations (not 99!)
+  items.value = [base[99], ...base.slice(0, 99)]
+  assert.equal(source.mutationCount, 2)
+
   handle.dispose()
 })
