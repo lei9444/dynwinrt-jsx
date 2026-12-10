@@ -35,9 +35,7 @@ export function ClipboardPage(context: AppContext) {
   const historyToggle: RefObject<ToggleInstance> = { current: null }
   const roamingToggle: RefObject<ToggleInstance> = { current: null }
   const monitorToggle: RefObject<ToggleInstance> = { current: null }
-  let contentChangedToken:
-    | ReturnType<typeof Clipboard.add_ContentChanged>
-    | undefined
+  let stopContentChanged: (() => void) | undefined
 
   const refreshHistoryStatus = () => {
     try {
@@ -65,9 +63,25 @@ export function ClipboardPage(context: AppContext) {
   }
 
   const stopMonitoring = () => {
-    if (contentChangedToken !== undefined) {
-      Clipboard.remove_ContentChanged(contentChangedToken)
-      contentChangedToken = undefined
+    stopContentChanged?.()
+    stopContentChanged = undefined
+  }
+
+  const pasteText = async () => {
+    try {
+      const content = Clipboard.getContent()
+      if (!content.contains(StandardDataFormats.text)) {
+        pastedText.value = 'Text format is not available.'
+        return
+      }
+      copyStatus.value = 'Reading text from the system Clipboard...'
+      pastedText.value = await content.getTextAsync()
+      copyStatus.value = 'Text pasted from the system Clipboard.'
+      context.model.recordInteraction()
+    }
+    catch (error) {
+      copyStatus.value =
+        `Paste failed: ${formatNativeError(error)}`
     }
   }
 
@@ -148,22 +162,8 @@ const pasted = await Clipboard.getContent().getTextAsync()`}
             </UI.Button>
             <UI.Button
               automationId="GallerySystemClipboardPaste"
-              onClick={async () => {
-                try {
-                  const content = Clipboard.getContent()
-                  if (!content.contains(StandardDataFormats.text)) {
-                    pastedText.value = 'Text format is not available.'
-                    return
-                  }
-                  copyStatus.value = 'Reading text from the system Clipboard...'
-                  pastedText.value = await content.getTextAsync()
-                  copyStatus.value = 'Text pasted from the system Clipboard.'
-                  context.model.recordInteraction()
-                }
-                catch (error) {
-                  copyStatus.value =
-                    `Paste failed: ${formatNativeError(error)}`
-                }
+              onClick={() => {
+                void pasteText()
               }}
             >
               Paste text
@@ -252,8 +252,8 @@ if (accepted) Clipboard.flush()`}
         code={`const content = Clipboard.getContent()
 const formats = content.availableFormats?.toArray() ?? []
 
-const token = Clipboard.add_ContentChanged(onChanged)
-Clipboard.remove_ContentChanged(token)`}
+const unsubscribe = Clipboard.onContentChanged(onChanged)
+unsubscribe()`}
         output={
           <UI.TextBlock
             automationId="GallerySystemClipboardOperationsStatus"
@@ -295,7 +295,7 @@ Clipboard.remove_ContentChanged(token)`}
             onToggled={() => {
               stopMonitoring()
               if (monitorToggle.current?.isOn) {
-                contentChangedToken = Clipboard.add_ContentChanged(() => {
+                stopContentChanged = Clipboard.onContentChanged(() => {
                   operationsStatus.value =
                     'Clipboard content changed. Inspecting current formats...'
                   describeFormats()

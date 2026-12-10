@@ -266,9 +266,9 @@ function Copy-JavaScriptTree(
     foreach (
         $file in Get-ChildItem `
             -LiteralPath $sourceRoot `
-            -Filter "*.js" `
             -File `
-            -Recurse
+            -Recurse |
+            Where-Object { $_.Extension -in @(".js", ".cjs") }
     ) {
         $relativePath = $file.FullName.Substring(
             $sourceRoot.Length
@@ -418,6 +418,7 @@ function Resolve-DynWinRTAddon {
         "dynwinrt.win32-x64-msvc.node"
     }
     $candidates += @(
+        (Join-Path $dynwinrtPackageRoot "dist\$targetNativeName"),
         (Join-Path $stateRoot "native\$Architecture\dynwinrt.node"),
         (Join-Path $dynwinrtRoot "bindings\js\dist\$targetNativeName"),
         (Join-Path $dynwinrtRoot "bindings\js\dist\dynwinrt.node"),
@@ -478,17 +479,38 @@ $dynwinrtDestination = Join-Path `
 Copy-RuntimeFile `
     (Join-Path $dynwinrtPackageRoot "package.json") `
     (Join-Path $dynwinrtDestination "package.json")
-Copy-JavaScriptTree `
-    $dynwinrtPackageRoot `
-    $dynwinrtDestination
+$dynwinrtDistSource = Join-Path $dynwinrtPackageRoot "dist"
+if (Test-Path -LiteralPath $dynwinrtDistSource) {
+    Copy-JavaScriptTree `
+        $dynwinrtDistSource `
+        (Join-Path $dynwinrtDestination "dist")
+}
+else {
+    Copy-JavaScriptTree `
+        $dynwinrtPackageRoot `
+        $dynwinrtDestination
+}
 if (Test-Path -LiteralPath (Join-Path $dynwinrtPackageRoot "LICENSE")) {
     Copy-RuntimeFile `
         (Join-Path $dynwinrtPackageRoot "LICENSE") `
         (Join-Path $dynwinrtDestination "LICENSE")
 }
-Copy-RuntimeFile `
-    $dynwinrtAddon `
-    (Join-Path $dynwinrtDestination "dynwinrt.node")
+$targetAddonName = if ($Architecture -eq "arm64") {
+    "dynwinrt.win32-arm64-msvc.node"
+}
+else {
+    "dynwinrt.win32-x64-msvc.node"
+}
+if (Test-Path -LiteralPath $dynwinrtDistSource) {
+    Copy-RuntimeFile `
+        $dynwinrtAddon `
+        (Join-Path $dynwinrtDestination "dist\$targetAddonName")
+}
+else {
+    Copy-RuntimeFile `
+        $dynwinrtAddon `
+        (Join-Path $dynwinrtDestination "dynwinrt.node")
+}
 Copy-RuntimeFile `
     $targetNode.License `
     (Join-Path $layoutRoot "licenses\node-LICENSE")

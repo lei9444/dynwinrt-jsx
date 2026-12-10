@@ -58,7 +58,6 @@ import {
   ImageIcon,
   InfoBadge,
   ItemContainer,
-  IReference_Int32,
   ItemsRepeater,
   ItemsView,
   ListView,
@@ -253,12 +252,18 @@ export const GalleryCommandBar = native<
   adapters: {
     secondaryCommands: adapter.collectionSlotFrom(
       (instance) =>
-        instance.secondaryCommands.asVector(),
+        requireCollection(
+          instance.secondaryCommands,
+          'CommandBar.secondaryCommands',
+        ).asVector(),
     ),
   },
   children: adapter.collectionSlotFrom(
     (instance) =>
-      instance.primaryCommands.asVector(),
+      requireCollection(
+        instance.primaryCommands,
+        'CommandBar.primaryCommands',
+      ).asVector(),
   ),
 })
 export const GalleryCommandBarFlyout = native<
@@ -271,12 +276,18 @@ export const GalleryCommandBarFlyout = native<
   adapters: {
     secondaryCommands: adapter.collectionSlotFrom(
       (instance) =>
-        instance.secondaryCommands.asVector(),
+        requireCollection(
+          instance.secondaryCommands,
+          'CommandBarFlyout.secondaryCommands',
+        ).asVector(),
     ),
   },
   children: adapter.collectionSlotFrom(
     (instance) =>
-      instance.primaryCommands.asVector(),
+      requireCollection(
+        instance.primaryCommands,
+        'CommandBarFlyout.primaryCommands',
+      ).asVector(),
   ),
 })
 export const GallerySwipeItems = native(SwipeItems, {
@@ -438,8 +449,6 @@ export const GalleryItemsRepeater = createItemsRepeaterControl({
   ContentControl,
   IElementFactory,
   IObservableVector_Object,
-  PropertyValue,
-  IReference_Int32,
 })
 const itemsViewMountHosts =
   new WeakMap<ItemContainer, ContentControl>()
@@ -465,8 +474,6 @@ export const GalleryItemsView =
     },
     IElementFactory,
     IObservableVector_Object,
-    PropertyValue,
-    IReference_Int32,
   }, {
     displayName: 'ItemsView',
     ownsItemMountHost: true,
@@ -486,29 +493,27 @@ export const GalleryTreeView = native<
   },
 })
 
-export type NavigationInstance = InstanceType<typeof NavigationView>
-export type ComboBoxInstance = InstanceType<typeof ComboBox>
-export type RadioButtonsInstance = InstanceType<typeof RadioButtons>
-export type AppBarToggleButtonInstance =
-  InstanceType<typeof AppBarToggleButton>
-export type ButtonInstance = InstanceType<typeof Button>
-export type BorderInstance = InstanceType<typeof Border>
-export type CalendarViewInstance = InstanceType<typeof CalendarView>
-export type TitleBarInstance = InstanceType<typeof TitleBar>
-export type NumberBoxInstance = InstanceType<typeof NumberBox>
-export type PasswordBoxInstance = InstanceType<typeof PasswordBox>
-export type SliderInstance = InstanceType<typeof Slider>
-export type ScrollViewerInstance = InstanceType<typeof ScrollViewer>
-export type TextBoxInstance = InstanceType<typeof TextBox>
-export type ToggleButtonInstance = InstanceType<typeof ToggleButton>
-export type TeachingTipInstance = InstanceType<typeof TeachingTip>
-export type FlyoutInstance = InstanceType<typeof Flyout>
-export type FrameInstance = InstanceType<typeof Frame>
-export type ParallaxViewInstance = InstanceType<typeof ParallaxView>
-export type PopupInstance = InstanceType<typeof Popup>
-export type ToggleInstance = InstanceType<typeof ToggleSwitch>
-export type RefreshContainerInstance =
-  InstanceType<typeof RefreshContainer>
+export type NavigationInstance = NavigationView
+export type ComboBoxInstance = ComboBox
+export type RadioButtonsInstance = RadioButtons
+export type AppBarToggleButtonInstance = AppBarToggleButton
+export type ButtonInstance = Button
+export type BorderInstance = Border
+export type CalendarViewInstance = CalendarView
+export type TitleBarInstance = TitleBar
+export type NumberBoxInstance = NumberBox
+export type PasswordBoxInstance = PasswordBox
+export type SliderInstance = Slider
+export type ScrollViewerInstance = ScrollViewer
+export type TextBoxInstance = TextBox
+export type ToggleButtonInstance = ToggleButton
+export type TeachingTipInstance = TeachingTip
+export type FlyoutInstance = Flyout
+export type FrameInstance = Frame
+export type ParallaxViewInstance = ParallaxView
+export type PopupInstance = Popup
+export type ToggleInstance = ToggleSwitch
+export type RefreshContainerInstance = RefreshContainer
 
 export interface AppContext extends ProjectedOwnership {
   readonly model: AppModel

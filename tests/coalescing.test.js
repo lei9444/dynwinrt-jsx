@@ -113,3 +113,36 @@ test('composition frame schedulers unsubscribe after one frame', () => {
   cancel()
   assert.equal(handlers.size, 0)
 })
+
+test('composition frame schedulers support Wave 5 onRendering unsubscribe functions', () => {
+  const handlers = new Set()
+  const schedule = createCompositionFrameScheduler({
+    onRendering(callback) {
+      handlers.add(callback)
+      return () => {
+        handlers.delete(callback)
+      }
+    },
+  })
+  let calls = 0
+  const cancel = schedule(() => {
+    calls += 1
+  })
+  assert.equal(handlers.size, 1)
+  const [handler] = handlers
+
+  handler()
+  assert.equal(calls, 1)
+  assert.equal(handlers.size, 0)
+
+  cancel()
+  assert.equal(handlers.size, 0)
+
+  const cancelBeforeFire = schedule(() => {
+    calls += 1
+  })
+  assert.equal(handlers.size, 1)
+  cancelBeforeFire()
+  assert.equal(handlers.size, 0)
+  assert.equal(calls, 1)
+})

@@ -27,6 +27,9 @@ const outputRoot = path.resolve(outputRootValue)
 const applicationSource = path.resolve(applicationSourceValue)
 const reportPath = path.resolve(reportPathValue)
 const indexPath = path.join(sourceRoot, 'index.js')
+const runtimeClassesPath = path.join(sourceRoot, '_runtime_classes.js')
+const runtimeClassRegisterPattern =
+  /^__register\(\s*['"][^'"]+['"]\s*,\s*\(\)\s*=>\s*require\(\s*['"](\.[^'"]+\.[cm]?js)['"]\s*\)/
 
 const frameworkRequired = new Set([
   'Application',
@@ -52,6 +55,8 @@ const frameworkOptional = new Set([
   'TextBlock',
   'ToolTipService',
   'VariableSizedWrapGrid',
+  'disposeComposition',
+  'getCompositionOwner',
 ])
 
 function walkFiles(root, predicate) {
@@ -125,9 +130,9 @@ function readExportMap() {
   const indexSource = fs.readFileSync(indexPath, 'utf8')
   const exportMap = new Map()
   const pattern =
-    /__exportLazy\('([^']+)',\s*'(\.\/[^']+\.js)'\);/g
+    /__exportLazy\(\s*['"]([^'"]+)['"]\s*,\s*(?:\(\)\s*=>\s*require\(\s*['"](\.[^'"]+\.[cm]?js)['"]\s*\)|['"](\.[^'"]+\.[cm]?js)['"])\s*\);/g
   for (const match of indexSource.matchAll(pattern)) {
-    exportMap.set(match[1], match[2])
+    exportMap.set(match[1], match[2] ?? match[3])
   }
   return exportMap
 }
@@ -136,7 +141,7 @@ function resolveRelativeModule(fromFile, specifier) {
   const candidate = path.resolve(path.dirname(fromFile), specifier)
   const candidates = path.extname(candidate)
     ? [candidate]
-    : [`${candidate}.js`, `${candidate}.json`]
+    : [`${candidate}.js`, `${candidate}.cjs`, `${candidate}.json`]
   const resolved = candidates.find((value) => fs.existsSync(value))
   if (!resolved) {
     throw new Error(
@@ -165,11 +170,19 @@ function collectRuntimeFiles(seedFiles) {
       continue
     }
     reached.add(filePath)
-    if (path.extname(filePath) !== '.js') {
+    const ext = path.extname(filePath)
+    if (ext !== '.js' && ext !== '.cjs') {
       continue
     }
     const source = fs.readFileSync(filePath, 'utf8')
-    for (const match of source.matchAll(requirePattern)) {
+    const scanSource =
+      filePath === runtimeClassesPath
+        ? source
+            .split(/\r?\n/)
+            .filter((line) => !runtimeClassRegisterPattern.test(line))
+            .join('\n')
+        : source
+    for (const match of scanSource.matchAll(requirePattern)) {
       const dependency = resolveRelativeModule(
         filePath,
         match[1],
@@ -192,6 +205,19 @@ function copyRuntimeFiles(files) {
     const relativePath = path.relative(sourceRoot, sourcePath)
     const destination = path.join(outputRoot, relativePath)
     fs.mkdirSync(path.dirname(destination), { recursive: true })
+    if (sourcePath === runtimeClassesPath) {
+      const sourceText = fs.readFileSync(sourcePath, 'utf8')
+      const filteredLines = sourceText.split(/\r?\n/).filter((line) => {
+        const match = runtimeClassRegisterPattern.exec(line)
+        if (!match) {
+          return true
+        }
+        const target = resolveRelativeModule(sourcePath, match[1])
+        return files.has(target)
+      })
+      fs.writeFileSync(destination, filteredLines.join('\n'), 'utf8')
+      continue
+    }
     fs.copyFileSync(sourcePath, destination)
   }
 }
@@ -231,21 +257,29 @@ const runtimeFiles = collectRuntimeFiles(seedFiles)
 recreateDirectory(outputRoot)
 copyRuntimeFiles(runtimeFiles)
 
+const sortedExports = [...selectedExports].sort()
 const indexLines = [
   '// Generated runtime binding index - declarations and unreachable modules pruned',
-  'const __exportLazy = (name, path) => {',
+  'const __exportLazy = (name, load) => {',
   '    let mod;',
   '    Object.defineProperty(exports, name, {',
   '        enumerable: true,',
   '        configurable: true,',
-  '        get() { return (mod ??= require(path))[name]; },',
+  '        get() { return (mod ??= load())[name]; },',
   '    });',
   '};',
 ]
-for (const name of [...selectedExports].sort()) {
+for (const name of sortedExports) {
   indexLines.push(
-    `__exportLazy(${JSON.stringify(name)}, ${JSON.stringify(exportMap.get(name))});`,
+    `__exportLazy(${JSON.stringify(name)}, () => require(${JSON.stringify(exportMap.get(name))}));`,
   )
+}
+if (sortedExports.length > 0) {
+  indexLines.push('0 && (module.exports = {')
+  for (const name of sortedExports) {
+    indexLines.push(`    ${name},`)
+  }
+  indexLines.push('});')
 }
 indexLines.push('')
 fs.writeFileSync(

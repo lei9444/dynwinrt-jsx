@@ -2,7 +2,7 @@ import {
   createMessageTransport,
   createStateBridge,
 } from 'dynwinrt-jsx/host'
-import { roInitialize } from '@microsoft/dynwinrt'
+import { enterRoApartment } from '@microsoft/dynwinrt'
 import type { DashboardState } from './dashboard-model'
 import {
   applyDashboardStatePatch,
@@ -68,9 +68,10 @@ const postStartupStage = (
   })
 }
 
-roInitialize(0)
+const apartment = enterRoApartment(0)
 postStartupStage('ro-initialized')
 if (workerData.selfTestFailure === 'worker') {
+  apartment.dispose()
   throw new Error('Intentional native selftest Worker failure.')
 }
 
@@ -103,6 +104,7 @@ void stateBridge.ready.then(
   (exitCode) => {
     stateBridge.dispose()
     workerData.statePort.close()
+    apartment.dispose()
     process.exit(exitCode)
   },
   (error) => {
@@ -112,6 +114,7 @@ void stateBridge.ready.then(
     })
     stateBridge.dispose()
     workerData.statePort.close()
+    apartment.dispose()
     process.exit(1)
   },
 )

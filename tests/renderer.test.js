@@ -564,3 +564,38 @@ test('disposes component lifecycle work and rejects unknown props', () => {
     /Unknown JSX property FakeTextBlock\.unsupportedProperty/,
   )
 })
+
+test('event callbacks return undefined to native delegates and route rejected thenables', async () => {
+  const errors = []
+  const renderer = createRenderer({
+    onError(error, context) {
+      errors.push({ error, context })
+    },
+  })
+  const window = new FakeWindow()
+  let registeredCallback
+  class StrictVoidButton {
+    onClick(callback) {
+      registeredCallback = callback
+      return () => {}
+    }
+  }
+  const StrictUI = createControls({
+    Button: StrictVoidButton,
+  })
+  const handle = renderer.render(
+    jsx(StrictUI.Button, {
+      onClick: () => Promise.reject(new Error('async click boom')),
+    }),
+    window,
+  )
+
+  const returnValue = registeredCallback(window.content, {})
+  assert.equal(returnValue, undefined)
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(errors.length, 1)
+  assert.match(String(errors[0].error), /async click boom/)
+  assert.equal(errors[0].context.phase, 'event')
+  assert.equal(errors[0].context.property, 'onClick')
+  handle.dispose()
+})

@@ -313,7 +313,27 @@ export class RendererPropertyService {
           const current = isSignal(callbackSource)
             ? callbackSource.peek()
             : callbackSource
-          return (current as (...values: unknown[]) => unknown)(...args)
+          const result = (
+            current as (...values: unknown[]) => unknown
+          )(...args)
+          if (
+            result !== null &&
+            (typeof result === 'object' ||
+              typeof result === 'function') &&
+            typeof (result as PromiseLike<unknown>).then ===
+              'function'
+          ) {
+            void Promise.resolve(result).then(
+              undefined,
+              (error) => {
+                this.handleError(error, {
+                  phase: 'event',
+                  target,
+                  property,
+                }, scope)
+              },
+            )
+          }
         }
         const unsubscribe = (
           record[property] as (handler: unknown) => unknown

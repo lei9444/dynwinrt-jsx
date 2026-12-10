@@ -71,3 +71,12 @@ export {
 export type {
   WinUIResourceOverrides,
 } from './winui/winui-resources'
+
+export {
+  bindWindowOwner,
+  getWindowHandle,
+  type WinUIWindowHandleInput,
+  type WinUIWindowId,
+  type WinUIWindowInterop,
+  type WinUIWindowLike,
+} from './winui/windowing'

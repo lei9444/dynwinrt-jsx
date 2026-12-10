@@ -54,7 +54,7 @@ import {
   ContentDialog,
   ContentDialogButton,
   ContentDialogResult,
-  DispatcherQueuePriority,
+  DispatchingDispatcherQueuePriority as DispatcherQueuePriority,
   Flyout,
   FocusState,
   FontFamily,
@@ -62,7 +62,6 @@ import {
   HorizontalAlignment,
   IElementFactory,
   IObservableVector_Object,
-  IReference_Int32,
   ItemsRepeater,
   ListView,
   ListViewItem,
@@ -120,8 +119,6 @@ const VirtualizedActivity = createItemsRepeaterControl({
   ContentControl,
   IElementFactory,
   IObservableVector_Object,
-  PropertyValue,
-  IReference_Int32,
 })
 
 type StackPanelInstance = InstanceType<typeof StackPanel>

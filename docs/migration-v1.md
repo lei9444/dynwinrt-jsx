@@ -426,3 +426,32 @@ ItemsRepeater applications must generate `ItemsRepeater`, `ContentControl`,
 dependencies. The control factory accepts those generated bindings, keeps a
 bounded pool of native item hosts, applies incremental source mutations, and
 preserves a row scope while its key remains stable.
+
+## Compatibility with `@microsoft/dynwinrt` `0.1.0-preview.25`
+
+- `NativeValueForProperty` widens asymmetric WinRT property setters (accepting
+  projected `DynWinRtObject`/`WinRtObject` values on `Object`-typed properties,
+  `Uint8Array` on `IBuffer`-typed properties, and primitive
+  strings/numbers/bigints on `content`, `header`, `onContent`, and
+  `offContent`), and `Ref<Value>` accepts public structural interface refs for
+  dual composable declarations.
+- Release callbacks (`releaseNative`, `releaseProjected`,
+  `releaseProjectedValue`) accept variadic null-safe `releaseProjected(...)`
+  while preserving `0.1.0` inline callback typing.
+- Native event wrappers in the renderer always return `undefined` to WinRT void
+  delegates and forward rejected thenables to the nearest `ErrorBoundary` or
+  `onError`.
+- `createCompositionFrameScheduler()` accepts
+  `CompositionTarget.onRendering()` unsubscribe functions while retaining
+  fallback support for legacy `add_Rendering()`/`remove_Rendering()` bindings.
+- `defineWinUIHost()` prefers `enterWinappsdk()` (with `OnPackageIdentityNoop`
+  and post-Worker-exit shutdown) and accepts `versionTag`, `minVersion`, and
+  `options` on `bootstrap`.
+- `defineWinUIApp()` disposes cleanup handles returned from
+  `initializeRuntime()` (such as `enterRoApartment(0)`), calls
+  `disposeComposition()` before `releaseProjected()` when exported, and defers
+  `AppWindow.Closing` to `ProjectedLifetimeScope.disposeAsync()` when pending
+  cancelled WinRT async operations block synchronous disposal.
+- `getWindowHandle()` and `bindWindowOwner()` expose `getWindowFromWindowId()`
+  and `initializeWithWindow()` from `dynwinrt-jsx`, `dynwinrt-jsx/winui`, and
+  `dynwinrt-jsx/worker`.

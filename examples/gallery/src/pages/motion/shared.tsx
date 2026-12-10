@@ -84,8 +84,10 @@ export function releaseMotionResources(
       if (typeof close === 'function') {
         Reflect.apply(close, resource, [])
       }
-      else {
-        releaseProjected(resource)
+      else if (typeof resource === 'object' && '_obj' in resource) {
+        releaseProjected(
+          resource as Parameters<typeof releaseProjected>[0],
+        )
       }
     }
     catch (error: unknown) {

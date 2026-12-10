@@ -64,17 +64,18 @@ const templateNames = [
 function createItemsWrapGridPanel(
   maximumRowsOrColumns: number,
 ): ItemsPanelTemplate {
-  return projectAs(
-    XamlReader.load(`
+  const loaded = XamlReader.load(`
       <ItemsPanelTemplate
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
         <ItemsWrapGrid
           Orientation="Horizontal"
           MaximumRowsOrColumns="${maximumRowsOrColumns}" />
       </ItemsPanelTemplate>
-    `),
-    ItemsPanelTemplate,
-  )
+    `)
+  if (!loaded) {
+    throw new Error('Failed to load ItemsWrapGrid ItemsPanelTemplate.')
+  }
+  return projectAs(loaded, ItemsPanelTemplate)
 }
 
 function readClickedTitle(value: unknown): string | undefined {

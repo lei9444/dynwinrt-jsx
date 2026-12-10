@@ -71,7 +71,7 @@ artwork and icon data; its license is included at
 `Assets/WinUI-Gallery-LICENSE.txt`.
 
 The Gallery uses the JSX runtime from this checkout and the matching
-`@microsoft/dynwinrt` and `@microsoft/dynwinrt-codegen` **0.1.0-preview.24**
+`@microsoft/dynwinrt` and `@microsoft/dynwinrt-codegen` **0.1.0-preview.25**
 npm packages. A sibling dynwinrt checkout and Rust build are not required.
 From the repository root:
 

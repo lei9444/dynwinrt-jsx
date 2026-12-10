@@ -51,16 +51,55 @@ export interface RefObject<Value> {
   current: Value | null
 }
 
-export type Ref<Value> = RefObject<Value> | ((value: Value | null) => void)
+type PublicNativeInstance<Value> = {
+  [Key in Exclude<keyof Value, 'dispose' | symbol>]: Value[Key]
+}
+
+export type Ref<Value> =
+  | RefObject<Value>
+  | RefObject<PublicNativeInstance<Value>>
+  | ((value: Value | null) => void)
 
 export type NativeValue<Value> = Value | ResourceReference
+
+type DynWinRtValueLike = {
+  isNull(): boolean
+  release(): void
+}
+
+type WinRtBufferLike = {
+  readonly capacity: number
+  length: number
+  readonly _obj: DynWinRtValueLike
+}
+
+type NativeSetterWidening<Value> =
+  [NonNullable<Value>] extends [never]
+    ? never
+    : [NonNullable<Value>] extends [DynWinRtValueLike]
+      ? { readonly _obj: NonNullable<Value> }
+      : [NonNullable<Value>] extends [WinRtBufferLike]
+        ? Uint8Array
+        : never
+
+type PrimitiveTextPropertyKey =
+  | 'content'
+  | 'header'
+  | 'onContent'
+  | 'offContent'
 
 export type NativeValueForProperty<
   Key extends string,
   Value,
-> = Key extends 'isChecked'
-  ? NativeValue<Value> | boolean
-  : NativeValue<Value>
+> =
+  | NativeValue<Value>
+  | NativeSetterWidening<Value>
+  | (Key extends 'isChecked' ? boolean : never)
+  | (
+      Key extends PrimitiveTextPropertyKey
+        ? string | number | bigint
+        : never
+    )
 
 export type NativePropertyProps<Value> = {
   [Key in WritablePropertyKeys<Value>]?: MaybeSignal<
@@ -128,7 +167,7 @@ export type NativeProps<Value> =
 export type NativeComponentProps<
   Value,
   ExtraProps extends object = {},
-> = NativeProps<Value> & ExtraProps
+> = Omit<NativeProps<Value>, keyof ExtraProps> & ExtraProps
 
 export interface NativeComponentOptions<Instance> {
   displayName?: string
@@ -194,7 +233,7 @@ export function native<
       component,
       props as NativeComponentProps<Instance, ExtraProps> &
         Record<string, unknown>,
-      props.key ?? null,
+      (props as { readonly key?: Key }).key ?? null,
     )) as unknown as NativeComponent<Instance, ExtraProps>
 
   Object.defineProperty(component, nativeComponentBrand, {

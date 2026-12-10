@@ -8,6 +8,101 @@ import type {
   Renderer,
 } from '../renderer/renderer'
 
+export interface WinUIWindowId {
+  readonly value: bigint
+}
+
+export type WinUIWindowHandleInput =
+  | bigint
+  | number
+  | Uint8Array
+
+export interface WinUIWindowInterop {
+  getWindowFromWindowId?(
+    windowId: WinUIWindowId | bigint | number,
+  ): bigint
+  initializeWithWindow?(
+    target: object,
+    hwnd: WinUIWindowHandleInput,
+  ): void
+}
+
+export type WinUIWindowLike =
+  | { readonly id?: WinUIWindowId | null }
+  | { readonly appWindow: { readonly id?: WinUIWindowId | null } }
+
+import { loadConsumerDynWinRT } from '../runtime/dynwinrt-loader'
+
+function loadDefaultWindowInterop(): WinUIWindowInterop {
+  return loadConsumerDynWinRT() as WinUIWindowInterop
+}
+
+function resolveWindowId(
+  target: WinUIWindowLike | WinUIWindowId,
+): WinUIWindowId {
+  if (typeof target !== 'object' || target === null) {
+    throw new TypeError(
+      'Expected a Window, AppWindow, or WindowId.',
+    )
+  }
+  const candidate =
+    'appWindow' in target
+      ? target.appWindow?.id
+      : 'id' in target
+        ? target.id
+        : target
+  if (
+    typeof candidate !== 'object' ||
+    candidate === null ||
+    typeof (candidate as { value?: unknown }).value !== 'bigint'
+  ) {
+    throw new TypeError(
+      'WindowId with a bigint value is required to resolve an HWND.',
+    )
+  }
+  return candidate as WinUIWindowId
+}
+
+export function getWindowHandle(
+  target: WinUIWindowLike | WinUIWindowId,
+  interop?: Pick<WinUIWindowInterop, 'getWindowFromWindowId'>,
+): bigint {
+  const windowId = resolveWindowId(target)
+  const provider = interop ?? loadDefaultWindowInterop()
+  if (typeof provider.getWindowFromWindowId !== 'function') {
+    throw new TypeError(
+      '@microsoft/dynwinrt does not export getWindowFromWindowId().',
+    )
+  }
+  return provider.getWindowFromWindowId(windowId)
+}
+
+export function bindWindowOwner<Target extends object>(
+  target: Target,
+  owner: WinUIWindowLike | WinUIWindowId | WinUIWindowHandleInput,
+  interop?: WinUIWindowInterop,
+): Target {
+  if (typeof target !== 'object' || target === null) {
+    throw new TypeError(
+      'bindWindowOwner() requires a target object.',
+    )
+  }
+  const provider = interop ?? loadDefaultWindowInterop()
+  if (typeof provider.initializeWithWindow !== 'function') {
+    throw new TypeError(
+      '@microsoft/dynwinrt does not export initializeWithWindow().',
+    )
+  }
+  const hwnd: WinUIWindowHandleInput =
+    typeof owner === 'bigint' ||
+    typeof owner === 'number' ||
+    owner instanceof Uint8Array
+      ? owner
+      : getWindowHandle(owner, provider)
+  provider.initializeWithWindow(target, hwnd)
+  return target
+}
+
 export interface SecondaryWindowSize {
   readonly width: number
   readonly height: number
@@ -18,6 +113,7 @@ export interface SecondaryWindowClosingArgs {
 }
 
 export interface SecondaryAppWindowInstance {
+  readonly id?: WinUIWindowId
   title: string
   onClosing(
     callback: (

@@ -141,6 +141,13 @@ export interface WinUIHostBootstrapOptions {
   readonly major?: number
   readonly minor?: number
   readonly dllPath?: string
+  readonly versionTag?: string
+  readonly minVersion?:
+    | bigint
+    | number
+    | string
+    | readonly [number, number, number, number]
+  readonly options?: number
   readonly skipWhenPackaged?: boolean
 }
 
@@ -285,19 +292,19 @@ function requireArchitecture(architecture: string): string {
   return directory
 }
 
+interface WinAppSdkContextHandle {
+  readonly disposed?: boolean
+  shutdown?(): void
+  dispose?(): void
+}
+
 function initializeWindowsAppSdk(
   options: false | WinUIHostBootstrapOptions,
   rootDirectory: string,
   runtime: HostRuntimeModules,
-): void {
+): WinAppSdkContextHandle | null {
   if (options === false) {
-    return
-  }
-  if (
-    options.skipWhenPackaged !== false &&
-    process.env.DYNWINRT_JSX_PACKAGED === '1'
-  ) {
-    return
+    return null
   }
   const architecture = requireArchitecture(process.arch)
   const bootstrapDll =
@@ -310,13 +317,22 @@ function initializeWindowsAppSdk(
       architecture,
       'Microsoft.WindowsAppRuntime.Bootstrap.dll',
     )
-  if (!runtime.fs.existsSync(bootstrapDll)) {
+  const bootstrapDllExists =
+    runtime.fs.existsSync(bootstrapDll)
+  const isPackaged =
+    process.env.DYNWINRT_JSX_PACKAGED === '1'
+  if (
+    options.skipWhenPackaged !== false &&
+    isPackaged &&
+    !bootstrapDllExists
+  ) {
+    return null
+  }
+  if (!bootstrapDllExists) {
     throw new Error(
       `Windows App SDK bootstrap DLL was not found at ${bootstrapDll}. Run npm run setup first.`,
     )
   }
-  process.env.WINAPPSDK_BOOTSTRAP_DLL_PATH =
-    bootstrapDll
   const requireFromApplication =
     runtime.module.createRequire(
       runtime.path.join(
@@ -326,18 +342,71 @@ function initializeWindowsAppSdk(
     )
   const dynwinrt =
     requireFromApplication('@microsoft/dynwinrt')
-  if (
-    !isRecord(dynwinrt) ||
-    typeof dynwinrt.initWinappsdk !== 'function'
-  ) {
+  if (!isRecord(dynwinrt)) {
     throw new TypeError(
-      '@microsoft/dynwinrt does not export initWinappsdk().',
+      '@microsoft/dynwinrt did not export a module object.',
     )
   }
-  dynwinrt.initWinappsdk(
+  if (typeof dynwinrt.enterWinappsdk === 'function') {
+    const onPackageIdentityNoop =
+      isRecord(dynwinrt.WinAppSdkInitializeOptions) &&
+      typeof dynwinrt.WinAppSdkInitializeOptions
+        .OnPackageIdentityNoop === 'number'
+        ? dynwinrt.WinAppSdkInitializeOptions
+            .OnPackageIdentityNoop
+        : 0x0010
+    const initOptions =
+      options.skipWhenPackaged === false
+        ? options.options
+        : (options.options ?? 0) | onPackageIdentityNoop
+    const bootstrapOptions: Record<string, unknown> = {
+      major: options.major ?? 2,
+      minor: options.minor ?? 2,
+      bootstrapDllPath: bootstrapDll,
+    }
+    if (options.versionTag !== undefined) {
+      bootstrapOptions.versionTag = options.versionTag
+    }
+    if (options.minVersion !== undefined) {
+      bootstrapOptions.minVersion = options.minVersion
+    }
+    if (initOptions !== undefined) {
+      bootstrapOptions.options = initOptions
+    }
+    return (
+      dynwinrt.enterWinappsdk as (
+        config: Record<string, unknown>,
+      ) => WinAppSdkContextHandle
+    )(bootstrapOptions)
+  }
+  if (
+    options.skipWhenPackaged !== false &&
+    isPackaged
+  ) {
+    return null
+  }
+  if (typeof dynwinrt.initWinappsdk !== 'function') {
+    throw new TypeError(
+      '@microsoft/dynwinrt does not export enterWinappsdk() or initWinappsdk().',
+    )
+  }
+  process.env.WINAPPSDK_BOOTSTRAP_DLL_PATH =
+    bootstrapDll
+  ;(
+    dynwinrt.initWinappsdk as (
+      major: number,
+      minor: number,
+    ) => void
+  )(
     options.major ?? 2,
     options.minor ?? 2,
   )
+  return typeof dynwinrt.shutdownWinappsdk === 'function'
+    ? {
+        shutdown:
+          dynwinrt.shutdownWinappsdk as () => void,
+      }
+    : null
 }
 
 function writeHotMessage(
@@ -431,6 +500,31 @@ export function defineWinUIHost<
     null
   let evidencePaths: WinUIHostEvidencePaths | null =
     null
+  let winappsdkContext: WinAppSdkContextHandle | null =
+    null
+
+  const shutdownWindowsAppSdk = (): unknown => {
+    const current = winappsdkContext
+    if (current === null) {
+      return undefined
+    }
+    try {
+      if (current.disposed !== true) {
+        if (typeof current.shutdown === 'function') {
+          current.shutdown()
+        }
+        else {
+          current.dispose?.()
+        }
+      }
+      winappsdkContext = null
+      return undefined
+    }
+    catch (error) {
+      logger.error(error)
+      return error
+    }
+  }
 
   const diagnosticSource =
     options.diagnosticSource ?? 'app-host'
@@ -597,7 +691,7 @@ export function defineWinUIHost<
         resolveExit = resolve
       })
       try {
-        initializeWindowsAppSdk(
+        winappsdkContext = initializeWindowsAppSdk(
           options.bootstrap ?? {},
           options.rootDirectory,
           runtime,
@@ -872,8 +966,13 @@ export function defineWinUIHost<
           if (cleanupError !== undefined) {
             workerFailed = true
           }
+          const shutdownError = shutdownWindowsAppSdk()
+          if (shutdownError !== undefined) {
+            workerFailed = true
+          }
           worker = null
-          disposed = cleanupComplete
+          disposed =
+            cleanupComplete && winappsdkContext === null
           const exitCode =
             workerFailed && code === 0 ? 1 : code
           resolveExit?.(exitCode)
@@ -1147,7 +1246,10 @@ export function defineWinUIHost<
         const failedWorker = worker
         worker = null
         let cleanupError = cleanup()
-        disposed = cleanupComplete
+        disposed =
+          cleanupComplete &&
+          failedWorker === null &&
+          winappsdkContext === null
         resolveExit?.(1)
         resolveExit = null
         runPromise = (
@@ -1161,14 +1263,26 @@ export function defineWinUIHost<
                 terminationError = error
               }
             }
+            const shutdownError =
+              terminationError === undefined
+                ? shutdownWindowsAppSdk()
+                : undefined
+            if (!cleanupComplete) {
+              cleanupError = cleanup() ?? cleanupError
+            }
             if (cleanupComplete) {
               cleanupError = undefined
-              disposed = true
             }
+            disposed =
+              cleanupComplete &&
+              terminationError === undefined &&
+              shutdownError === undefined &&
+              winappsdkContext === null
             const failures = [
               error,
               cleanupError,
               terminationError,
+              shutdownError,
             ].filter(
               (failure) => failure !== undefined,
             )
@@ -1204,29 +1318,36 @@ export function defineWinUIHost<
         if (!cleanupComplete) {
           cleanupError = cleanup() ?? cleanupError
         }
+        const shutdownError =
+          terminationError === undefined
+            ? shutdownWindowsAppSdk()
+            : undefined
         if (cleanupComplete) {
           cleanupError = undefined
         }
-        worker = null
+        if (terminationError === undefined) {
+          worker = null
+        }
         resolveExit?.(1)
         resolveExit = null
         disposed =
           cleanupError === undefined &&
-          terminationError === undefined
-        if (
-          cleanupError !== undefined &&
-          terminationError !== undefined
-        ) {
+          terminationError === undefined &&
+          shutdownError === undefined &&
+          winappsdkContext === null
+        const disposalFailures = [
+          cleanupError,
+          terminationError,
+          shutdownError,
+        ].filter((failure) => failure !== undefined)
+        if (disposalFailures.length > 1) {
           throw new AggregateError(
-            [cleanupError, terminationError],
+            disposalFailures,
             'WinUI Host disposal failed.',
           )
         }
-        if (cleanupError !== undefined) {
-          throw cleanupError
-        }
-        if (terminationError !== undefined) {
-          throw terminationError
+        if (disposalFailures.length === 1) {
+          throw disposalFailures[0]
         }
       }
       finally {

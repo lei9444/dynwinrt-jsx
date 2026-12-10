@@ -18,6 +18,7 @@ import {
 import {
   type ResourceReference,
 } from '../winui/resource'
+import type { ProjectedReleaseCallback } from '../runtime/projected-owner'
 import {
   Fragment,
   isDynamicNode,
@@ -95,9 +96,11 @@ export type NativePropertyConverter = (
   property: string,
 ) => unknown
 
-export interface RendererOptions {
+export interface RendererOptions<
+  ReleaseValue = object | null | undefined,
+> {
   inspector?: RendererInspectorOptions
-  releaseNative?: (value: object) => void
+  releaseNative?: ProjectedReleaseCallback<ReleaseValue>
   asCollection?: (
     value: unknown,
     owner: object,
@@ -653,7 +656,7 @@ export class Renderer {
         },
         releaseNative: (value, id, owned) => {
           if (owned) {
-            this.options.releaseNative?.(value)
+            this.options.releaseNative?.(value as never)
           }
           this.counters.nativeDisposed += 1
           this.counters.activeNative -= 1
@@ -974,7 +977,7 @@ export class Renderer {
     this.counters.activeNative += 1
     const record = new RecordState(onNodesChanged, () => {
       scope.dispose()
-      this.options.releaseNative?.(nativeValue)
+      this.options.releaseNative?.(nativeValue as never)
       this.counters.nativeDisposed += 1
       this.counters.activeNative -= 1
       this.inspection.releaseNode(inspectionNode)
@@ -1378,7 +1381,7 @@ export class Renderer {
         }
         if (!nativeReleased) {
           try {
-            this.options.releaseNative?.(instance)
+            this.options.releaseNative?.(instance as never)
             nativeReleased = true
           }
           catch (error) {
@@ -1529,6 +1532,8 @@ export class Renderer {
 
 }
 
-export function createRenderer(options: RendererOptions = {}): Renderer {
-  return new Renderer(options)
+export function createRenderer<
+  ReleaseValue = object,
+>(options: RendererOptions<ReleaseValue> = {}): Renderer {
+  return new Renderer(options as RendererOptions)
 }

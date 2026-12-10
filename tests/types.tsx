@@ -124,10 +124,13 @@ import {
   defineWinUIHost,
 } from 'dynwinrt-jsx/host'
 import {
+  bindWindowOwner,
   createWinUIAsyncCleanup,
   createWinUICleanup,
   createWinUIWorkerRuntime,
   defineWinUIApp,
+  getWindowHandle,
+  runWinUIWorkerApp,
   type DefinedWinUIAppContext,
   type WinUIAppBindingNamespace,
   type WinUIWorkerStage,
@@ -1018,6 +1021,12 @@ const frameScheduler = createCompositionFrameScheduler({
   },
   remove_Rendering(_callback: () => void) {},
 })
+const modernFrameScheduler = createCompositionFrameScheduler({
+  onRendering(_callback: () => void) {
+    return () => {}
+  },
+})
+void modernFrameScheduler
 createScrollViewerController<TypeScrollViewer>({
   sampling: frameSampling,
   scheduleFrame: frameScheduler,
@@ -1699,4 +1708,267 @@ createWinUIThemeController({
   elementTheme: { Light: 0, Dark: 1 },
   // @ts-expect-error titleBar and titleBarTheme must be provided together.
   titleBar: { preferredTheme: 0 },
+})
+
+interface Wave5DynWinRtValue {
+  isNull(): boolean
+  release(): void
+}
+
+interface Wave5DynWinRtObject {
+  readonly _obj: Wave5DynWinRtValue
+}
+
+type Wave5DynWinRtObjectInput =
+  | Wave5DynWinRtValue
+  | Wave5DynWinRtObject
+  | null
+
+interface Wave5IBuffer extends Wave5DynWinRtObject {
+  readonly capacity: number
+  length: number
+}
+
+class Wave5ProjectedTextBlock implements Wave5DynWinRtObject {
+  readonly _obj!: Wave5DynWinRtValue
+  text = ''
+}
+
+class Wave5ProjectedVector implements Wave5DynWinRtObject {
+  readonly _obj!: Wave5DynWinRtValue
+  readonly size = 0
+}
+
+class Wave5ContentControl implements Wave5DynWinRtObject {
+  readonly _obj!: Wave5DynWinRtValue
+  private _content: Wave5DynWinRtValue | null = null
+  get content(): Wave5DynWinRtValue | null {
+    return this._content
+  }
+  set content(_value: Wave5DynWinRtObjectInput) {}
+}
+
+class Wave5ToggleSwitch implements Wave5DynWinRtObject {
+  readonly _obj!: Wave5DynWinRtValue
+  get header(): Wave5DynWinRtValue | null {
+    return null
+  }
+  set header(_value: Wave5DynWinRtObjectInput) {}
+  get onContent(): Wave5DynWinRtValue | null {
+    return null
+  }
+  set onContent(_value: Wave5DynWinRtObjectInput) {}
+  get offContent(): Wave5DynWinRtValue | null {
+    return null
+  }
+  set offContent(_value: Wave5DynWinRtObjectInput) {}
+}
+
+class Wave5BreadcrumbBar implements Wave5DynWinRtObject {
+  readonly _obj!: Wave5DynWinRtValue
+  get itemsSource(): Wave5DynWinRtValue | null {
+    return null
+  }
+  set itemsSource(_value: Wave5DynWinRtObjectInput) {}
+}
+
+class Wave5CheckBox implements Wave5DynWinRtObject {
+  readonly _obj!: Wave5DynWinRtValue
+  get isChecked(): boolean | null {
+    return null
+  }
+  set isChecked(_value: boolean | null | { value: boolean }) {}
+}
+
+class Wave5BufferControl implements Wave5DynWinRtObject {
+  readonly _obj!: Wave5DynWinRtValue
+  get buffer(): Wave5IBuffer | null {
+    return null
+  }
+  set buffer(_value: Wave5IBuffer | Uint8Array | null) {}
+}
+
+const Wave5UI = createControls({
+  ContentControl: Wave5ContentControl,
+  ToggleSwitch: Wave5ToggleSwitch,
+  BreadcrumbBar: Wave5BreadcrumbBar,
+  CheckBox: Wave5CheckBox,
+  BufferControl: Wave5BufferControl,
+})
+
+const wave5Text = new Wave5ProjectedTextBlock()
+const wave5Items = new Wave5ProjectedVector()
+const wave5Tree: Child = (
+  <>
+    <Wave5UI.ContentControl content="Increment" />
+    <Wave5UI.ContentControl content={42} />
+    <Wave5UI.ContentControl content={wave5Text} />
+    <Wave5UI.ContentControl content={null} />
+    {/* @ts-expect-error Plain non-projected objects are not DynWinRtObjectInput. */}
+    <Wave5UI.ContentControl content={{ invalid: true }} />
+    <Wave5UI.ToggleSwitch
+      header="Dark theme"
+      onContent="On"
+      offContent="Off"
+    />
+    <Wave5UI.ToggleSwitch header={wave5Text} />
+    <Wave5UI.BreadcrumbBar itemsSource={wave5Items} />
+    <Wave5UI.BreadcrumbBar itemsSource={null} />
+    {/* @ts-expect-error Non-text Object properties do not accept raw strings. */}
+    <Wave5UI.BreadcrumbBar itemsSource="invalid" />
+    <Wave5UI.CheckBox isChecked={signal(true)} />
+    <Wave5UI.CheckBox isChecked={null} />
+    <Wave5UI.BufferControl buffer={new Uint8Array([1, 2, 3])} />
+    <Wave5UI.BufferControl buffer={null} />
+  </>
+)
+void wave5Tree
+
+const wave5Hwnd: bigint = getWindowHandle(
+  { appWindow: { id: { value: 1n } } },
+  {
+    getWindowFromWindowId: () => 1n,
+  },
+)
+const wave5BoundPicker = bindWindowOwner(
+  { kind: 'picker' },
+  wave5Hwnd,
+  {
+    initializeWithWindow: () => {},
+  },
+)
+void wave5BoundPicker
+
+const releaseWave5Object = (_value: Wave5DynWinRtObject): void => {}
+const releaseWave6Variadic = (
+  ..._values: Array<
+    Wave5DynWinRtValue | Wave5DynWinRtObject | null | undefined
+  >
+): void => {}
+layeredCreateRenderer({
+  releaseNative: releaseWave5Object,
+})
+layeredCreateRenderer({
+  releaseNative: releaseWave6Variadic,
+})
+layeredCreateRenderer({
+  releaseNative(value) {
+    void value.constructor
+  },
+})
+layeredCreateRenderer({
+  // @ts-expect-error Primitive callbacks are rejected by bivariant object release types.
+  releaseNative: (_value: number) => {},
+})
+createNativeResourceOwner({
+  releaseProjected: releaseWave5Object,
+})
+createNativeResourceOwner({
+  releaseProjected: releaseWave6Variadic,
+})
+createProjectedOwnership(releaseWave5Object)
+createProjectedOwnership(releaseWave6Variadic)
+createProjectedOwnership((value) => {
+  void value.constructor
+})
+// @ts-expect-error Primitive callbacks are rejected by createProjectedOwnership.
+createProjectedOwnership((_value: string) => {})
+
+interface Wave5DualButton {
+  readonly _obj: Wave5DynWinRtValue
+  isEnabled: boolean
+}
+
+class Wave5DualButtonComposable implements Wave5DualButton {
+  readonly _obj!: Wave5DynWinRtValue
+  isEnabled = true
+  protected measureOverride(): void {}
+  dispose(): void {}
+}
+
+const Wave5DualUI = createControls({
+  Button: Wave5DualButtonComposable,
+})
+const dualButtonRef: { current: Wave5DualButton | null } = {
+  current: null,
+}
+const wrongTextRef: { current: Wave5ProjectedTextBlock | null } = {
+  current: null,
+}
+const dualRefTree: Child = (
+  <>
+    <Wave5DualUI.Button ref={dualButtonRef} isEnabled />
+    {/* @ts-expect-error Unrelated ref types remain rejected by Ref. */}
+    <Wave5DualUI.Button ref={wrongTextRef} />
+  </>
+)
+void dualRefTree
+
+declare const wave6Router: ReturnType<typeof createRouter>
+createRouterNavigationViewShell({
+  router: wave6Router,
+  bindings: {
+    NavigationViewItem: TypeNavigationItem,
+    TextBlock: TypeTextBlock,
+  },
+  items: [{ routeId: 'home', label: 'Home' }],
+  enqueue: () => true,
+  releaseProjected: releaseWave6Variadic,
+})
+createRouterNavigationViewShell({
+  router: wave6Router,
+  bindings: {
+    NavigationViewItem: TypeNavigationItem,
+    TextBlock: TypeTextBlock,
+  },
+  items: [{ routeId: 'home', label: 'Home' }],
+  enqueue: () => true,
+  releaseProjected(value) {
+    void value.constructor
+  },
+})
+createRouterNavigationViewShell({
+  router: wave6Router,
+  bindings: {
+    NavigationViewItem: TypeNavigationItem,
+    TextBlock: TypeTextBlock,
+  },
+  items: [{ routeId: 'home', label: 'Home' }],
+  enqueue: () => true,
+  // @ts-expect-error Null-only callbacks are rejected by createRouterNavigationViewShell.
+  releaseProjected: (_value: null | undefined) => {},
+})
+
+declare const wave6WorkerApplication: {
+  readonly current: { exit(): void }
+  startScheduled(callback: () => void): Promise<void>
+  create(callback: () => void): void
+}
+declare const wave6WorkerWindow: TypeSecondaryWindow
+void runWinUIWorkerApp({
+  application: wave6WorkerApplication,
+  createRenderer: () => layeredCreateRenderer(),
+  createWindow: () => wave6WorkerWindow,
+  releaseProjectedValue: releaseWave6Variadic,
+  mount: () => ({ child: null }),
+  onError() {},
+})
+void runWinUIWorkerApp({
+  application: wave6WorkerApplication,
+  createRenderer: () => layeredCreateRenderer(),
+  createWindow: () => wave6WorkerWindow,
+  releaseProjectedValue(value) {
+    void value.constructor
+  },
+  mount: () => ({ child: null }),
+  onError() {},
+})
+void runWinUIWorkerApp({
+  application: wave6WorkerApplication,
+  createRenderer: () => layeredCreateRenderer(),
+  createWindow: () => wave6WorkerWindow,
+  // @ts-expect-error Null-only callbacks are rejected by runWinUIWorkerApp.
+  releaseProjectedValue: (_value: null | undefined) => {},
+  mount: () => ({ child: null }),
+  onError() {},
 })

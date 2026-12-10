@@ -8,7 +8,7 @@ import {
   createWinUIWorkerRuntime,
   defineWinUIApp,
 } from 'dynwinrt-jsx/worker'
-import { roInitialize } from '@microsoft/dynwinrt'
+import { enterRoApartment } from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {
   Button,
@@ -128,7 +128,7 @@ function mountFixture(
 const app = defineWinUIApp({
   bindings: WinUIBindings,
   initializeRuntime() {
-    roInitialize(0)
+    return enterRoApartment(0)
   },
   configureWindow({ window }) {
     window.title = 'DynWinRT JSX Micro'

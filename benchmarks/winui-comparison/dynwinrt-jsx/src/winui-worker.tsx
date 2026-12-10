@@ -2,7 +2,7 @@ import {
   createWinUIWorkerRuntime,
   defineWinUIApp,
 } from 'dynwinrt-jsx/worker'
-import { roInitialize } from '@microsoft/dynwinrt'
+import { enterRoApartment } from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {
   AppWindowPresenterKind,
@@ -70,8 +70,9 @@ const app = defineWinUIApp({
       : {},
   initializeRuntime() {
     markStartup('runtimeInitializeStarted')
-    roInitialize(0)
+    const apartment = enterRoApartment(0)
     markStartup('runtimeInitialized')
+    return apartment
   },
   configureWindow({ window }) {
     markStartup('windowConfigureStarted')

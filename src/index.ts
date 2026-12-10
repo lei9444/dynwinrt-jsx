@@ -117,7 +117,9 @@ export {
 } from './winui/router'
 
 export {
+  bindWindowOwner,
   createSecondaryWindowManager,
+  getWindowHandle,
   type OpenSecondaryAppWindowOptions,
   type OpenSecondaryXamlWindowOptions,
   type SecondaryAppWindowHandle,
@@ -130,6 +132,10 @@ export {
   type SecondaryWindowSize,
   type SecondaryXamlWindowHandle,
   type SecondaryXamlWindowInstance,
+  type WinUIWindowHandleInput,
+  type WinUIWindowId,
+  type WinUIWindowInterop,
+  type WinUIWindowLike,
 } from './winui/windowing'
 
 export {
@@ -190,6 +196,7 @@ export {
   type ItemsRepeaterInstance,
   type ItemsRepeaterItemHost,
   type ItemsRepeaterProps,
+  type VirtualizedItemsBoxing,
   type VirtualizedItemsControlBindings,
   type VirtualizedItemsHost,
   type VirtualizedItemsInstance,

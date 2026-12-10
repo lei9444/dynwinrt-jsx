@@ -2370,3 +2370,315 @@ test('renderer heartbeat retries failed timer cleanup', () => {
   assert.equal(stopAttempts, 2)
   assert.equal(unsubscribeAttempts, 1)
 })
+
+test('defineWinUIApp disposes initializeRuntime cleanup and composition owners before releaseProjected', async () => {
+  const order = []
+  class FakeControl {
+    text = ''
+  }
+  const harness = createWindowHarness()
+  let scopeDisposed = false
+  const bindings = {
+    Application: {
+      current: {
+        exit() {
+          order.push('app-exit')
+        },
+      },
+      async startScheduled(callback) {
+        callback()
+        harness.close()
+        harness.closed()
+      },
+      create(callback) {
+        callback()
+      },
+    },
+    Window: class {
+      appWindow = harness.appWindow
+      content = null
+      onClosed(callback) {
+        return harness.window.onClosed(callback)
+      }
+      activate() {
+        order.push('activate')
+      }
+      close() {
+        harness.window.close()
+      }
+    },
+    createProjectedLifetimeScope() {
+      return {
+        get disposed() {
+          return scopeDisposed
+        },
+        dispose() {
+          scopeDisposed = true
+          order.push('scope-dispose')
+        },
+      }
+    },
+    disposeComposition(value) {
+      if (value instanceof FakeControl) {
+        order.push('dispose-composition')
+      }
+    },
+    releaseProjected(value) {
+      if (value instanceof FakeControl) {
+        order.push('release-projected')
+      }
+    },
+  }
+  const Control = native(FakeControl)
+  const app = defineWinUIApp({
+    bindings,
+    initializeRuntime() {
+      order.push('init-runtime')
+      return {
+        dispose() {
+          order.push('dispose-runtime')
+        },
+      }
+    },
+    mount() {
+      return {
+        child: jsx(Control, { text: 'hello' }),
+      }
+    },
+    onError(error) {
+      throw error
+    },
+  })
+
+  assert.equal(await app.run(), 0)
+  assert.deepEqual(order, [
+    'init-runtime',
+    'activate',
+    'dispose-composition',
+    'release-projected',
+    'scope-dispose',
+    'app-exit',
+    'dispose-runtime',
+  ])
+})
+
+test('window lifecycle defers close to disposeProjectionAsync when pending cancelled ops block sync dispose', async () => {
+  const harness = createWindowHarness()
+  const errors = []
+  let exitCode = 0
+  let projectionDisposed = false
+  let resolveAsyncDrain
+  let syncAttempts = 0
+  let beforeCloseAsyncResolved = false
+
+  installWinUIWindowLifecycle({
+    application: {
+      current: {
+        exit() {
+          harness.order.push('application-exit')
+        },
+      },
+    },
+    window: harness.window,
+    appWindow: harness.appWindow,
+    renderer: { diagnostics: idleDiagnostics },
+    beforeCloseAsync() {
+      harness.order.push('before-close-async')
+      return Promise.resolve().then(() => {
+        beforeCloseAsyncResolved = true
+      })
+    },
+    disposeRender() {
+      harness.order.push('render')
+    },
+    disposeProjection() {
+      syncAttempts += 1
+      if (!projectionDisposed) {
+        harness.order.push('projection-sync-blocked')
+        throw new Error('pending cancelled WinRT async operation')
+      }
+      harness.order.push('projection-sync-noop')
+    },
+    disposeProjectionAsync() {
+      harness.order.push('projection-async-start')
+      return new Promise((resolve) => {
+        resolveAsyncDrain = () => {
+          projectionDisposed = true
+          harness.order.push('projection-async-done')
+          resolve()
+        }
+      })
+    },
+    onDiagnostics() {
+      harness.order.push('diagnostics')
+    },
+    onError(error) {
+      errors.push(error)
+    },
+    getRequestedExitCode: () => 0,
+    setExitCode(value) {
+      exitCode = value
+    },
+  })
+
+  const firstArgs = harness.close()
+  assert.equal(firstArgs.cancel, true)
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(beforeCloseAsyncResolved, true)
+  assert.equal(typeof resolveAsyncDrain, 'function')
+  assert.deepEqual(errors, [])
+
+  resolveAsyncDrain()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(exitCode, 0)
+  assert.deepEqual(errors, [])
+  assert.equal(syncAttempts, 2)
+  assert.deepEqual(harness.order, [
+    'before-close-async',
+    'closing-unsubscribe',
+    'window-close',
+    'render',
+    'diagnostics',
+    'projection-sync-blocked',
+    'projection-async-start',
+    'projection-async-done',
+    'closing-unsubscribe',
+    'window-close',
+    'render',
+    'projection-sync-noop',
+    'closing-unsubscribe',
+    'closed-unsubscribe',
+    'application-exit',
+  ])
+})
+
+test('window lifecycle reports non-cancellation projection errors immediately without deferring', () => {
+  const harness = createWindowHarness()
+  const errors = []
+  let exitCode = 0
+  let asyncCalled = false
+
+  installWinUIWindowLifecycle({
+    application: {
+      current: { exit() {} },
+    },
+    window: harness.window,
+    appWindow: harness.appWindow,
+    renderer: { diagnostics: idleDiagnostics },
+    disposeRender() {},
+    disposeProjection() {
+      throw new Error('native release failure')
+    },
+    disposeProjectionAsync() {
+      asyncCalled = true
+      return Promise.resolve()
+    },
+    onError(error) {
+      errors.push(error)
+    },
+    getRequestedExitCode: () => 0,
+    setExitCode(value) {
+      exitCode = value
+    },
+  })
+
+  const args = harness.close()
+  assert.equal(args.cancel, true)
+  assert.equal(asyncCalled, false)
+  assert.equal(exitCode, 1)
+  assert.equal(errors.length, 1)
+  assert.match(String(errors[0]), /native release failure/)
+})
+
+test('window lifecycle restores root completion after rejected projection drain and avoids double errors on sync throw', async () => {
+  const harness = createWindowHarness()
+  const errors = []
+  let exited = false
+  let projectionDisposed = false
+
+  installWinUIWindowLifecycle({
+    application: {
+      current: {
+        exit() {
+          exited = true
+        },
+      },
+    },
+    window: harness.window,
+    appWindow: harness.appWindow,
+    renderer: { diagnostics: idleDiagnostics },
+    beforeCloseAsync() {
+      return Promise.resolve()
+    },
+    disposeRender() {},
+    disposeProjection() {
+      if (!projectionDisposed) {
+        throw new Error('Cannot dispose while cancelled WinRT async operation is winding down')
+      }
+    },
+    disposeProjectionAsync() {
+      throw new Error('sync drain failure')
+    },
+    onError(error) {
+      errors.push(error)
+    },
+    getRequestedExitCode: () => 0,
+    setExitCode() {},
+  })
+
+  harness.close()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(errors.length, 1)
+  assert.match(String(errors[0]), /sync drain failure/)
+
+  projectionDisposed = true
+  harness.closed()
+  assert.equal(exited, true)
+})
+
+test('window lifecycle preserves failure exit code when beforeClose throws before deferred projection drain', async () => {
+  const harness = createWindowHarness()
+  const errors = []
+  let exitCode = 0
+  let beforeCloseRan = false
+  let projectionDisposed = false
+
+  installWinUIWindowLifecycle({
+    application: {
+      current: { exit() {} },
+    },
+    window: harness.window,
+    appWindow: harness.appWindow,
+    renderer: { diagnostics: idleDiagnostics },
+    beforeClose() {
+      if (beforeCloseRan) {
+        return
+      }
+      beforeCloseRan = true
+      throw new Error('beforeClose exploded')
+    },
+    disposeRender() {},
+    disposeProjection() {
+      if (!projectionDisposed) {
+        throw new Error('pending cancelled WinRT async operation')
+      }
+    },
+    disposeProjectionAsync() {
+      projectionDisposed = true
+      return Promise.resolve()
+    },
+    onError(error) {
+      errors.push(error)
+    },
+    getRequestedExitCode: () => 0,
+    setExitCode(value) {
+      exitCode = value
+    },
+  })
+
+  harness.close()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(exitCode, 1)
+  assert.equal(errors.length, 1)
+  assert.match(String(errors[0]), /beforeClose exploded/)
+})

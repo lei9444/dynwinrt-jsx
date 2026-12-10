@@ -14,6 +14,7 @@ import type { Child } from '../core/vnode'
 import type { NativeCollection } from '../renderer/renderer'
 import {
   createProjectedValueOwner,
+  type ProjectedReleaseCallback,
   type ProjectedValueOwner,
 } from '../runtime/projected-owner'
 
@@ -143,6 +144,7 @@ export interface RouterNavigationViewShellOptions<
   Item extends RouterNavigationItemInstance,
   Text extends RouterNavigationTextInstance,
   ReleaseResult = void,
+  ReleaseValue = object | null | undefined,
 > {
   readonly router: Router<State, Handle>
   readonly bindings: NavigationItemBindings<Item, Text>
@@ -170,7 +172,7 @@ export interface RouterNavigationViewShellOptions<
     ReleaseResult,
     PromiseLike<unknown>
   > extends never
-    ? (value: object) => ReleaseResult
+    ? ProjectedReleaseCallback<ReleaseValue, ReleaseResult>
     : never
   readonly createProjectedOwner?: <
     Value extends object,
@@ -211,6 +213,7 @@ export function createRouterNavigationViewShell<
   Text extends RouterNavigationTextInstance =
     RouterNavigationTextInstance,
   ReleaseResult = void,
+  ReleaseValue = object,
 >(
   options: RouterNavigationViewShellOptions<
     RouteId,
@@ -218,7 +221,8 @@ export function createRouterNavigationViewShell<
     Handle,
     Item,
     Text,
-    ReleaseResult
+    ReleaseResult,
+    ReleaseValue
   >,
 ): RouterNavigationViewShell<RouteId, Item> {
   if (
@@ -265,7 +269,9 @@ export function createRouterNavigationViewShell<
     }
     return createProjectedValueOwner(
       value,
-      options.releaseProjected!,
+      options.releaseProjected as unknown as (
+        value: Value,
+      ) => unknown,
     )
   }
   const disposeProjectedOwners = (): unknown => {

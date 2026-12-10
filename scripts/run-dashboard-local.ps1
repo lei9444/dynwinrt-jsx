@@ -155,41 +155,34 @@ function Resolve-DotNet10([string]$RequestedPath) {
     throw ".NET SDK 10.x is required to build winappCli. Pass -DotNetPath with a local dotnet.exe."
 }
 
-function Write-LocalRuntimePackage(
-    [string]$PackageDirectory,
-    [string]$NativeModule
+function Build-LocalDynWinRTBindings(
+    [string]$DynWinRTRoot,
+    [string]$NodeExecutable
 ) {
-    Remove-Item $PackageDirectory -Recurse -Force -ErrorAction SilentlyContinue
-    New-Item -ItemType Directory -Force -Path $PackageDirectory | Out-Null
-    Copy-Item $NativeModule (Join-Path $PackageDirectory "dynwinrt.node") -Force
+    $bindingsRoot = Join-Path $DynWinRTRoot "bindings\js"
+    Require-Path (Join-Path $bindingsRoot "package.json") "dynwinrt JS runtime package"
+    $npmCli = Join-Path (Split-Path $NodeExecutable -Parent) "node_modules\npm\bin\npm-cli.js"
+    Require-Path $npmCli "npm CLI"
+    Invoke-Checked $NodeExecutable @(
+        $npmCli,
+        "run",
+        "build",
+        "--silent"
+    ) $bindingsRoot
 
-    $manifest = @{
-        name = "@microsoft/dynwinrt"
-        version = "0.1.0-local"
-        private = $true
-        main = "index.js"
-        types = "index.d.ts"
-    } | ConvertTo-Json
-    [IO.File]::WriteAllText(
-        (Join-Path $PackageDirectory "package.json"),
-        "$manifest`n"
-    )
-    [IO.File]::WriteAllText(
-        (Join-Path $PackageDirectory "index.js"),
-        "'use strict'`n`nmodule.exports = require('./dynwinrt.node')`n"
-    )
-    [IO.File]::WriteAllText(
-        (Join-Path $PackageDirectory "index.d.ts"),
-        @"
-export type DynWinRtStruct = unknown
-export type DynWinRtType = unknown
-export type DynWinRtValue = unknown
-export type WinGuid = unknown
-
-export function initWinappsdk(major: number, minor: number): void
-export function roInitialize(apartmentType?: number): void
-"@
-    )
+    $distRoot = Join-Path $bindingsRoot "dist"
+    foreach ($required in @(
+        (Join-Path $distRoot "dynwinrt.win32-x64-msvc.node"),
+        (Join-Path $distRoot "index.js"),
+        (Join-Path $distRoot "index.d.ts"),
+        (Join-Path $distRoot "winrt.js"),
+        (Join-Path $distRoot "winrt.d.ts"),
+        (Join-Path $distRoot "com.js"),
+        (Join-Path $distRoot "com.d.ts")
+    )) {
+        Require-Path $required "built @microsoft/dynwinrt artifact"
+    }
+    return $bindingsRoot
 }
 
 function Write-LocalCodegenPackage(
@@ -336,20 +329,18 @@ $env:DOTNET_CLI_TELEMETRY_OPTOUT = "1"
 $env:WINAPP_CLI_TELEMETRY_OPTOUT = "1"
 
 Write-Step "Building dynwinrt runtime and code generator"
+$dynwinrtBindingsRoot = Build-LocalDynWinRTBindings $dynwinrtRoot $NodePath
 $cargoTargetRoot = Join-Path $dynwinrtRoot "target\dynwinrt-jsx-local"
 Invoke-Checked "cargo.exe" @(
     "build",
     "--release",
     "--target", "x86_64-pc-windows-msvc",
     "--target-dir", $cargoTargetRoot,
-    "-p", "jswinrt_rs",
     "-p", "dynwinrt-codegen"
 ) $dynwinrtRoot
 
 $cargoOutput = Join-Path $cargoTargetRoot "x86_64-pc-windows-msvc\release"
-$runtimeModule = Join-Path $cargoOutput "jswinrt_rs.dll"
 $codegenExecutable = Join-Path $cargoOutput "dynwinrt-codegen.exe"
-Require-Path $runtimeModule "dynwinrt native module"
 Require-Path $codegenExecutable "dynwinrt code generator"
 
 Write-Step "Building dynwinrt-jsx"
@@ -393,9 +384,9 @@ Require-Path $winappWrapper "winappCli Node wrapper"
 Write-Step "Preparing local dashboard packages"
 $microsoftScope = Join-Path $localPackagesRoot "@microsoft"
 New-Item -ItemType Directory -Force -Path $microsoftScope | Out-Null
-Write-LocalRuntimePackage `
+Set-DirectoryJunction `
     (Join-Path $microsoftScope "dynwinrt") `
-    $runtimeModule
+    $dynwinrtBindingsRoot
 Write-LocalCodegenPackage `
     (Join-Path $microsoftScope "dynwinrt-codegen") `
     $codegenExecutable

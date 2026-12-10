@@ -166,8 +166,12 @@ export function ListViewPage(context: AppContext) {
           if (items.size === 0) {
             return
           }
+          const rawItem = items.getAt(items.size - 1)
+          if (!rawItem) {
+            return
+          }
           const item = projectAs(
-            items.getAt(items.size - 1),
+            rawItem,
             ListViewItem,
           )
           try {
