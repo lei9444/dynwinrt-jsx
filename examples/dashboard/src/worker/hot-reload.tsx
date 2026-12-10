@@ -16,6 +16,7 @@ import {
   type HotReloadDispatcherQueue,
   type HotReloadMessage,
 } from 'dynwinrt-jsx/worker'
+import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import type {
   DashboardAppContext,
@@ -49,7 +50,9 @@ export interface DashboardHotReloadOptions {
 
 declare const require: NodeRequire
 
-const FallbackUI = createWinUIControls(WinUIBindings)
+const FallbackUI = createWinUIControls(WinUIBindings, {
+  runtime: WinUIRuntime,
+})
 
 export function createDashboardAppLoader(): DashboardAppLoader {
   const moduleId = '../dashboard-app.js'

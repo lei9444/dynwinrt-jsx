@@ -17,7 +17,6 @@ import {
   createSymbolIcon,
   createWinUIControls,
   showContentDialog,
-  type RefObject,
   type RouterNavigationViewRouteHandle,
 } from 'dynwinrt-jsx/controls'
 import {
@@ -29,6 +28,7 @@ import {
 import {
   formatRendererDiagnostics,
 } from 'dynwinrt-jsx/diagnostics'
+import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {
   Application,
@@ -43,22 +43,21 @@ import {
   Symbol,
   SymbolIcon,
   TextBlock,
-  ToggleSwitch,
-  Window,
 } from '#winapp/bindings'
 import type { AppModel, AppRoute } from './app-model'
 import type { AppContext } from './app-shell'
 
 export type { AppContext } from './app-shell'
 
-const UI = createWinUIControls(WinUIBindings)
+const UI = createWinUIControls(WinUIBindings, {
+  runtime: WinUIRuntime,
+})
 
 const ThemeControllerContext = createContext<{
   setDark(value: boolean): void
 } | null>(null)
 
 type ButtonInstance = InstanceType<typeof Button>
-type ToggleInstance = InstanceType<typeof ToggleSwitch>
 
 function Page(props: {
   readonly title: string
@@ -194,17 +193,13 @@ function DiagnosticsPage(context: AppContext) {
 
 function SettingsPage(context: AppContext) {
   const themeController = useContext(ThemeControllerContext)
-  const toggle: RefObject<ToggleInstance> = { current: null }
   return (
     <Page title="Settings" automationId="SettingsPageHeading">
       <UI.ToggleSwitch
-        ref={toggle}
         automationId="ThemeToggle"
         header="Dark theme"
         isOn={context.model.darkTheme}
-        onToggled={() => {
-          const isOn =
-            toggle.current?.isOn ?? context.model.darkTheme.value
+        onIsOnChange={(isOn) => {
           if (!themeController) {
             throw new Error('Theme controller is unavailable.')
           }

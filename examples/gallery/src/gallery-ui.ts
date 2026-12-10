@@ -5,6 +5,7 @@ import {
   type Renderer,
   type ProjectedOwnership,
 } from 'dynwinrt-jsx'
+import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import type {
   AppBarToggleButton,
@@ -36,7 +37,9 @@ import type {
   GallerySecondaryWindowManager,
 } from './secondary-window-manager'
 
-export const UI = createWinUIControls(WinUIBindings)
+export const UI = createWinUIControls(WinUIBindings, {
+  runtime: WinUIRuntime,
+})
 
 export type NavigationInstance = NavigationView
 export type ComboBoxInstance = ComboBox

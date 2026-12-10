@@ -971,14 +971,12 @@ const VirtualizedTypeList = createItemsRepeaterControl({
       }
     },
   },
-  PropertyValue: {
-    createInt32(value) {
+  runtime: {
+    toWinrtObject(value: unknown) {
       return value
     },
-  },
-  IReference_Int32: {
-    from(value) {
-      return { value: Number(value) }
+    unboxObject(value: unknown) {
+      return value
     },
   },
 })
@@ -1017,14 +1015,12 @@ const VirtualizedTypeItemsView =
         }
       },
     },
-    PropertyValue: {
-      createInt32(value) {
+    runtime: {
+      toWinrtObject(value: unknown) {
         return value
       },
-    },
-    IReference_Int32: {
-      from(value) {
-        return { value: Number(value) }
+      unboxObject(value: unknown) {
+        return value
       },
     },
   }, {
@@ -2867,5 +2863,88 @@ const CustomV2UI = layeredCreateWinUIControls(
 ;<CustomV2UI.StackPanel spacing={8} />
 // @ts-expect-error Custom override props remain strictly typed.
 ;<CustomV2UI.CustomBadge />
+
+// v2 PR 6: Explicit DynWinRTRuntime injection and Window Close FSM types.
+import type { DynWinRTRuntime } from 'dynwinrt-jsx'
+import {
+  installWinUIWindowLifecycle,
+  type WinUIWindowClosePhase,
+  type WinUIWindowCloseState,
+} from 'dynwinrt-jsx/worker'
+
+const v2ExplicitRuntime: DynWinRTRuntime = {
+  WinAppSdkInitializeOptions: { OnPackageIdentityNoop: 16 },
+  enterWinappsdk: () => ({ disposed: false, shutdown() {} }),
+  enterRoApartment: () => ({ disposed: false, dispose() {} }),
+  sameWinrtObject: (left, right) => Object.is(left, right),
+  toWinrtObject: (value) => value,
+  unboxObject: (value) => value,
+  PropertyType: { Int32: 4 },
+}
+
+const v2RuntimePreset = createWinUIRendererPreset(
+  {},
+  { runtime: v2ExplicitRuntime },
+)
+const v2RuntimeRenderer = v2RuntimePreset.createRenderer({
+  runtime: v2ExplicitRuntime,
+})
+void v2RuntimeRenderer
+
+const v2RuntimeControls = layeredCreateWinUIControls(
+  { StackPanel: V2StackPanel },
+  { runtime: v2ExplicitRuntime },
+)
+void v2RuntimeControls
+
+const v2RuntimeHost = defineWinUIHost({
+  rootDirectory: 'C:\\app',
+  runtime: v2ExplicitRuntime,
+  state: {
+    defaultState: () => ({ version: 1 }),
+    validate: (value): value is { version: number } =>
+      typeof value === 'object' && value !== null,
+    validateState: (value): value is { version: number } =>
+      typeof value === 'object' && value !== null,
+    initialize: (loaded) => loaded.state,
+    persist: (state) => state,
+  },
+})
+void v2RuntimeHost
+
+declare const v2FsmApp: {
+  readonly current: { exit(): void }
+}
+declare const v2FsmWindow: {
+  onClosed(callback: () => void): () => void
+  close(): void
+}
+declare const v2FsmAppWindow: {
+  onClosing(callback: (sender: unknown, args: { cancel: boolean }) => void): () => void
+}
+const v2FsmController = installWinUIWindowLifecycle({
+  application: v2FsmApp,
+  window: v2FsmWindow,
+  appWindow: v2FsmAppWindow,
+  renderer: { diagnostics: {
+    nativeCreated: 0,
+    nativeDisposed: 0,
+    activeNative: 0,
+    componentsMounted: 0,
+    componentsDisposed: 0,
+    activeComponents: 0,
+    listEntriesCreated: 0,
+    listEntriesReused: 0,
+  } },
+  disposeRender() {},
+  hasPendingProjectionAsync: () => false,
+  onError() {},
+  getRequestedExitCode: () => 0,
+  setExitCode() {},
+})
+const v2CloseState: WinUIWindowCloseState = v2FsmController.state
+const v2ClosePhase: WinUIWindowClosePhase = v2CloseState.phase
+void v2ClosePhase
+
 
 

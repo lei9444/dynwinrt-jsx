@@ -2,7 +2,7 @@ import {
   createWinUIWorkerRuntime,
   defineWinUIApp,
 } from 'dynwinrt-jsx/worker'
-import { roInitialize } from '@microsoft/dynwinrt'
+import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import { renderApp } from './app'
 import { createAppModel } from './app-model'
@@ -20,8 +20,9 @@ const {
 
 const app = defineWinUIApp({
   bindings: WinUIBindings,
+  runtime: WinUIRuntime,
   initializeRuntime() {
-    roInitialize(0)
+    return WinUIRuntime.enterRoApartment(0)
   },
   configureWindow({ window }) {
     window.title = 'dynwinrt-jsx minimal'

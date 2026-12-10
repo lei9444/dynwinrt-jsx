@@ -10,6 +10,10 @@ import {
 } from '../renderer/native'
 import type { MaybeSignal, ReadonlySignal } from '../core/reactive'
 import type { Child, Key } from '../core/vnode'
+import {
+  resolveDynWinRTRuntime,
+  type DynWinRTRuntime,
+} from '../runtime/dynwinrt-loader'
 
 export interface VirtualizedItemsInstance {
   itemsSource: unknown
@@ -47,14 +51,6 @@ interface ObservableObjectVectorType {
   create(items: unknown[]): MutableObjectVector & object
 }
 
-interface PropertyValueType {
-  createInt32(value: number): unknown
-}
-
-interface ReferenceInt32Type {
-  from(value: unknown): { readonly value: number }
-}
-
 export interface VirtualizedItemsBoxing {
   toWinrtObject?(
     value: unknown,
@@ -62,13 +58,12 @@ export interface VirtualizedItemsBoxing {
   ): unknown
   unboxObject?(value: unknown): unknown
   readonly PropertyType?: {
-    readonly Int32: number
+    readonly Int32?: number
   }
 }
 
-import { loadConsumerDynWinRT } from '../runtime/dynwinrt-loader'
-
 function resolveItemsBoxing(
+  runtime: DynWinRTRuntime | undefined,
   boxing: VirtualizedItemsBoxing | undefined,
 ): {
   readonly toWinrtObject: (
@@ -78,17 +73,14 @@ function resolveItemsBoxing(
   readonly unboxObject: (value: unknown) => unknown
   readonly int32Type: number
 } {
-  const provider =
-    boxing ??
-    (loadConsumerDynWinRT() as VirtualizedItemsBoxing)
+  const explicit = runtime ?? (boxing as DynWinRTRuntime | undefined)
+  const provider = resolveDynWinRTRuntime(explicit)
   if (
-    typeof provider !== 'object' ||
-    provider === null ||
     typeof provider.toWinrtObject !== 'function' ||
     typeof provider.unboxObject !== 'function'
   ) {
     throw new TypeError(
-      'createVirtualizedItemsControl() requires either PropertyValue + IReference_Int32 or @microsoft/dynwinrt toWinrtObject() + unboxObject().',
+      'createVirtualizedItemsControl() requires a Wave 6 @microsoft/dynwinrt runtime exporting toWinrtObject() and unboxObject(). Pass it via the "runtime" or "boxing" option.',
     )
   }
   return {
@@ -113,8 +105,7 @@ interface VirtualizedItemsControlBindingsBase<
   readonly IElementFactory: ElementFactoryType
   readonly IObservableVector_Object:
     ObservableObjectVectorType
-  readonly PropertyValue?: PropertyValueType
-  readonly IReference_Int32?: ReferenceInt32Type
+  readonly runtime?: DynWinRTRuntime
   readonly boxing?: VirtualizedItemsBoxing
 }
 
@@ -185,7 +176,10 @@ export function createVirtualizedItemsControl<
     | ReturnType<typeof resolveItemsBoxing>
     | undefined
   const getBoxing = () => {
-    cachedBoxing ??= resolveItemsBoxing(bindings.boxing)
+    cachedBoxing ??= resolveItemsBoxing(
+      bindings.runtime,
+      bindings.boxing,
+    )
     return cachedBoxing
   }
   const RawControl = native<
@@ -215,57 +209,13 @@ export function createVirtualizedItemsControl<
           ),
         createItemsSourceValue: (key) => {
           const parsed = Number.parseInt(key, 10)
-          if (bindings.PropertyValue && bindings.IReference_Int32) {
-            return bindings.PropertyValue.createInt32(parsed)
-          }
           const resolved = getBoxing()
           return resolved.toWinrtObject(
             parsed,
             resolved.int32Type,
           )
         },
-        readItemsSourceKey: (value, releaseProjected) => {
-          if (bindings.PropertyValue && bindings.IReference_Int32) {
-            const ref = bindings.IReference_Int32.from(value)
-            let key: string
-            let readError: unknown
-            let hasReadError = false
-            try {
-              key = String(ref.value)
-            }
-            catch (error) {
-              readError = error
-              hasReadError = true
-              key = ''
-            }
-            let releaseError: unknown
-            if (
-              releaseProjected &&
-              typeof ref === 'object' &&
-              ref !== null &&
-              !Object.is(ref, value)
-            ) {
-              try {
-                releaseProjected(ref)
-              }
-              catch (error) {
-                releaseError = error
-              }
-            }
-            if (hasReadError) {
-              if (releaseError !== undefined) {
-                throw new AggregateError(
-                  [readError, releaseError],
-                  'ItemsRepeater key unboxing and reference release failed.',
-                )
-              }
-              throw readError
-            }
-            if (releaseError !== undefined) {
-              throw releaseError
-            }
-            return key
-          }
+        readItemsSourceKey: (value) => {
           const resolved = getBoxing()
           return String(resolved.unboxObject(value))
         },
@@ -351,8 +301,7 @@ export interface ItemsRepeaterControlBindings<
   readonly IElementFactory: ElementFactoryType
   readonly IObservableVector_Object:
     ObservableObjectVectorType
-  readonly PropertyValue?: PropertyValueType
-  readonly IReference_Int32?: ReferenceInt32Type
+  readonly runtime?: DynWinRTRuntime
   readonly boxing?: VirtualizedItemsBoxing
 }
 
@@ -377,11 +326,8 @@ export function createItemsRepeaterControl<
     IElementFactory: bindings.IElementFactory,
     IObservableVector_Object:
       bindings.IObservableVector_Object,
-    ...(bindings.PropertyValue
-      ? { PropertyValue: bindings.PropertyValue }
-      : {}),
-    ...(bindings.IReference_Int32
-      ? { IReference_Int32: bindings.IReference_Int32 }
+    ...(bindings.runtime
+      ? { runtime: bindings.runtime }
       : {}),
     ...(bindings.boxing ? { boxing: bindings.boxing } : {}),
   }

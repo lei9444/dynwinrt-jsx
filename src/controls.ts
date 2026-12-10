@@ -19,6 +19,10 @@ export {
   type RefObject,
 } from './renderer/native'
 
+export type {
+  DynWinRTRuntime,
+} from './runtime/dynwinrt-loader'
+
 export {
   createWinUIControls,
   type WinUIAnnotatedScrollBarProps,

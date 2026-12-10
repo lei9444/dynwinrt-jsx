@@ -37,7 +37,6 @@
         {
           "namespace": "Windows.Foundation",
           "classes": [
-            "PropertyValue",
             "Uri"
           ]
         },
