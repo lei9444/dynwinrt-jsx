@@ -2712,3 +2712,403 @@ test('window lifecycle preserves failure exit code when beforeClose throws befor
   assert.equal(errors.length, 1)
   assert.match(String(errors[0]), /beforeClose exploded/)
 })
+
+test('window close FSM transitions explicitly through Open -> AsyncClosing -> DrainingProjection -> Closing -> Closed using hasPendingProjectionAsync without sync dispose', async () => {
+  const harness = createWindowHarness()
+  const errors = []
+  let exitCode = 0
+  let resolveBeforeClose
+  let resolveDrain
+  let pendingAsync = true
+  let syncDisposeCalls = 0
+  let observedClosingState = null
+
+  const originalClose = harness.window.close.bind(harness.window)
+  harness.window.close = () => {
+    observedClosingState = controller.state
+    originalClose()
+  }
+
+  const controller = installWinUIWindowLifecycle({
+    application: {
+      current: {
+        exit() {
+          harness.order.push('application-exit')
+        },
+      },
+    },
+    window: harness.window,
+    appWindow: harness.appWindow,
+    renderer: { diagnostics: idleDiagnostics },
+    beforeCloseAsync() {
+      harness.order.push('before-close-async')
+      return new Promise((resolve) => {
+        resolveBeforeClose = resolve
+      })
+    },
+    disposeRender() {
+      harness.order.push('render')
+    },
+    hasPendingProjectionAsync() {
+      return pendingAsync
+    },
+    disposeProjection() {
+      syncDisposeCalls += 1
+      harness.order.push('projection-sync')
+    },
+    disposeProjectionAsync() {
+      harness.order.push('projection-async-start')
+      return new Promise((resolve) => {
+        resolveDrain = () => {
+          pendingAsync = false
+          harness.order.push('projection-async-done')
+          resolve()
+        }
+      })
+    },
+    onError(error) {
+      errors.push(error)
+    },
+    getRequestedExitCode: () => 0,
+    setExitCode(value) {
+      exitCode = value
+    },
+  })
+
+  assert.deepEqual(controller.state, {
+    phase: 'Open',
+  })
+  assert.equal(controller.closed, false)
+  assert.equal(controller.closePending, false)
+
+  // Cancelled close before our handler leaves FSM in Open.
+  assert.equal(harness.close({ cancel: true }).cancel, true)
+  assert.equal(controller.state.phase, 'Open')
+
+  // Real close enters AsyncClosing.
+  assert.equal(harness.close().cancel, true)
+  assert.deepEqual(controller.state, {
+    phase: 'AsyncClosing',
+    windowClosedDuringWait: false,
+  })
+  assert.equal(controller.closePending, true)
+
+  resolveBeforeClose()
+  await new Promise((resolve) => setImmediate(resolve))
+
+  // Preemptive hasPendingProjectionAsync() deferred BEFORE calling sync disposeProjection().
+  assert.equal(syncDisposeCalls, 0)
+  assert.deepEqual(controller.state, {
+    phase: 'DrainingProjection',
+    windowClosedDuringWait: false,
+  })
+  assert.equal(observedClosingState?.phase, 'Closing')
+  assert.equal(observedClosingState?.mode, 'final-close')
+
+  // Duplicate close while draining cancels and stays in DrainingProjection.
+  assert.equal(harness.close().cancel, true)
+  assert.equal(controller.state.phase, 'DrainingProjection')
+
+  resolveDrain()
+  await new Promise((resolve) => setImmediate(resolve))
+
+  assert.equal(exitCode, 0)
+  assert.deepEqual(errors, [])
+  assert.equal(syncDisposeCalls, 1)
+  assert.deepEqual(controller.state, { phase: 'Closed' })
+  assert.equal(controller.closed, true)
+  assert.equal(controller.closePending, false)
+})
+
+test('window close FSM defers on structured DYNWINRT_SCOPE_PENDING_ASYNC error code without matching error message regex', async () => {
+  const harness = createWindowHarness()
+  const errors = []
+  let exitCode = 0
+  let drained = false
+  let resolveDrain
+
+  const controller = installWinUIWindowLifecycle({
+    application: {
+      current: {
+        exit() {
+          harness.order.push('application-exit')
+        },
+      },
+    },
+    window: harness.window,
+    appWindow: harness.appWindow,
+    renderer: { diagnostics: idleDiagnostics },
+    disposeRender() {},
+    disposeProjection() {
+      if (!drained) {
+        const structuredError = Object.assign(
+          new Error('opaque localized error without keywords'),
+          { code: 'DYNWINRT_SCOPE_PENDING_ASYNC' },
+        )
+        throw structuredError
+      }
+    },
+    disposeProjectionAsync() {
+      return new Promise((resolve) => {
+        resolveDrain = () => {
+          drained = true
+          resolve()
+        }
+      })
+    },
+    onError(error) {
+      errors.push(error)
+    },
+    getRequestedExitCode: () => 0,
+    setExitCode(value) {
+      exitCode = value
+    },
+  })
+
+  assert.equal(harness.close().cancel, true)
+  assert.equal(controller.state.phase, 'DrainingProjection')
+  assert.deepEqual(errors, [])
+
+  resolveDrain()
+  await new Promise((resolve) => setImmediate(resolve))
+
+  assert.equal(controller.state.phase, 'Closed')
+  assert.equal(exitCode, 0)
+  assert.deepEqual(errors, [])
+})
+
+test('worker app preemptively drains projectionScope when hasPendingAsync or pendingAsyncCount > 0', async () => {
+  for (const mode of ['hasPendingAsync', 'pendingAsyncCount']) {
+    const harness = createWindowHarness()
+    const errors = []
+    let syncDisposeCalls = 0
+    let asyncDisposeCalls = 0
+    let disposed = false
+    let pendingCount = 2
+
+    const exitCode = await runWinUIWorkerApp({
+      application: {
+        current: { exit() {} },
+        async startScheduled(callback) {
+          callback()
+          harness.close()
+          await new Promise((resolve) => setImmediate(resolve))
+        },
+        create(callback) {
+          callback()
+        },
+      },
+      createRenderer() {
+        return {
+          diagnostics: idleDiagnostics,
+          render() {
+            return {
+              container: {},
+              roots: [],
+              disposed: false,
+              update() {},
+              dispose() {},
+            }
+          },
+        }
+      },
+      createWindow() {
+        return {
+          appWindow: harness.appWindow,
+          onClosed(callback) {
+            return harness.window.onClosed(callback)
+          },
+          close() {
+            harness.window.close()
+          },
+          activate() {},
+        }
+      },
+      createProjectionScope() {
+        return {
+          get disposed() {
+            return disposed
+          },
+          ...(mode === 'hasPendingAsync'
+            ? {
+                get hasPendingAsync() {
+                  return pendingCount > 0
+                },
+              }
+            : {
+                get pendingAsyncCount() {
+                  return pendingCount
+                },
+              }),
+          dispose() {
+            syncDisposeCalls += 1
+            if (pendingCount > 0) {
+              throw new Error('sync dispose should not have been called while pending')
+            }
+            disposed = true
+          },
+          async disposeAsync() {
+            asyncDisposeCalls += 1
+            pendingCount = 0
+            disposed = true
+          },
+        }
+      },
+      mount() {
+        return { child: 'tree' }
+      },
+      onError(error) {
+        errors.push(error)
+      },
+    })
+
+    assert.equal(exitCode, 0, mode)
+    assert.deepEqual(errors, [], mode)
+    assert.equal(syncDisposeCalls, 0, mode)
+    assert.equal(asyncDisposeCalls, 1, mode)
+    assert.equal(disposed, true, mode)
+  }
+})
+
+test('defineWinUIApp uses explicit runtime for enterRoApartment and sameWinrtObject regardless of process.cwd()', async (t) => {
+  const fs = require('node:fs')
+  const os = require('node:os')
+  const path = require('node:path')
+  const { sameProjectedObject } = require('../dist/index.js')
+
+  const unrelatedCwd = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'dynwinrt-jsx-worker-cwd-'),
+  )
+  const previousCwd = process.cwd()
+  process.chdir(unrelatedCwd)
+  t.after(() => {
+    process.chdir(previousCwd)
+    fs.rmSync(unrelatedCwd, { recursive: true, force: true })
+  })
+
+  const harness = createDefinedAppHarness()
+  const Text = native(harness.bindings.TextBlock)
+  const runtimeEvents = []
+  const explicitRuntime = {
+    enterRoApartment(type) {
+      runtimeEvents.push(['enterRoApartment', type])
+      return {
+        disposed: false,
+        dispose() {
+          this.disposed = true
+          runtimeEvents.push(['disposeRoApartment'])
+        },
+      }
+    },
+    sameWinrtObject(left, right) {
+      runtimeEvents.push(['sameWinrtObject'])
+      return left?.comPtr !== undefined && left.comPtr === right?.comPtr
+    },
+  }
+
+  let sameResult = false
+  let seenContextRuntime = null
+  const app = defineWinUIApp({
+    bindings: harness.bindings,
+    runtime: explicitRuntime,
+    mount({ runtime: contextRuntime }) {
+      seenContextRuntime = contextRuntime
+      function Probe() {
+        sameResult = sameProjectedObject({ comPtr: 11 }, { comPtr: 11 })
+        return Text({ text: 'Explicit runtime' })
+      }
+      return {
+        child: jsx(Probe, {}),
+        afterActivate({ window }) {
+          window.close()
+        },
+      }
+    },
+    onError(error) {
+      throw error
+    },
+  })
+
+  assert.equal(await app.run(), 0)
+  assert.equal(seenContextRuntime, explicitRuntime)
+  assert.equal(sameResult, true)
+  assert.deepEqual(runtimeEvents, [
+    ['enterRoApartment', 0],
+    ['sameWinrtObject'],
+    ['disposeRoApartment'],
+  ])
+})
+
+test('window close FSM completes root teardown when Closed retry runs synchronously inside dispatcherQueue.tryEnqueue', () => {
+  const releases = []
+  let closing
+  let closed
+  let projectionAttempts = 0
+  const window = {
+    dispatcherQueue: {
+      tryEnqueue(callback) {
+        callback()
+        return true
+      },
+    },
+    close() {
+      closed()
+    },
+    onClosed(callback) {
+      closed = callback
+      return () => {}
+    },
+  }
+  const appWindow = {
+    onClosing(callback) {
+      closing = callback
+      return () => {}
+    },
+  }
+
+  const controller = installWinUIWindowLifecycle({
+    application: {
+      current: {
+        exit() {
+          releases.push('application-exit')
+        },
+      },
+    },
+    window,
+    appWindow,
+    renderer: { diagnostics: idleDiagnostics },
+    beforeCloseAsync() {},
+    disposeRender() {},
+    disposeProjection() {
+      projectionAttempts += 1
+      if (projectionAttempts === 1) {
+        throw new Error('projection failed once')
+      }
+    },
+    releaseAppWindow() {
+      releases.push('app-window')
+    },
+    releaseWindow() {
+      releases.push('window')
+    },
+    releaseApplicationCurrent() {
+      releases.push('application')
+    },
+    onError() {},
+    getRequestedExitCode: () => 0,
+    setExitCode() {},
+  })
+
+  closing(undefined, { cancel: false })
+
+  assert.equal(projectionAttempts, 2)
+  assert.equal(controller.state.phase, 'Closed')
+  assert.equal(controller.closed, true)
+  assert.equal(controller.closePending, false)
+  assert.deepEqual(releases, [
+    'app-window',
+    'window',
+    'application-exit',
+    'application',
+  ])
+})

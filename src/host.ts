@@ -108,6 +108,14 @@ export {
   type RendererHeartbeatTimeoutSummary,
 } from './runtime/heartbeat'
 
+export type {
+  DynWinRTRuntime,
+  RoApartmentContextLike,
+  WinAppSdkContextLike,
+  WinAppSdkEnterOptions,
+  WinAppSdkInitializeOptionsLike,
+} from './runtime/dynwinrt-loader'
+
 export {
   defineWinUIHost,
   type DefinedWinUIHost,

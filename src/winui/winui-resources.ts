@@ -3,9 +3,6 @@ import {
   isThemeResourceReference,
 } from './resource'
 import {
-  supportsDirectResourceKeys,
-} from './winui-autobox'
-import {
   onCleanup,
   runInScope,
 } from '../core/reactive'
@@ -34,7 +31,6 @@ interface ResourceDictionaryVector {
 interface ResourceDictionary extends ResourceMap {
   readonly mergedDictionaries?: ResourceDictionaryVector | null
   readonly themeDictionaries?: ResourceMap | null
-  as?(interfaceType: unknown): ResourceMap
 }
 
 interface FrameworkElement {
@@ -75,10 +71,6 @@ interface ResourceDictionaryConstructor {
   new (): ResourceDictionary
 }
 
-interface PropertyValueType {
-  createString(value: string): unknown
-}
-
 interface ApplicationType {
   readonly current: {
     readonly resources: ResourceDictionary
@@ -97,8 +89,6 @@ export interface WinUIResourceBindings {
   readonly Application?: ApplicationType
   readonly ApplicationTheme?: EnumType
   readonly ElementTheme?: EnumType
-  readonly IMap_Object_Object?: unknown
-  readonly PropertyValue?: PropertyValueType
   readonly ResourceDictionary?: ResourceDictionaryConstructor
 }
 
@@ -144,7 +134,6 @@ function enumMatches(
   )
 }
 
-type ResourceKeyFactory = (key: string) => unknown
 type ResourceReleaseCallback = (value: object) => void
 type SameWinrtObjectComparator = (
   left: unknown,
@@ -177,80 +166,8 @@ function hasVisitedObject(
   )
 }
 
-function withResourceKey<T>(
-  createKey: ResourceKeyFactory,
-  key: string,
-  release: ResourceReleaseCallback | undefined,
-  use: (resourceKey: unknown) => T,
-): T {
-  const resourceKey = createKey(key)
-  let result: T
-  let useError: unknown
-  let hasUseError = false
-  try {
-    result = use(resourceKey)
-  }
-  catch (error) {
-    useError = error
-    hasUseError = true
-    result = undefined as T
-  }
-  const releaseError = releaseResourceObject(resourceKey, release)
-  if (hasUseError) {
-    if (releaseError !== undefined) {
-      throw new AggregateError(
-        [useError, releaseError],
-        `Resource key "${key}" operation and release failed.`,
-      )
-    }
-    throw useError
-  }
-  if (releaseError !== undefined) {
-    throw releaseError
-  }
-  return result
-}
-
-function withResourceMap<T>(
-  dictionary: ResourceDictionary,
-  bindings: WinUIResourceBindings,
-  release: ResourceReleaseCallback | undefined,
-  use: (map: ResourceMap) => T,
-): T {
-  const map = asResourceMap(dictionary, bindings)
-  const owned = !Object.is(map, dictionary)
-  let result: T
-  let useError: unknown
-  let hasUseError = false
-  try {
-    result = use(map)
-  }
-  catch (error) {
-    useError = error
-    hasUseError = true
-    result = undefined as T
-  }
-  const releaseError = owned
-    ? releaseResourceObject(map, release)
-    : undefined
-  if (hasUseError) {
-    if (releaseError !== undefined) {
-      throw new AggregateError(
-        [useError, releaseError],
-        'Resource map operation and release failed.',
-      )
-    }
-    throw useError
-  }
-  if (releaseError !== undefined) {
-    throw releaseError
-  }
-  return result
-}
-
 function asResourceMap(
   dictionary: ResourceDictionary,
-  bindings: WinUIResourceBindings,
 ): ResourceMap {
   if (
     typeof dictionary.lookup === 'function' &&
@@ -260,61 +177,39 @@ function asResourceMap(
   ) {
     return dictionary
   }
-  if (dictionary.as && bindings.IMap_Object_Object) {
-    return dictionary.as(bindings.IMap_Object_Object)
-  }
   throw new TypeError('The projected ResourceDictionary is not map-compatible.')
 }
 
 function readEntry(
   dictionary: ResourceDictionary,
-  bindings: WinUIResourceBindings,
-  createKey: ResourceKeyFactory,
   key: string,
-  release: ResourceReleaseCallback | undefined,
 ): ResourceSnapshot {
-  return withResourceMap(dictionary, bindings, release, (map) =>
-    withResourceKey(createKey, key, release, (resourceKey) => {
-      if (!map.hasKey(resourceKey)) {
-        return { exists: false }
-      }
-      return {
-        exists: true,
-        value: map.lookup(resourceKey),
-      }
-    }),
-  )
+  const map = asResourceMap(dictionary)
+  if (!map.hasKey(key)) {
+    return { exists: false }
+  }
+  return {
+    exists: true,
+    value: map.lookup(key),
+  }
 }
 
 function writeEntry(
   dictionary: ResourceDictionary,
-  bindings: WinUIResourceBindings,
-  createKey: ResourceKeyFactory,
   key: string,
   value: unknown,
-  release: ResourceReleaseCallback | undefined,
 ): void {
-  withResourceMap(dictionary, bindings, release, (map) => {
-    withResourceKey(createKey, key, release, (resourceKey) => {
-      map.insert(resourceKey, value)
-    })
-  })
+  asResourceMap(dictionary).insert(key, value)
 }
 
 function removeEntry(
   dictionary: ResourceDictionary,
-  bindings: WinUIResourceBindings,
-  createKey: ResourceKeyFactory,
   key: string,
-  release: ResourceReleaseCallback | undefined,
 ): void {
-  withResourceMap(dictionary, bindings, release, (map) => {
-    withResourceKey(createKey, key, release, (resourceKey) => {
-      if (map.hasKey(resourceKey)) {
-        map.remove(resourceKey)
-      }
-    })
-  })
+  const map = asResourceMap(dictionary)
+  if (map.hasKey(key)) {
+    map.remove(key)
+  }
 }
 
 function getMergedDictionaries(
@@ -333,27 +228,20 @@ function getMergedDictionaries(
 
 function lookupMapValue(
   map: ResourceMap,
-  createKey: ResourceKeyFactory,
   key: string,
-  release: ResourceReleaseCallback | undefined,
 ): ResourceSnapshot {
-  return withResourceKey(createKey, key, release, (resourceKey) => {
-    if (!map.hasKey(resourceKey)) {
-      return { exists: false }
-    }
-    return {
-      exists: true,
-      value: map.lookup(resourceKey),
-    }
-  })
+  if (!map.hasKey(key)) {
+    return { exists: false }
+  }
+  return {
+    exists: true,
+    value: map.lookup(key),
+  }
 }
 
 function resolveStaticResource(
   dictionary: ResourceDictionary,
-  bindings: WinUIResourceBindings,
-  createKey: ResourceKeyFactory,
   key: string,
-  release: ResourceReleaseCallback | undefined,
   sameWinrtObject: SameWinrtObjectComparator | undefined,
   visited: ResourceDictionary[] = [],
 ): ResourceSnapshot {
@@ -362,23 +250,14 @@ function resolveStaticResource(
   }
   visited.push(dictionary)
 
-  const direct = readEntry(
-    dictionary,
-    bindings,
-    createKey,
-    key,
-    release,
-  )
+  const direct = readEntry(dictionary, key)
   if (direct.exists) {
     return direct
   }
   for (const merged of getMergedDictionaries(dictionary)) {
     const resolved = resolveStaticResource(
       merged,
-      bindings,
-      createKey,
       key,
-      release,
       sameWinrtObject,
       visited,
     )
@@ -391,11 +270,8 @@ function resolveStaticResource(
 
 function resolveThemeResource(
   dictionary: ResourceDictionary,
-  bindings: WinUIResourceBindings,
-  createKey: ResourceKeyFactory,
   key: string,
   themeName: string,
-  release: ResourceReleaseCallback | undefined,
   sameWinrtObject: SameWinrtObjectComparator | undefined,
   visited: ResourceDictionary[] = [],
 ): ResourceSnapshot {
@@ -407,12 +283,7 @@ function resolveThemeResource(
   const themeDictionaries = dictionary.themeDictionaries
   if (themeDictionaries) {
     for (const candidate of [...new Set([themeName, 'Default'])]) {
-      const theme = lookupMapValue(
-        themeDictionaries,
-        createKey,
-        candidate,
-        release,
-      )
+      const theme = lookupMapValue(themeDictionaries, candidate)
       if (
         theme.exists &&
         isObject(theme.value) &&
@@ -421,10 +292,7 @@ function resolveThemeResource(
       ) {
         const resolved = resolveStaticResource(
           theme.value as unknown as ResourceDictionary,
-          bindings,
-          createKey,
           key,
-          release,
           sameWinrtObject,
         )
         if (resolved.exists) {
@@ -434,13 +302,7 @@ function resolveThemeResource(
     }
   }
 
-  const direct = readEntry(
-    dictionary,
-    bindings,
-    createKey,
-    key,
-    release,
-  )
+  const direct = readEntry(dictionary, key)
   if (direct.exists) {
     return direct
   }
@@ -448,11 +310,8 @@ function resolveThemeResource(
   for (const merged of getMergedDictionaries(dictionary)) {
     const resolved = resolveThemeResource(
       merged,
-      bindings,
-      createKey,
       key,
       themeName,
-      release,
       sameWinrtObject,
       visited,
     )
@@ -533,20 +392,9 @@ export function createWinUIResourceRuntime(
   releaseProjected?: ResourceReleaseCallback,
   sameWinrtObject?: SameWinrtObjectComparator,
 ): WinUIResourceRuntime | undefined {
-  const directKeys =
-    !bindings.PropertyValue?.createString &&
-    supportsDirectResourceKeys(bindings)
-  if (
-    !bindings.Application ||
-    (!bindings.IMap_Object_Object && !directKeys) ||
-    (!bindings.PropertyValue?.createString && !directKeys)
-  ) {
+  if (!bindings.Application) {
     return undefined
   }
-  const createKey: ResourceKeyFactory =
-    bindings.PropertyValue?.createString
-      ? (key) => bindings.PropertyValue!.createString(key)
-      : (key) => key
 
   let accessibilitySettings: AccessibilitySettings | undefined
   let uiSettings: UISettings | undefined
@@ -862,19 +710,13 @@ export function createWinUIResourceRuntime(
       const resolved = themeName
         ? resolveThemeResource(
             dictionary,
-            bindings,
-            createKey,
             key,
             themeName,
-            releaseProjected,
             sameWinrtObject,
           )
         : resolveStaticResource(
             dictionary,
-            bindings,
-            createKey,
             key,
-            releaseProjected,
             sameWinrtObject,
           )
       if (resolved.exists) {
@@ -1112,37 +954,18 @@ export function createWinUIResourceRuntime(
     try {
       for (const key of state.currentValues.keys()) {
         if (!nextKeys.has(key)) {
-          removeEntry(
-            state.dictionary,
-            bindings,
-            createKey,
-            key,
-            releaseProjected,
-          )
+          removeEntry(state.dictionary, key)
         }
       }
       for (const [key, entry] of resolved) {
-        writeEntry(
-          state.dictionary,
-          bindings,
-          createKey,
-          key,
-          entry,
-          releaseProjected,
-        )
+        writeEntry(state.dictionary, key, entry)
       }
     }
     catch (error) {
       let rollbackError: unknown
       for (const key of affectedKeys) {
         try {
-          removeEntry(
-            state.dictionary,
-            bindings,
-            createKey,
-            key,
-            releaseProjected,
-          )
+          removeEntry(state.dictionary, key)
         }
         catch (rollbackFailure) {
           rollbackError ??= rollbackFailure
@@ -1150,14 +973,7 @@ export function createWinUIResourceRuntime(
       }
       for (const [key, entry] of state.currentValues) {
         try {
-          writeEntry(
-            state.dictionary,
-            bindings,
-            createKey,
-            key,
-            entry,
-            releaseProjected,
-          )
+          writeEntry(state.dictionary, key, entry)
         }
         catch (rollbackFailure) {
           rollbackError ??= rollbackFailure

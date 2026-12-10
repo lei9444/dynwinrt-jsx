@@ -11,7 +11,7 @@ import {
   type WinUIWorkerHostStatus,
   type WinUIWorkerRuntimeHotReloadMessage,
 } from 'dynwinrt-jsx/worker'
-import { enterRoApartment } from '@microsoft/dynwinrt'
+import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {
   ApplicationTheme,
@@ -86,13 +86,14 @@ const errorTree = (error: unknown): Child => (
 
 const app = defineWinUIApp({
   bindings: WinUIBindings,
+  runtime: WinUIRuntime,
   rendererOptions: {
     inspector: {
       enabled: true,
     },
   },
   initializeRuntime() {
-    return enterRoApartment(0)
+    return WinUIRuntime.enterRoApartment(0)
   },
   configureWindow({
     bindings,

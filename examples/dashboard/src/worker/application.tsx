@@ -14,6 +14,7 @@ import {
   rendererHeartbeatSharedStateIndex,
   type RendererHeartbeat,
 } from 'dynwinrt-jsx/worker'
+import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {
   ApplicationTheme,
@@ -92,6 +93,8 @@ export function runDashboardApplication(
 
   const app = defineWinUIApp({
     bindings: WinUIBindings,
+    runtime: WinUIRuntime,
+    initializeRuntime: false,
     diagnostics,
     configureWindow({
       bindings,

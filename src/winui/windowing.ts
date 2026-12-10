@@ -247,6 +247,45 @@ interface ScopeState<
   disposed: boolean
 }
 
+type SecondaryWindowState =
+  | {
+      readonly phase: 'Creating'
+      readonly nativeClosed: boolean
+      readonly releasePending: boolean
+    }
+  | {
+      readonly phase: 'Open'
+    }
+  | {
+      readonly phase: 'Closing'
+      readonly wasOpen: boolean
+      readonly nativeClosed: boolean
+      readonly releasing: boolean
+    }
+  | {
+      readonly phase: 'Released'
+    }
+
+function isSecondaryNativeClosed(
+  state: SecondaryWindowState,
+): boolean {
+  switch (state.phase) {
+    case 'Creating':
+    case 'Closing':
+      return state.nativeClosed
+    case 'Open':
+      return false
+    case 'Released':
+      return true
+  }
+}
+
+function isSecondaryReleased(
+  record: { readonly state: SecondaryWindowState },
+): boolean {
+  return record.state.phase === 'Released'
+}
+
 interface XamlWindowRecord<
   Window extends SecondaryXamlWindowInstance<AppWindow>,
   AppWindow extends SecondaryAppWindowInstance,
@@ -267,16 +306,11 @@ interface XamlWindowRecord<
   closingSubscription: Cleanup | undefined
   destroyingSubscription: Cleanup | undefined
   closedSubscription: Cleanup | undefined
+  state: SecondaryWindowState
   closeInProgress: boolean
   closingEventActive: boolean
   forcingClose: boolean
-  nativeClosed: boolean
   renderDisposed: boolean
-  released: boolean
-  releaseInProgress: boolean
-  creating: boolean
-  releasePending: boolean
-  ready: boolean
   suppressOnClosed: boolean
 }
 
@@ -292,13 +326,8 @@ interface AppWindowRecord<
   readonly onClosed: (() => void) | undefined
   closingSubscription: Cleanup | undefined
   destroyingSubscription: Cleanup | undefined
+  state: SecondaryWindowState
   forcingClose: boolean
-  nativeDestroyed: boolean
-  released: boolean
-  releaseInProgress: boolean
-  creating: boolean
-  releasePending: boolean
-  ready: boolean
   suppressOnClosed: boolean
 }
 
@@ -361,18 +390,36 @@ export function createSecondaryWindowManager<
   const releaseXamlWindow = (
     record: XamlWindowRecord<Window, AppWindow>,
   ) => {
-    if (record.released) {
+    if (record.state.phase === 'Released') {
       return
     }
-    if (record.creating) {
-      record.releasePending = true
+    if (record.state.phase === 'Creating') {
+      record.state = {
+        ...record.state,
+        releasePending: true,
+      }
       return
     }
-    if (record.releaseInProgress) {
+    if (
+      record.state.phase === 'Closing' &&
+      record.state.releasing
+    ) {
       return
     }
-    record.releaseInProgress = true
-    record.releasePending = false
+    const wasOpen =
+      record.state.phase === 'Open'
+        ? true
+        : record.state.wasOpen
+    const nativeClosed =
+      record.state.phase === 'Closing'
+        ? record.state.nativeClosed
+        : false
+    record.state = {
+      phase: 'Closing',
+      wasOpen,
+      nativeClosed,
+      releasing: true,
+    }
 
     let firstError: unknown
     try {
@@ -434,10 +481,10 @@ export function createSecondaryWindowManager<
         !record.destroyingSubscription &&
         !record.closedSubscription
       ) {
-        record.released = true
+        record.state = { phase: 'Released' }
         xamlWindows.delete(record)
         record.owner.xamlWindows.delete(record)
-        if (record.ready && !record.suppressOnClosed) {
+        if (wasOpen && !record.suppressOnClosed) {
           try {
             record.onClosed?.()
           }
@@ -448,7 +495,12 @@ export function createSecondaryWindowManager<
       }
     }
     finally {
-      record.releaseInProgress = false
+      if (record.state.phase === 'Closing') {
+        record.state = {
+          ...record.state,
+          releasing: false,
+        }
+      }
     }
 
     if (firstError !== undefined) {
@@ -459,18 +511,36 @@ export function createSecondaryWindowManager<
   const releaseAppWindow = (
     record: AppWindowRecord<Window, AppWindow>,
   ) => {
-    if (record.released) {
+    if (record.state.phase === 'Released') {
       return
     }
-    if (record.creating) {
-      record.releasePending = true
+    if (record.state.phase === 'Creating') {
+      record.state = {
+        ...record.state,
+        releasePending: true,
+      }
       return
     }
-    if (record.releaseInProgress) {
+    if (
+      record.state.phase === 'Closing' &&
+      record.state.releasing
+    ) {
       return
     }
-    record.releaseInProgress = true
-    record.releasePending = false
+    const wasOpen =
+      record.state.phase === 'Open'
+        ? true
+        : record.state.wasOpen
+    const nativeClosed =
+      record.state.phase === 'Closing'
+        ? record.state.nativeClosed
+        : false
+    record.state = {
+      phase: 'Closing',
+      wasOpen,
+      nativeClosed,
+      releasing: true,
+    }
 
     let firstError: unknown
     try {
@@ -497,10 +567,10 @@ export function createSecondaryWindowManager<
         !record.closingSubscription &&
         !record.destroyingSubscription
       ) {
-        record.released = true
+        record.state = { phase: 'Released' }
         appWindows.delete(record)
         record.owner.appWindows.delete(record)
-        if (record.ready && !record.suppressOnClosed) {
+        if (wasOpen && !record.suppressOnClosed) {
           try {
             record.onClosed?.()
           }
@@ -511,7 +581,12 @@ export function createSecondaryWindowManager<
       }
     }
     finally {
-      record.releaseInProgress = false
+      if (record.state.phase === 'Closing') {
+        record.state = {
+          ...record.state,
+          releasing: false,
+        }
+      }
     }
 
     if (firstError !== undefined) {
@@ -522,10 +597,10 @@ export function createSecondaryWindowManager<
   const requestXamlWindowClose = (
     record: XamlWindowRecord<Window, AppWindow>,
   ) => {
-    if (record.released) {
+    if (record.state.phase === 'Released') {
       return
     }
-    if (record.nativeClosed) {
+    if (isSecondaryNativeClosed(record.state)) {
       releaseXamlWindow(record)
       return
     }
@@ -541,11 +616,42 @@ export function createSecondaryWindowManager<
     }
   }
 
+  const markNativeClosed = (
+    record:
+      | XamlWindowRecord<Window, AppWindow>
+      | AppWindowRecord<Window, AppWindow>,
+  ) => {
+    switch (record.state.phase) {
+      case 'Creating':
+        record.state = {
+          ...record.state,
+          nativeClosed: true,
+        }
+        return
+      case 'Open':
+        record.state = {
+          phase: 'Closing',
+          wasOpen: true,
+          nativeClosed: true,
+          releasing: false,
+        }
+        return
+      case 'Closing':
+        record.state = {
+          ...record.state,
+          nativeClosed: true,
+        }
+        return
+      case 'Released':
+        return
+    }
+  }
+
   const forceCloseXamlWindow = (
     record: XamlWindowRecord<Window, AppWindow>,
     finalizeDestroyed = false,
   ) => {
-    if (record.released) {
+    if (record.state.phase === 'Released') {
       return
     }
 
@@ -553,7 +659,7 @@ export function createSecondaryWindowManager<
     let destroySucceeded = false
     record.forcingClose = true
     try {
-      if (!record.nativeClosed) {
+      if (!isSecondaryNativeClosed(record.state)) {
         try {
           requestXamlWindowClose(record)
         }
@@ -563,7 +669,7 @@ export function createSecondaryWindowManager<
       }
 
       if (
-        !record.nativeClosed &&
+        !isSecondaryNativeClosed(record.state) &&
         !record.renderDisposed
       ) {
         try {
@@ -575,7 +681,7 @@ export function createSecondaryWindowManager<
       }
 
       if (
-        !record.nativeClosed &&
+        !isSecondaryNativeClosed(record.state) &&
         record.renderDisposed
       ) {
         try {
@@ -590,16 +696,16 @@ export function createSecondaryWindowManager<
       if (
         finalizeDestroyed &&
         destroySucceeded &&
-        !record.nativeClosed
+        !isSecondaryNativeClosed(record.state)
       ) {
-        record.nativeClosed = true
+        markNativeClosed(record)
       }
-      if (!record.nativeClosed) {
+      if (!isSecondaryNativeClosed(record.state)) {
         firstError ??= new Error(
           `Secondary XAML Window '${record.title}' did not close during teardown.`,
         )
       }
-      else if (!record.released) {
+      else if (!isSecondaryReleased(record)) {
         try {
           releaseXamlWindow(record)
         }
@@ -621,7 +727,7 @@ export function createSecondaryWindowManager<
     record: AppWindowRecord<Window, AppWindow>,
     finalizeDestroyed = false,
   ) => {
-    if (record.released) {
+    if (record.state.phase === 'Released') {
       return
     }
 
@@ -629,7 +735,7 @@ export function createSecondaryWindowManager<
     let destroySucceeded = false
     record.forcingClose = true
     try {
-      if (!record.nativeDestroyed) {
+      if (!isSecondaryNativeClosed(record.state)) {
         try {
           record.appWindow.destroy()
           destroySucceeded = true
@@ -641,11 +747,14 @@ export function createSecondaryWindowManager<
       if (
         finalizeDestroyed &&
         destroySucceeded &&
-        !record.nativeDestroyed
+        !isSecondaryNativeClosed(record.state)
       ) {
-        record.nativeDestroyed = true
+        markNativeClosed(record)
       }
-      if (record.nativeDestroyed && !record.released) {
+      if (
+        isSecondaryNativeClosed(record.state) &&
+        !isSecondaryReleased(record)
+      ) {
         try {
           releaseAppWindow(record)
         }
@@ -653,7 +762,7 @@ export function createSecondaryWindowManager<
           firstError ??= error
         }
       }
-      if (!record.nativeDestroyed) {
+      if (!isSecondaryNativeClosed(record.state)) {
         firstError ??= new Error(
           `Secondary AppWindow '${record.appWindow.title}' did not close during teardown.`,
         )
@@ -702,12 +811,12 @@ export function createSecondaryWindowManager<
       }
     }
     for (const record of ownedXamlWindows) {
-      if (!record.released) {
+      if (record.state.phase !== 'Released') {
         record.suppressOnClosed = false
       }
     }
     for (const record of ownedAppWindows) {
-      if (!record.released) {
+      if (record.state.phase !== 'Released') {
         record.suppressOnClosed = false
       }
     }
@@ -757,16 +866,15 @@ export function createSecondaryWindowManager<
           closingSubscription: undefined,
           destroyingSubscription: undefined,
           closedSubscription: undefined,
+          state: {
+            phase: 'Creating',
+            nativeClosed: false,
+            releasePending: false,
+          },
           closeInProgress: false,
           closingEventActive: false,
           forcingClose: false,
-          nativeClosed: false,
           renderDisposed: true,
-          released: false,
-          releaseInProgress: false,
-          creating: true,
-          releasePending: false,
-          ready: false,
           suppressOnClosed: false,
         }
         xamlWindows.add(record)
@@ -774,7 +882,7 @@ export function createSecondaryWindowManager<
 
         try {
           record.closedSubscription = window.onClosed(() => {
-            record.nativeClosed = true
+            markNativeClosed(record)
             releaseXamlWindow(record)
           })
           window.title = windowOptions.title
@@ -788,7 +896,10 @@ export function createSecondaryWindowManager<
           if (windowCleanup) {
             record.cleanups.push(windowCleanup)
           }
-          if (record.nativeClosed || record.released) {
+          if (
+            isSecondaryNativeClosed(record.state) ||
+            isSecondaryReleased(record)
+          ) {
             throw new Error(
               `Secondary XAML Window '${record.title}' closed during configuration.`,
             )
@@ -800,7 +911,10 @@ export function createSecondaryWindowManager<
             window,
           )
           record.renderDisposed = false
-          if (record.nativeClosed || record.released) {
+          if (
+            isSecondaryNativeClosed(record.state) ||
+            isSecondaryReleased(record)
+          ) {
             throw new Error(
               `Secondary XAML Window '${record.title}' closed during creation.`,
             )
@@ -819,7 +933,7 @@ export function createSecondaryWindowManager<
               try {
                 const incomingCancel = args.cancel
                 let callbackError: unknown
-                if (record.ready) {
+                if (record.state.phase === 'Open') {
                   try {
                     record.onClosing?.(record.window, args)
                   }
@@ -842,16 +956,26 @@ export function createSecondaryWindowManager<
               }
             })
           window.activate()
-          if (record.nativeClosed || record.releasePending) {
+          if (
+            record.state.phase !== 'Creating' ||
+            record.state.nativeClosed ||
+            record.state.releasePending
+          ) {
             throw new Error(
               `Secondary XAML Window '${record.title}' closed during activation.`,
             )
           }
-          record.ready = true
-          record.creating = false
+          record.state = { phase: 'Open' }
         }
         catch (error) {
-          record.creating = false
+          if (record.state.phase === 'Creating') {
+            record.state = {
+              phase: 'Closing',
+              wasOpen: false,
+              nativeClosed: record.state.nativeClosed,
+              releasing: false,
+            }
+          }
           record.suppressOnClosed = true
           let cleanupError: unknown
           try {
@@ -861,7 +985,7 @@ export function createSecondaryWindowManager<
             cleanupError = failure
           }
           finally {
-            if (!record.released) {
+            if (record.state.phase !== 'Released') {
               record.suppressOnClosed = false
             }
           }
@@ -876,7 +1000,7 @@ export function createSecondaryWindowManager<
           window,
           appWindow: window.appWindow,
           get closed() {
-            return record.nativeClosed
+            return isSecondaryNativeClosed(record.state)
           },
           close() {
             requestXamlWindowClose(record)
@@ -893,13 +1017,12 @@ export function createSecondaryWindowManager<
           onClosed: windowOptions.onClosed,
           closingSubscription: undefined,
           destroyingSubscription: undefined,
+          state: {
+            phase: 'Creating',
+            nativeClosed: false,
+            releasePending: false,
+          },
           forcingClose: false,
-          nativeDestroyed: false,
-          released: false,
-          releaseInProgress: false,
-          creating: true,
-          releasePending: false,
-          ready: false,
           suppressOnClosed: false,
         }
         appWindows.add(record)
@@ -908,14 +1031,14 @@ export function createSecondaryWindowManager<
         try {
           record.destroyingSubscription =
             appWindow.onDestroying(() => {
-              record.nativeDestroyed = true
+              markNativeClosed(record)
               releaseAppWindow(record)
             })
           record.closingSubscription =
             appWindow.onClosing((_sender, args) => {
               const incomingCancel = args.cancel
               let callbackError: unknown
-              if (record.ready) {
+              if (record.state.phase === 'Open') {
                 try {
                   record.onClosing?.(record.appWindow, args)
                 }
@@ -940,18 +1063,25 @@ export function createSecondaryWindowManager<
           })
           appWindow.show()
           if (
-            record.nativeDestroyed ||
-            record.releasePending
+            record.state.phase !== 'Creating' ||
+            record.state.nativeClosed ||
+            record.state.releasePending
           ) {
             throw new Error(
               `Secondary AppWindow '${windowOptions.title}' closed during creation.`,
             )
           }
-          record.ready = true
-          record.creating = false
+          record.state = { phase: 'Open' }
         }
         catch (error) {
-          record.creating = false
+          if (record.state.phase === 'Creating') {
+            record.state = {
+              phase: 'Closing',
+              wasOpen: false,
+              nativeClosed: record.state.nativeClosed,
+              releasing: false,
+            }
+          }
           record.suppressOnClosed = true
           let cleanupError: unknown
           try {
@@ -961,7 +1091,7 @@ export function createSecondaryWindowManager<
             cleanupError = failure
           }
           finally {
-            if (!record.released) {
+            if (record.state.phase !== 'Released') {
               record.suppressOnClosed = false
             }
           }
@@ -975,13 +1105,13 @@ export function createSecondaryWindowManager<
         return {
           appWindow,
           get closed() {
-            return record.nativeDestroyed
+            return isSecondaryNativeClosed(record.state)
           },
           close() {
-            if (record.released) {
+            if (record.state.phase === 'Released') {
               return
             }
-            if (record.nativeDestroyed) {
+            if (isSecondaryNativeClosed(record.state)) {
               releaseAppWindow(record)
               return
             }

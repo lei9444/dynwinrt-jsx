@@ -1,3 +1,11 @@
+export type {
+  DynWinRTRuntime,
+  RoApartmentContextLike,
+  WinAppSdkContextLike,
+  WinAppSdkEnterOptions,
+  WinAppSdkInitializeOptionsLike,
+} from './runtime/dynwinrt-loader'
+
 export {
   createWinUIRendererPreset,
   color,
@@ -11,6 +19,7 @@ export {
   type WinUIRendererCapability,
   type WinUIRendererOptions,
   type WinUIRendererPreset,
+  type WinUIRendererPresetOptions,
   type WinUIThickness,
   type WinUITimeSpan,
 } from './winui/winui'

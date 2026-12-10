@@ -960,3 +960,119 @@ exports.enterWinappsdk = () => ({
   assert.equal(host.disposed, true)
   assert.equal(fs.readFileSync(countPath, 'utf8'), '2')
 })
+
+test('defined WinUI Host uses explicit runtime injection regardless of process.cwd() and without node_modules probing', async (t) => {
+  const directory = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'dynwinrt-jsx-host-explicit-rt-'),
+  )
+  const unrelatedCwd = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'dynwinrt-jsx-host-unrelated-cwd-'),
+  )
+  const previousCwd = process.cwd()
+  process.chdir(unrelatedCwd)
+  t.after(() => {
+    process.chdir(previousCwd)
+    fs.rmSync(directory, { recursive: true, force: true })
+    fs.rmSync(unrelatedCwd, { recursive: true, force: true })
+  })
+
+  const arch = process.arch === 'arm64' ? 'arm64' : 'x64'
+  const dllDir = path.join(directory, '.winapp', 'bin', arch)
+  fs.mkdirSync(dllDir, { recursive: true })
+  const dllPath = path.join(
+    dllDir,
+    'Microsoft.WindowsAppRuntime.Bootstrap.dll',
+  )
+  fs.writeFileSync(dllPath, '')
+
+  const events = []
+  const explicitRuntime = {
+    WinAppSdkInitializeOptions: { OnPackageIdentityNoop: 16 },
+    enterWinappsdk(options) {
+      events.push(['enter', options])
+      return {
+        disposed: false,
+        shutdown() {
+          this.disposed = true
+          events.push(['shutdown'])
+        },
+      }
+    },
+  }
+
+  const { defineWinUIHost } = require('../dist/host.js')
+  const host = defineWinUIHost({
+    rootDirectory: directory,
+    workerPath: path.join(__dirname, 'fixtures', 'host-worker.js'),
+    runtime: explicitRuntime,
+    logger: { log() {}, warn() {}, error() {} },
+    state: {
+      path: path.join(directory, 'state.json'),
+      defaultState: () => ({ version: 1, count: 3 }),
+      validate: (value) =>
+        typeof value === 'object' &&
+        value !== null &&
+        value.version === 1 &&
+        Number.isInteger(value.count),
+      initialize: (loaded) => ({
+        ...loaded.state,
+        status: 'starting',
+      }),
+      validateState: (value) =>
+        typeof value === 'object' &&
+        value !== null &&
+        value.version === 1 &&
+        Number.isInteger(value.count) &&
+        typeof value.status === 'string',
+      persist: (state) => ({
+        version: 1,
+        count: state.count,
+      }),
+    },
+  })
+
+  assert.equal(await host.run(), 0)
+  assert.equal(events.length, 2)
+  assert.equal(events[0][0], 'enter')
+  assert.deepEqual(events[0][1], {
+    major: 2,
+    minor: 2,
+    bootstrapDllPath: dllPath,
+    options: 16,
+  })
+  assert.deepEqual(events[1], ['shutdown'])
+})
+
+test('defined WinUI Host rejects legacy runtime without enterWinappsdk()', async (t) => {
+  const directory = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'dynwinrt-jsx-host-legacy-rt-'),
+  )
+  t.after(() => {
+    fs.rmSync(directory, { recursive: true, force: true })
+  })
+  const arch = process.arch === 'arm64' ? 'arm64' : 'x64'
+  const dllDir = path.join(directory, '.winapp', 'bin', arch)
+  fs.mkdirSync(dllDir, { recursive: true })
+  fs.writeFileSync(
+    path.join(dllDir, 'Microsoft.WindowsAppRuntime.Bootstrap.dll'),
+    '',
+  )
+
+  const { defineWinUIHost } = require('../dist/host.js')
+  const host = defineWinUIHost({
+    rootDirectory: directory,
+    workerPath: path.join(__dirname, 'fixtures', 'host-worker.js'),
+    runtime: {},
+    logger: { log() {}, warn() {}, error() {} },
+    state: {
+      path: path.join(directory, 'state.json'),
+      defaultState: () => ({ version: 1, count: 0 }),
+      validate: () => true,
+      initialize: (loaded) => loaded.state,
+      validateState: () => true,
+      persist: (state) => state,
+    },
+  })
+
+  await assert.rejects(() => host.run(), /enterWinappsdk/)
+})

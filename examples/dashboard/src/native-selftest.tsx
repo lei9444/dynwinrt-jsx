@@ -18,6 +18,7 @@ import {
 import type {
   RendererDiagnostics,
 } from 'dynwinrt-jsx/diagnostics'
+import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {
   AccessibilitySettings,
@@ -76,7 +77,9 @@ interface NativeSelfTestContext {
   readonly failureMode?: string | null
 }
 
-const UI = createWinUIControls(WinUIBindings)
+const UI = createWinUIControls(WinUIBindings, {
+  runtime: WinUIRuntime,
+})
 
 const ExplodingText = native<
   TextBlock,

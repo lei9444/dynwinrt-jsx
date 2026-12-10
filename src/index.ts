@@ -445,6 +445,14 @@ export {
   type RendererOptions,
 } from './renderer/renderer'
 
+export type {
+  DynWinRTRuntime,
+  RoApartmentContextLike,
+  WinAppSdkContextLike,
+  WinAppSdkEnterOptions,
+  WinAppSdkInitializeOptionsLike,
+} from './runtime/dynwinrt-loader'
+
 export {
   createAttachedPropertySetters,
   createWinUIAttachedPropertyRegistrations,
@@ -462,6 +470,7 @@ export {
   type WinUIRendererCapability,
   type WinUIRendererOptions,
   type WinUIRendererPreset,
+  type WinUIRendererPresetOptions,
   type AttachedPropertyRegistration,
   type AttachedPropertyRegistrations,
   type WinUIThickness,

@@ -528,7 +528,7 @@
         {
           "name": "createWinUIRendererPreset",
           "kind": "function",
-          "signature": "(bindings: import(\"<repo>/src/winui/winui\").WinUIBindings): import(\"<repo>/src/winui/winui\").WinUIRendererPreset"
+          "signature": "(bindings: import(\"<repo>/src/winui/winui\").WinUIBindings, presetOptions?: import(\"<repo>/src/winui/winui\").WinUIRendererPresetOptions): import(\"<repo>/src/winui/winui\").WinUIRendererPreset"
         },
         {
           "name": "createWinUIThemeController",
@@ -724,6 +724,11 @@
           "name": "DynamicNode",
           "kind": "interface",
           "signature": "import(\"<repo>/src/core/vnode\").DynamicNode"
+        },
+        {
+          "name": "DynWinRTRuntime",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").DynWinRTRuntime"
         },
         {
           "name": "effect",
@@ -1541,6 +1546,11 @@
           "signature": "import(\"<repo>/src/winui/resource\").ResourceReference<Value>"
         },
         {
+          "name": "RoApartmentContextLike",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").RoApartmentContextLike"
+        },
+        {
           "name": "RouteDefinition",
           "kind": "interface",
           "signature": "import(\"<repo>/src/core/router\").RouteDefinition<State, Handle>"
@@ -2161,6 +2171,21 @@
           "signature": "import(\"<repo>/src/core/vnode\").VNode<Props>"
         },
         {
+          "name": "WinAppSdkContextLike",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").WinAppSdkContextLike"
+        },
+        {
+          "name": "WinAppSdkEnterOptions",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").WinAppSdkEnterOptions"
+        },
+        {
+          "name": "WinAppSdkInitializeOptionsLike",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").WinAppSdkInitializeOptionsLike"
+        },
+        {
           "name": "WinUIAnnotatedScrollBarProps",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/controls\").WinUIAnnotatedScrollBarProps<Label>"
@@ -2349,6 +2374,11 @@
           "name": "WinUIRendererPreset",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/winui\").WinUIRendererPreset"
+        },
+        {
+          "name": "WinUIRendererPresetOptions",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/winui\").WinUIRendererPresetOptions"
         },
         {
           "name": "WinUIResourceOverrides",
@@ -3211,6 +3241,11 @@
           "signature": "<const Bindings extends object, const Overrides extends Record<string, unknown> = {}>(bindings: Bindings, options?: import(\"<repo>/src/winui/controls\").WinUIControlsOptions<Bindings, Overrides>): import(\"<repo>/src/winui/controls\").WinUIControls<Bindings, Overrides>"
         },
         {
+          "name": "DynWinRTRuntime",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").DynWinRTRuntime"
+        },
+        {
           "name": "FlyoutController",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/overlays\").FlyoutController<Native>"
@@ -4013,12 +4048,17 @@
         {
           "name": "createWinUIRendererPreset",
           "kind": "function",
-          "signature": "(bindings: import(\"<repo>/src/winui/winui\").WinUIBindings): import(\"<repo>/src/winui/winui\").WinUIRendererPreset"
+          "signature": "(bindings: import(\"<repo>/src/winui/winui\").WinUIBindings, presetOptions?: import(\"<repo>/src/winui/winui\").WinUIRendererPresetOptions): import(\"<repo>/src/winui/winui\").WinUIRendererPreset"
         },
         {
           "name": "createWinUIThemeController",
           "kind": "function",
           "signature": "<ApplicationTheme, ElementTheme, TitleBarTheme = never>(options: import(\"<repo>/src/winui/theme-controller\").WinUIThemeControllerOptions<ApplicationTheme, ElementTheme, TitleBarTheme> | import(\"<repo>/src/winui/theme-controller\").WinUIThemeControllerBindingOptions<ApplicationTheme, ElementTheme, TitleBarTheme>): import(\"<repo>/src/winui/theme-controller\").WinUIThemeController<ElementTheme>"
+        },
+        {
+          "name": "DynWinRTRuntime",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").DynWinRTRuntime"
         },
         {
           "name": "FontFamilyConstructor",
@@ -4114,6 +4154,11 @@
           "name": "ResourceReference",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/resource\").ResourceReference<Value>"
+        },
+        {
+          "name": "RoApartmentContextLike",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").RoApartmentContextLike"
         },
         {
           "name": "sameProjectedObject",
@@ -4221,6 +4266,21 @@
           "signature": "<Value extends object>(factory: () => Value): Value | <Value extends object, Result = void>(factory: () => Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value"
         },
         {
+          "name": "WinAppSdkContextLike",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").WinAppSdkContextLike"
+        },
+        {
+          "name": "WinAppSdkEnterOptions",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").WinAppSdkEnterOptions"
+        },
+        {
+          "name": "WinAppSdkInitializeOptionsLike",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").WinAppSdkInitializeOptionsLike"
+        },
+        {
           "name": "WinUIBindings",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/winui\").WinUIBindings"
@@ -4274,6 +4334,11 @@
           "name": "WinUIRendererPreset",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/winui\").WinUIRendererPreset"
+        },
+        {
+          "name": "WinUIRendererPresetOptions",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/winui\").WinUIRendererPresetOptions"
         },
         {
           "name": "WinUIResourceOverrides",
@@ -5366,6 +5431,11 @@
           "signature": "import(\"<repo>/src/runtime/diagnostics\").DiagnosticSnapshotEvent"
         },
         {
+          "name": "DynWinRTRuntime",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").DynWinRTRuntime"
+        },
+        {
           "name": "formatDiagnosticEvidenceBundle",
           "kind": "function",
           "signature": "(evidence: import(\"<repo>/src/runtime/diagnostic-evidence\").DiagnosticEvidenceBundle): string"
@@ -5491,6 +5561,11 @@
           "signature": "Readonly<Record<string, number> & { readonly nativeCreated: number; readonly nativeDisposed: number; readonly activeNative: number; readonly componentsMounted: number; readonly componentsDisposed: number; readonly activeComponents: number; readonly listEntriesCreated: number; readonly listEntriesReused: number; readonly inspectionNodes: number; readonly reactiveScopes: number; readonly reactiveObservers: number; readonly reactiveDependencies: number; readonly subscriptions: number; readonly cleanupFailedSubscriptions: number; }>"
         },
         {
+          "name": "RoApartmentContextLike",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").RoApartmentContextLike"
+        },
+        {
           "name": "StateBridge",
           "kind": "interface",
           "signature": "import(\"<repo>/src/runtime/bridge\").StateBridge<State, Patch, Command, Event>"
@@ -5564,6 +5639,21 @@
           "name": "UnavailableCapability",
           "kind": "interface",
           "signature": "import(\"<repo>/src/runtime/capability\").UnavailableCapability<Details>"
+        },
+        {
+          "name": "WinAppSdkContextLike",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").WinAppSdkContextLike"
+        },
+        {
+          "name": "WinAppSdkEnterOptions",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").WinAppSdkEnterOptions"
+        },
+        {
+          "name": "WinAppSdkInitializeOptionsLike",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").WinAppSdkInitializeOptionsLike"
         },
         {
           "name": "WinUIHostBootstrapOptions",
@@ -5906,6 +5996,11 @@
           "signature": "import(\"<repo>/src/runtime/diagnostics\").DiagnosticSnapshotEvent"
         },
         {
+          "name": "DynWinRTRuntime",
+          "kind": "interface",
+          "signature": "DynWinRTRuntime"
+        },
+        {
           "name": "formatDiagnosticEvidenceBundle",
           "kind": "function",
           "signature": "(evidence: import(\"<repo>/src/runtime/diagnostic-evidence\").DiagnosticEvidenceBundle): string"
@@ -5963,7 +6058,7 @@
         {
           "name": "installWinUIWindowLifecycle",
           "kind": "function",
-          "signature": "(options: WinUIWindowLifecycleOptions): WinUIWindowLifecycleController"
+          "signature": "(options: import(\"<repo>/src/runtime/window-lifecycle\").WinUIWindowLifecycleOptions): WinUIWindowLifecycleController"
         },
         {
           "name": "isDiagnosticProtocolRecord",
@@ -6051,9 +6146,14 @@
           "signature": "Readonly<Record<string, number> & { readonly nativeCreated: number; readonly nativeDisposed: number; readonly activeNative: number; readonly componentsMounted: number; readonly componentsDisposed: number; readonly activeComponents: number; readonly listEntriesCreated: number; readonly listEntriesReused: number; readonly inspectionNodes: number; readonly reactiveScopes: number; readonly reactiveObservers: number; readonly reactiveDependencies: number; readonly subscriptions: number; readonly cleanupFailedSubscriptions: number; }>"
         },
         {
+          "name": "RoApartmentContextLike",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").RoApartmentContextLike"
+        },
+        {
           "name": "runWinUIWorkerApp",
           "kind": "function",
-          "signature": "<Window extends WinUIWorkerActivatableWindow<AppWindow>, AppWindow extends WinUIWorkerAppWindow, ProjectionScope extends { readonly disposed?: boolean; dispose(): void; disposeAsync?(timeoutMs?: number): Promise<void>; }, ReleaseValue = object>(options: RunWinUIWorkerAppOptions<Window, AppWindow, ProjectionScope, ReleaseValue>): Promise<number>"
+          "signature": "<Window extends WinUIWorkerActivatableWindow<AppWindow>, AppWindow extends WinUIWorkerAppWindow, ProjectionScope extends { readonly disposed?: boolean; readonly hasPendingAsync?: boolean; readonly pendingAsyncCount?: number; dispose(): void; disposeAsync?(timeoutMs?: number): Promise<void>; }, ReleaseValue = object>(options: RunWinUIWorkerAppOptions<Window, AppWindow, ProjectionScope, ReleaseValue>): Promise<number>"
         },
         {
           "name": "RunWinUIWorkerAppOptions",
@@ -6079,6 +6179,21 @@
           "name": "useProjected",
           "kind": "function",
           "signature": "<Value extends object>(factory: () => Value): Value | <Value extends object, Result = void>(factory: () => Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value"
+        },
+        {
+          "name": "WinAppSdkContextLike",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").WinAppSdkContextLike"
+        },
+        {
+          "name": "WinAppSdkEnterOptions",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").WinAppSdkEnterOptions"
+        },
+        {
+          "name": "WinAppSdkInitializeOptionsLike",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/dynwinrt-loader\").WinAppSdkInitializeOptionsLike"
         },
         {
           "name": "WinUIAppBindingNamespace",
@@ -6111,6 +6226,16 @@
           "signature": "WinUIProjectedLifetimeScope"
         },
         {
+          "name": "WinUIWindowClosePhase",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/runtime/window-lifecycle\").WinUIWindowClosePhase"
+        },
+        {
+          "name": "WinUIWindowCloseState",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/runtime/window-lifecycle\").WinUIWindowCloseState"
+        },
+        {
           "name": "WinUIWindowHandleInput",
           "kind": "type",
           "signature": "import(\"<repo>/src/winui/windowing\").WinUIWindowHandleInput"
@@ -6133,7 +6258,7 @@
         {
           "name": "WinUIWindowLifecycleOptions",
           "kind": "interface",
-          "signature": "WinUIWindowLifecycleOptions"
+          "signature": "import(\"<repo>/src/runtime/window-lifecycle\").WinUIWindowLifecycleOptions"
         },
         {
           "name": "WinUIWindowLike",
@@ -6173,7 +6298,7 @@
         {
           "name": "WinUIWorkerClosingArgs",
           "kind": "interface",
-          "signature": "WinUIWorkerClosingArgs"
+          "signature": "import(\"<repo>/src/runtime/window-lifecycle\").WinUIWorkerClosingArgs"
         },
         {
           "name": "WinUIWorkerHostStatus",
@@ -6301,7 +6426,7 @@
   "declarations": [
     {
       "file": "controls.d.ts",
-      "sha256": "86b2c75e5bdff33969cab101448895cb3dfb9a28690ee0e02ea4d18201012ad7"
+      "sha256": "41f34dae6a7015a7ce6f1b0a0f383c42b5e1140b5f912b66010ce264f8c2f8ab"
     },
     {
       "file": "core.d.ts",
@@ -6357,11 +6482,11 @@
     },
     {
       "file": "host.d.ts",
-      "sha256": "153aa88d121633fad890a06cfc3728f4265b6b714b0450228d56318dfed89b44"
+      "sha256": "541d9719ed3939c7377f63541e7a3dad8385acb7e31c8d0fac23ca21569f75fe"
     },
     {
       "file": "index.d.ts",
-      "sha256": "27545003dd0c514aba241d452d7297394286f1b96339f8e864637293db5c3003"
+      "sha256": "777b23d9214d5b46c2d502264687c8d9b6d9d1963978771818c0cb3278b35266"
     },
     {
       "file": "jsx-dev-runtime.d.ts",
@@ -6428,12 +6553,16 @@
       "sha256": "d8f7bcded204fbda978b253c35327e68ee8b4b64b0c230bc158a5384cc890ec9"
     },
     {
+      "file": "runtime/dynwinrt-loader.d.ts",
+      "sha256": "ee131d9e1963ffc1073fcc4827cebed0b06f90c49e2e01360b25ac9f44ad4471"
+    },
+    {
       "file": "runtime/heartbeat.d.ts",
       "sha256": "107359fca53fd3fda4e664dc4105837672a7f58e9ce1f7af228b997aa19403d4"
     },
     {
       "file": "runtime/host-app.d.ts",
-      "sha256": "2052d45d93803bd639cd7d8f3be9b6b66229ecc707660ec731614d959a8a0f2b"
+      "sha256": "d2a4882c49d47a968fdd497f792c708c8f6a3005f9db13b85c88d5f47ed6d514"
     },
     {
       "file": "runtime/host-evidence.d.ts",
@@ -6449,7 +6578,11 @@
     },
     {
       "file": "runtime/projected-owner.d.ts",
-      "sha256": "4c14bc232c3301046fb18bde1f287ed564ae97671fd593ede44b7c6fb4b88a27"
+      "sha256": "da11cebf28ab6c592992476217f89fa4850158cf22c794bdf891a606f8e640e7"
+    },
+    {
+      "file": "runtime/window-lifecycle.d.ts",
+      "sha256": "0cea7fb0fd27361b90feadd43671068359031e183cb5645b68b96defea018083"
     },
     {
       "file": "runtime/worker-session.d.ts",
@@ -6457,7 +6590,7 @@
     },
     {
       "file": "winui.d.ts",
-      "sha256": "57bcf50184a7f723dc62a3d28e3448ac79e8d65229b105e8b31fd3c550f81c49"
+      "sha256": "88fac275eb0c56fa960a3f010430dad66b7965261125842e58f61c099ad7758f"
     },
     {
       "file": "winui/combo-box.d.ts",
@@ -6469,7 +6602,7 @@
     },
     {
       "file": "winui/controls.d.ts",
-      "sha256": "cfa38b80390fcee219f93cfe01f74b8861ba931c3b2059b0eb1fe5bd7b33c3a6"
+      "sha256": "ebd27ed74e899eb39c307068c26cab027a2b94ac87d0cd7fbee58b9e6f92b758"
     },
     {
       "file": "winui/dialog.d.ts",
@@ -6493,7 +6626,7 @@
     },
     {
       "file": "winui/items-repeater.d.ts",
-      "sha256": "420e46ee52caead3d14a1e672fdcef7ee9f7efcede169e430eecbdd33ea4937a"
+      "sha256": "8f274e6300110ca51919f3c398b35c65efb71e30afc979d4ee80895772561733"
     },
     {
       "file": "winui/list-view.d.ts",
@@ -6553,15 +6686,15 @@
     },
     {
       "file": "winui/winui-resources.d.ts",
-      "sha256": "8b1e098b05340cbc3c4329baa23d2c0c39041227d1882fb28b6fdbd26806cd66"
+      "sha256": "fbe95feb18c8179fff00b5d67a138ce130d811b51790651eb473607b5065c3ea"
     },
     {
       "file": "winui/winui.d.ts",
-      "sha256": "66f1b21bf08caa8349073486be42f36c614b800754e83b6658fe81eb6c6fe8e4"
+      "sha256": "66eb003874183c2e8a527d24dc4a4d31b2f790a9df4ba98c362dae182a7ea632"
     },
     {
       "file": "worker.d.ts",
-      "sha256": "fa267726401d38ba9535f27a093fe21c2692ad7295759716a54a2268a90bd33b"
+      "sha256": "6832c18079d7732d55a6b65226f4310700e201329b167705cf154a7552a43d07"
     }
   ]
 }

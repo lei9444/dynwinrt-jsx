@@ -27,6 +27,8 @@ export interface ProjectedOwnership {
 
 export interface ProjectedLifetimeScopeLike {
   readonly disposed?: boolean
+  readonly hasPendingAsync?: boolean
+  readonly pendingAsyncCount?: number
   dispose(): void
   disposeAsync?(timeoutMs?: number): Promise<void>
   createChildScope?(): ProjectedLifetimeScopeLike

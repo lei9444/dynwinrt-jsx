@@ -15,7 +15,7 @@ import {
   defineWinUIApp,
   type WinUIWorkerRuntimeHotReloadMessage,
 } from 'dynwinrt-jsx/worker'
-import { roInitialize } from '@microsoft/dynwinrt'
+import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {
   ApplicationTheme,
@@ -42,7 +42,9 @@ const {
   bridge,
   workerData,
 } = runtime
-const FallbackUI = createWinUIControls(WinUIBindings)
+const FallbackUI = createWinUIControls(WinUIBindings, {
+  runtime: WinUIRuntime,
+})
 const diagnostics = createDiagnosticChannel({
   source: 'app-worker',
   onRecord(record) {
@@ -81,9 +83,10 @@ const errorTree = (error: unknown): Child => (
 
 const app = defineWinUIApp({
   bindings: WinUIBindings,
+  runtime: WinUIRuntime,
   diagnostics,
   initializeRuntime() {
-    roInitialize(0)
+    return WinUIRuntime.enterRoApartment(0)
   },
   configureWindow({
     bindings,
