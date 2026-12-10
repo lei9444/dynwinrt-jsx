@@ -116,7 +116,7 @@ export type NativeSlotAdapter<Instance> =
 export interface NativeItemsRepeaterData<Item = unknown> {
   readonly readItems: () => readonly Item[]
   readonly renderItem: (
-    item: Item,
+    item: ReadonlySignal<Item>,
     index: ReadonlySignal<number>,
   ) => Child
   readonly getKey: (item: Item, index: number) => Key

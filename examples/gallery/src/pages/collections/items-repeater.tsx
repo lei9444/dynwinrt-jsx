@@ -206,7 +206,7 @@ function createRecipes(count: number): readonly Recipe[] {
 }
 
 function BarVisual(props: {
-  readonly item: BarItem
+  readonly item: ReadonlySignal<BarItem>
   readonly layoutIndex: ReadonlySignal<number>
 }) {
   const visibleWhen = (index: number) =>
@@ -217,15 +217,15 @@ function BarVisual(props: {
     )
 
   return (
-    <LayoutGrid automationName={`Bar ${props.item.id}`}>
+    <LayoutGrid automationName={computed(() => `Bar ${props.item.value.id}`)}>
       <UI.Border
         visibility={visibleWhen(0)}
-        width={props.item.maxLength}
+        width={computed(() => props.item.value.maxLength)}
         height={24}
         background={theme.subtleFill}
       >
         <UI.Rectangle
-          width={props.item.length}
+          width={computed(() => props.item.value.length)}
           height={24}
           horizontalAlignment={HorizontalAlignment.Left}
           fill={theme.accent}
@@ -235,12 +235,12 @@ function BarVisual(props: {
       <UI.Border
         visibility={visibleWhen(1)}
         width={48}
-        height={props.item.maxHeight}
+        height={computed(() => props.item.value.maxHeight)}
         background={theme.subtleFill}
       >
         <UI.Rectangle
           width={48}
-          height={props.item.height}
+          height={computed(() => props.item.value.height)}
           verticalAlignment={VerticalAlignment.Top}
           fill={theme.accent}
         />
@@ -248,19 +248,19 @@ function BarVisual(props: {
 
       <LayoutGrid
         visibility={visibleWhen(2)}
-        width={props.item.maxDiameter}
-        height={props.item.maxDiameter}
+        width={computed(() => props.item.value.maxDiameter)}
+        height={computed(() => props.item.value.maxDiameter)}
       >
         <UI.Ellipse
-          width={props.item.maxDiameter}
-          height={props.item.maxDiameter}
+          width={computed(() => props.item.value.maxDiameter)}
+          height={computed(() => props.item.value.maxDiameter)}
           horizontalAlignment={HorizontalAlignment.Center}
           verticalAlignment={VerticalAlignment.Center}
           fill={theme.subtleFill}
         />
         <UI.Ellipse
-          width={props.item.diameter}
-          height={props.item.diameter}
+          width={computed(() => props.item.value.diameter)}
+          height={computed(() => props.item.value.diameter)}
           horizontalAlignment={HorizontalAlignment.Center}
           verticalAlignment={VerticalAlignment.Center}
           fill={theme.accent}
@@ -713,21 +713,21 @@ export function ItemsRepeaterPage(context: AppContext) {
                   virtualLayoutIndex.value === 0 ? 108 : 56,
                 )}
                 padding={thickness(12)}
-                background={
-                  number % 2 === 0
+                background={computed(() =>
+                  number.value % 2 === 0
                     ? theme.controlFillSecondary
-                    : theme.accent
-                }
+                    : theme.accent,
+                )}
               >
                 <UI.TextBlock
                   horizontalAlignment={HorizontalAlignment.Center}
                   verticalAlignment={VerticalAlignment.Center}
-                  foreground={
-                    number % 2 === 0
+                  foreground={computed(() =>
+                    number.value % 2 === 0
                       ? theme.primaryText
-                      : theme.textOnAccent
-                  }
-                  text={String(number)}
+                      : theme.textOnAccent,
+                  )}
+                  text={computed(() => String(number.value))}
                 />
               </UI.Border>
             )}
@@ -740,9 +740,13 @@ export function ItemsRepeaterPage(context: AppContext) {
         description="A type-aware element factory gives integers and strings distinct visuals in the same UniformGridLayout."
         code={`
 <GalleryItemsRepeater each={mixedItems} layout={mixedLayout}>
-  {(item) => typeof item === 'number'
-    ? <IntegerTemplate value={item} />
-    : <StringTemplate value={item} />}
+  {(item) => (
+    <UI.Border background={computed(() =>
+      typeof item.value === 'string' ? theme.accent : theme.controlFillSecondary
+    )}>
+      <UI.TextBlock text={computed(() => String(item.value))} />
+    </UI.Border>
+  )}
 </GalleryItemsRepeater>
         `}
       >
@@ -766,27 +770,28 @@ export function ItemsRepeaterPage(context: AppContext) {
                 minHeight={200}
                 margin={thickness(10)}
                 padding={thickness(10)}
-                background={
-                  typeof item === 'string'
+                background={computed(() =>
+                  typeof item.value === 'string'
                     ? theme.accent
-                    : theme.controlFillSecondary
-                }
+                    : theme.controlFillSecondary,
+                )}
               >
                 <UI.TextBlock
                   {...styles.heading({
-                    level:
-                      typeof item === 'number'
+                    level: computed(() =>
+                      typeof item.value === 'number'
                         ? 'title'
                         : 'bodyStrong',
+                    ),
                   })}
                   horizontalAlignment={HorizontalAlignment.Center}
                   verticalAlignment={VerticalAlignment.Center}
-                  foreground={
-                    typeof item === 'string'
+                  foreground={computed(() =>
+                    typeof item.value === 'string'
                       ? theme.textOnAccent
-                      : theme.primaryText
-                  }
-                  text={String(item)}
+                      : theme.primaryText,
+                  )}
+                  text={computed(() => String(item.value))}
                   textWrapping={TextWrapping.Wrap}
                 />
               </UI.Border>
@@ -802,7 +807,7 @@ export function ItemsRepeaterPage(context: AppContext) {
 <GalleryItemsRepeater each={categories} layout={verticalLayout}>
   {(category) => (
     <GalleryItemsRepeater
-      each={category.items}
+      each={computed(() => category.value.items)}
       layout={horizontalLayout}
     />
   )}
@@ -824,12 +829,12 @@ export function ItemsRepeaterPage(context: AppContext) {
                 <UI.TextBlock
                   {...styles.heading({ level: 'title' })}
                   padding={thickness(8)}
-                  text={category.title}
+                  text={computed(() => category.value.title)}
                 />
                 <GalleryItemsRepeater
-                  each={category.items}
+                  each={computed(() => category.value.items)}
                   key={(item) => item}
-                  layout={category.layout}
+                  layout={computed(() => category.value.layout)}
                 >
                   {(item) => (
                     <UI.Border
@@ -856,8 +861,8 @@ export function ItemsRepeaterPage(context: AppContext) {
         code={`
 <GalleryItemsRepeater each={colors} layout={stackLayout}>
   {(color) => (
-    <UI.Button onClick={() => selected.value = color.brush}>
-      {color.name}
+    <UI.Button onClick={() => selected.value = color.peek().brush}>
+      {computed(() => color.value.name)}
     </UI.Button>
   )}
 </GalleryItemsRepeater>
@@ -890,19 +895,20 @@ export function ItemsRepeaterPage(context: AppContext) {
                 <UI.Button
                   horizontalAlignment={HorizontalAlignment.Stretch}
                   automationName={computed(() =>
-                    selectedColorName.value === swatch.name
-                      ? `${swatch.name}, selected`
-                      : swatch.name,
+                    selectedColorName.value === swatch.value.name
+                      ? `${swatch.value.name}, selected`
+                      : swatch.value.name,
                   )}
-                  background={swatch.brush}
-                  foreground={swatch.foreground}
+                  background={computed(() => swatch.value.brush)}
+                  foreground={computed(() => swatch.value.foreground)}
                   onClick={() => {
-                    selectedColorName.value = swatch.name
-                    selectedColorBrush.value = swatch.brush
+                    const current = swatch.peek()
+                    selectedColorName.value = current.name
+                    selectedColorBrush.value = current.brush
                     context.model.recordInteraction()
                   }}
                 >
-                  {swatch.name}
+                  {computed(() => swatch.value.name)}
                 </UI.Button>
               )}
             </GalleryItemsRepeater>
@@ -1001,32 +1007,35 @@ const filtered = computed(() =>
                   <UI.Border
                     height={75}
                     margin={thickness(8)}
-                    background={
-                      swatches[recipe.id % swatches.length]!.brush
-                    }
+                    background={computed(
+                      () => swatches[recipe.value.id % swatches.length]!.brush,
+                    )}
                     opacity={0.8}
                   >
                     <UI.TextBlock
                       fontSize={35}
                       horizontalAlignment={HorizontalAlignment.Center}
                       verticalAlignment={VerticalAlignment.Center}
-                      foreground={
-                        swatches[recipe.id % swatches.length]!
-                          .foreground
-                      }
-                      text={String(recipe.id)}
+                      foreground={computed(
+                        () =>
+                          swatches[recipe.value.id % swatches.length]!
+                            .foreground,
+                      )}
+                      text={computed(() => String(recipe.value.id))}
                     />
                   </UI.Border>
                   <UI.TextBlock
                     {...styles.heading({ level: 'title' })}
                     margin={thickness(15, 0, 10, 0)}
-                    text={recipe.name}
+                    text={computed(() => recipe.value.name)}
                     textWrapping={TextWrapping.Wrap}
                   />
                   <UI.TextBlock
                     margin={thickness(15, 0, 15, 15)}
                     foreground={theme.secondaryText}
-                    text={`\n${recipe.ingredients.join('\n')}`}
+                    text={computed(
+                      () => `\n${recipe.value.ingredients.join('\n')}`,
+                    )}
                     textWrapping={TextWrapping.Wrap}
                   />
                 </UI.StackPanel>

@@ -49,7 +49,7 @@ const count = signal(0)
 <Show when={showDetails} fallback={<UI.TextBlock text="Hidden" />}>
   <For each={rows} key={(row) => row.id}>
     {(row, index) => <UI.TextBlock text={computed(() =>
-      \`\${index.value + 1}. \${row.label}\`
+      \`\${index.value + 1}. \${row.value.label}\`
     )} />}
   </For>
 </Show>
@@ -80,7 +80,7 @@ const count = signal(0)
               {(row, index) => (
                 <UI.TextBlock
                   text={computed(
-                    () => `${index.value + 1}. ${row.label}`,
+                    () => `${index.value + 1}. ${row.value.label}`,
                   )}
                 />
               )}

@@ -361,7 +361,8 @@ an independently consumable framework.
 - Function components, refs, `onMount()`, and `onCleanup()`
 - Context providers scoped to native subtrees
 - Signal-native nested routing with owned outlets and in-memory history
-- `Show`, stable keyed `For`, fixed-height `VirtualFor`, and native
+- `Show`, `Switch`/`Match`, signal-first keyed `For`, positional `Index`,
+  non-rebuilding `VirtualFor`, and true-recycling native
   `ItemsRepeater`/`ItemsView` virtualization
 - `ErrorBoundary` for mount and reactive update failures
 - `Portal` for rendering into another native host
@@ -1106,7 +1107,9 @@ const selectedIndex = signal(-1)
   header={<UI.TextBlock text="Sprint tasks" />}
 >
   <For each={tasks} key={(task) => task.id}>
-    {(task) => <UI.ListViewItem content={task.title} />}
+    {(task) => (
+      <UI.ListViewItem content={computed(() => task.value.title)} />
+    )}
   </For>
 </Tasks>
 ```
@@ -1430,18 +1433,35 @@ function Status() {
 ### Control flow
 
 ```tsx
-<Show when={isReady} fallback={<UI.TextBlock text="Loading" />}>
-  <UI.TextBlock text="Ready" />
+<Show when={user} fallback={<UI.TextBlock text="Guest" />}>
+  {(current) => (
+    <UI.TextBlock text={computed(() => current.value.name)} />
+  )}
 </Show>
+
+<Switch fallback={<UI.TextBlock text="Idle" />}>
+  <Match when={loading}>
+    <UI.TextBlock text="Loading" />
+  </Match>
+  <Match when={selected} keyed>
+    {(item) => <UI.TextBlock text={item.title} />}
+  </Match>
+</Switch>
 
 <For each={tasks} key={(task) => task.id}>
   {(task, index) => (
     <TaskRow task={task} index={index} />
   )}
 </For>
+
+<Index each={labels}>
+  {(label, index) => (
+    <UI.TextBlock text={computed(() => `${index + 1}. ${label.value}`)} />
+  )}
+</Index>
 ```
 
-Keyed entries retain their native control identity when moved. The item index is a `ReadonlySignal<number>` and updates without remounting the entry.
+`Show` and `Switch`/`Match` deduplicate staying on the same branch by default and pass a `ReadonlySignal<NonNullable<T>>` to function children so truthy-to-truthy updates mutate bindings in place; set `keyed` to recreate the subtree when the `when` value changes per `Object.is`. `For` passes `(item: ReadonlySignal<T>, index: ReadonlySignal<number>)` and updates both signals in place inside a `batch()` when a key persists across updates, while `Index` keys by slot position and passes `(item: ReadonlySignal<T>, index: number)`. Native child collections diff with an $O(N \log N)$ LIS algorithm to minimize `removeAt`/`insertAt` operations.
 
 Use `createLazyComponent()` to keep synchronous modules outside the startup
 path while preserving an independent component scope:
@@ -1561,11 +1581,12 @@ layout.spacing = 8
 ```
 
 `ItemsRepeater` does not provide its own scrolling surface. Its factory keeps
-the native working set bounded, preserves the item scope when a stable key
-moves, resets the scope when the keyed item identity changes, and releases
-pooled entries with the owning renderer. Source updates mutate the projected
-observable vector in place with keyed insert/remove operations, so the native
-ItemsSource identity remains stable.
+the native working set bounded, mounts each pooled host's inner component tree
+once with per-slot `(item: ReadonlySignal<T>, index: ReadonlySignal<number>)`
+signals, rebinds recycled hosts in place inside a `batch()` without recreating
+inner controls, and releases pooled scopes and native entries with the owning
+renderer. Source updates mutate the projected observable vector in place using
+$O(N \log N)$ LIS diffing, so the native ItemsSource identity remains stable.
 
 Use `createVirtualizedItemsControl()` for controls such as `ItemsView` that
 share the `ItemsSource` plus `IElementFactory` protocol but require a different
@@ -1908,7 +1929,7 @@ See [`docs/migration-v1.md`](docs/migration-v1.md) for examples.
 
 - This is not React-compatible and does not implement hooks, React reconciliation, or React DevTools.
 - Function components do not rerender as a unit; use signals for changing values.
-- `Show`, hot-root refresh, and changed keyed item objects remount their affected subtree.
+- `Show`/`Match` branch switches, `keyed` conditional updates, and hot-root refresh remount their affected subtree.
 - `VirtualFor` remains fixed-height application-managed windowing; use
   `createItemsRepeaterControl()` for native dynamic-height virtualization.
 - State patch, command, and event schemas remain application-defined; the bridge does not infer domain validation or compress messages.

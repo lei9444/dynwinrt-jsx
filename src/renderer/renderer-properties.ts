@@ -142,12 +142,14 @@ function isEventProperty(
   property: string,
   value: unknown,
 ): boolean {
+  if (
+    !property.startsWith('on') ||
+    typeof target[property] !== 'function'
+  ) {
+    return false
+  }
   const callback = isSignal(value) ? value.peek() : value
-  return (
-    property.startsWith('on') &&
-    typeof callback === 'function' &&
-    typeof target[property] === 'function'
-  )
+  return typeof callback === 'function'
 }
 
 export class RendererPropertyService {

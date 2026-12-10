@@ -2,6 +2,7 @@ import {
   ErrorBoundary,
   For,
   computed,
+  effect,
   signal,
   type Child,
   type ReadonlySignal,
@@ -189,33 +190,38 @@ export function createNativeSelfTest(
     | undefined
   let fail: ((error: unknown) => void) | undefined
 
-  function ItemRow(props: { readonly item: SelfTestItem }) {
+  function ItemRow(props: {
+    readonly item: ReadonlySignal<SelfTestItem>
+  }) {
     return (
       <UI.TextBlock
         ref={(value) => {
           if (value) {
-            itemRefs.set(props.item.id, value)
+            itemRefs.set(props.item.peek().id, value)
           }
         }}
-        text={props.item.label}
+        text={computed(() => props.item.value.label)}
       />
     )
   }
 
   function VirtualItemRow(props: {
-    readonly item: SelfTestItem
+    readonly item: ReadonlySignal<SelfTestItem>
     readonly index: ReadonlySignal<number>
   }) {
     const mountId = virtualMountId
     virtualMountId += 1
-    virtualMountByItem.set(props.item.id, mountId)
-    virtualIndexByItem.set(props.item.id, props.index)
+    effect(() => {
+      const id = props.item.value.id
+      virtualMountByItem.set(id, mountId)
+      virtualIndexByItem.set(id, props.index)
+    })
     return (
       <UI.TextBlock
-        height={24 + (props.item.id % 3) * 12}
+        height={computed(() => 24 + (props.item.value.id % 3) * 12)}
         text={computed(
           () =>
-            `${mountId}|${props.index.value}|${props.item.id}`,
+            `${mountId}|${props.index.value}|${props.item.value.id}`,
         )}
       />
     )
@@ -274,7 +280,7 @@ export function createNativeSelfTest(
           key={(item) => item.id}
         >
           {(item) => (
-            <UI.TextBlock text={item.label} />
+            <UI.TextBlock text={computed(() => item.value.label)} />
           )}
         </For>
       </SelfTestListView>
@@ -294,7 +300,7 @@ export function createNativeSelfTest(
           key={(item) => item.id}
         >
           {(item) => (
-            <UI.TextBlock text={item.label} />
+            <UI.TextBlock text={computed(() => item.value.label)} />
           )}
         </For>
       </SelfTestComboBox>

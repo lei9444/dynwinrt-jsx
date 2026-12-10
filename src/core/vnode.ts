@@ -7,6 +7,8 @@ export const Fragment = Symbol.for('dynwinrt-jsx.fragment')
 const vnodeBrand = Symbol.for('dynwinrt-jsx.vnode')
 const dynamicBrand = Symbol.for('dynwinrt-jsx.dynamic')
 const listBrand = Symbol.for('dynwinrt-jsx.list')
+const switchBrand = Symbol.for('dynwinrt-jsx.switch')
+const matchBrand = Symbol.for('dynwinrt-jsx.match')
 const boundaryBrand = Symbol.for('dynwinrt-jsx.error-boundary')
 const portalBrand = Symbol.for('dynwinrt-jsx.portal')
 
@@ -30,10 +32,30 @@ export interface DynamicNode {
 export interface ListNode<Item = unknown> {
   readonly brand: typeof listBrand
   readonly readItems: () => readonly Item[]
-  renderItem(item: Item, index: ReadonlySignal<number>): Child
+  renderItem(
+    item: ReadonlySignal<Item>,
+    index: ReadonlySignal<number>,
+  ): Child
   getKey(item: Item, index: number): Key
   getSourceIndex(item: Item, visibleIndex: number): number
   readonly fallback?: Child
+}
+
+export interface SwitchBranch {
+  readonly readWhen: () => unknown
+  readonly keyed: boolean
+  readonly children: Child | ((value: never) => Child)
+}
+
+export interface SwitchNode {
+  readonly brand: typeof switchBrand
+  readonly branches: readonly SwitchBranch[]
+  readonly fallback?: Child
+}
+
+export interface MatchNode {
+  readonly brand: typeof matchBrand
+  readonly branch: SwitchBranch
 }
 
 export interface BoundaryErrorContext {
@@ -62,6 +84,8 @@ export type Child =
   | VNode
   | DynamicNode
   | ListNode
+  | SwitchNode
+  | MatchNode
   | ErrorBoundaryNode
   | PortalNode
   | ReadonlySignal<Child>
@@ -99,7 +123,10 @@ export function createDynamicNode(
 
 export function createListNode<Item>(
   readItems: () => readonly Item[],
-  renderItem: (item: Item, index: ReadonlySignal<number>) => Child,
+  renderItem: (
+    item: ReadonlySignal<Item>,
+    index: ReadonlySignal<number>,
+  ) => Child,
   getKey: (item: Item, index: number) => Key,
   fallback?: Child,
   getSourceIndex: (
@@ -114,6 +141,26 @@ export function createListNode<Item>(
     getKey,
     getSourceIndex,
     fallback,
+  }
+}
+
+export function createSwitchNode(
+  branches: readonly SwitchBranch[],
+  fallback?: Child,
+): SwitchNode {
+  return {
+    brand: switchBrand,
+    branches,
+    fallback,
+  }
+}
+
+export function createMatchNode(
+  branch: SwitchBranch,
+): MatchNode {
+  return {
+    brand: matchBrand,
+    branch,
   }
 }
 
@@ -162,6 +209,22 @@ export function isListNode(value: unknown): value is ListNode {
     typeof value === 'object' &&
     value !== null &&
     (value as Partial<ListNode>).brand === listBrand
+  )
+}
+
+export function isSwitchNode(value: unknown): value is SwitchNode {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (value as Partial<SwitchNode>).brand === switchBrand
+  )
+}
+
+export function isMatchNode(value: unknown): value is MatchNode {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (value as Partial<MatchNode>).brand === matchBrand
   )
 }
 

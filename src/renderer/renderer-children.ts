@@ -48,6 +48,290 @@ export class ChildSyncRestoredError extends Error {
   }
 }
 
+type AppliedCollectionOp =
+  | { readonly kind: 'remove'; readonly index: number }
+  | {
+      readonly kind: 'insert'
+      readonly index: number
+      readonly value: unknown
+    }
+  | { readonly kind: 'append'; readonly value: unknown }
+
+export function syncNativeCollection(
+  collection: NativeCollection,
+  current: unknown[],
+  desired: readonly unknown[],
+  options?: {
+    readonly earlyRemovalProtected?: ReadonlySet<unknown>
+    readonly trackCurrentOnFailure?: boolean
+  },
+): unknown[] {
+  const earlyRemovalProtected = options?.earlyRemovalProtected
+  const trackCurrentOnFailure =
+    options?.trackCurrentOnFailure === true
+  const appliedOps: AppliedCollectionOp[] | undefined =
+    trackCurrentOnFailure ? [] : undefined
+
+  const removeAt = (index: number) => {
+    collection.removeAt(index)
+    appliedOps?.push({ kind: 'remove', index })
+  }
+  const insertAt = (index: number, value: unknown) => {
+    collection.insertAt(index, value)
+    appliedOps?.push({ kind: 'insert', index, value })
+  }
+  const append = (value: unknown) => {
+    collection.append(value)
+    appliedOps?.push({ kind: 'append', value })
+  }
+
+  try {
+    const oldLen = current.length
+    const newLen = desired.length
+    let prefix = 0
+    while (
+      prefix < oldLen &&
+      prefix < newLen &&
+      current[prefix] === desired[prefix]
+    ) {
+      prefix += 1
+    }
+    if (prefix === oldLen && prefix === newLen) {
+      return current
+    }
+
+    let oldEnd = oldLen - 1
+    let newEnd = newLen - 1
+    while (
+      oldEnd >= prefix &&
+      newEnd >= prefix &&
+      current[oldEnd] === desired[newEnd]
+    ) {
+      oldEnd -= 1
+      newEnd -= 1
+    }
+
+    // Pure insertion (append, prepend, or middle insert)
+    if (prefix > oldEnd) {
+      const appendAtEnd = oldEnd + 1 === oldLen
+      for (let index = prefix; index <= newEnd; index += 1) {
+        if (appendAtEnd) {
+          append(desired[index])
+        }
+        else {
+          insertAt(index, desired[index])
+        }
+      }
+      current.splice(0, current.length, ...desired)
+      return current
+    }
+
+    // Pure removal
+    if (prefix > newEnd) {
+      for (let index = oldEnd; index >= prefix; index -= 1) {
+        removeAt(index)
+      }
+      current.splice(0, current.length, ...desired)
+      return current
+    }
+
+    // General middle reconciliation via key/identity Map + O(M log M) LIS
+    const oldMidLen = oldEnd - prefix + 1
+    const newMidLen = newEnd - prefix + 1
+
+    const newIndexMap = new Map<unknown, number | number[]>()
+    for (let j = 0; j < newMidLen; j += 1) {
+      const value = desired[prefix + j]
+      const existing = newIndexMap.get(value)
+      if (existing === undefined) {
+        newIndexMap.set(value, j)
+      }
+      else if (typeof existing === 'number') {
+        newIndexMap.set(value, [existing, j])
+      }
+      else {
+        existing.push(j)
+      }
+    }
+
+    let duplicateCursors: Map<unknown, number> | undefined
+    const oldToNew = new Int32Array(oldMidLen)
+    const newToOld = new Int32Array(newMidLen)
+    oldToNew.fill(-1)
+    newToOld.fill(-1)
+
+    for (let i = 0; i < oldMidLen; i += 1) {
+      const value = current[prefix + i]
+      const entry = newIndexMap.get(value)
+      if (entry === undefined) {
+        continue
+      }
+      let newRel: number
+      if (typeof entry === 'number') {
+        newRel = entry
+        newIndexMap.delete(value)
+      }
+      else {
+        duplicateCursors ??= new Map()
+        const cursor = duplicateCursors.get(value) ?? 0
+        if (cursor >= entry.length) {
+          continue
+        }
+        newRel = entry[cursor]!
+        duplicateCursors.set(value, cursor + 1)
+      }
+      oldToNew[i] = newRel
+      newToOld[newRel] = i
+    }
+
+    // Patience sorting LIS on matched old indices in desired order
+    const tails: number[] = []
+    const prev = new Int32Array(newMidLen)
+    prev.fill(-1)
+    for (let j = 0; j < newMidLen; j += 1) {
+      const oldIdx = newToOld[j]!
+      if (oldIdx === -1) {
+        continue
+      }
+      let lo = 0
+      let hi = tails.length
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1
+        if (newToOld[tails[mid]!]! < oldIdx) {
+          lo = mid + 1
+        }
+        else {
+          hi = mid
+        }
+      }
+      if (lo > 0) {
+        prev[j] = tails[lo - 1]!
+      }
+      tails[lo] = j
+    }
+
+    const inLIS = new Uint8Array(newMidLen)
+    let lisCursor = tails.length > 0 ? tails[tails.length - 1]! : -1
+    while (lisCursor !== -1) {
+      inLIS[lisCursor] = 1
+      lisCursor = prev[lisCursor]!
+    }
+
+    // Pass A: remove unmatched (non-protected) and non-LIS moved elements right-to-left
+    let liveLength = oldLen
+    let deferredProtectedCount = 0
+    for (let i = oldMidLen - 1; i >= 0; i -= 1) {
+      const newRel = oldToNew[i]!
+      if (newRel !== -1 && inLIS[newRel] === 1) {
+        continue
+      }
+      if (
+        newRel === -1 &&
+        earlyRemovalProtected?.has(current[prefix + i])
+      ) {
+        deferredProtectedCount += 1
+        continue
+      }
+      removeAt(prefix + i)
+      liveLength -= 1
+    }
+
+    // Pass B: insert new and moved elements around the in-place LIS anchor elements
+    if (deferredProtectedCount === 0) {
+      for (let j = 0; j < newMidLen; j += 1) {
+        if (inLIS[j] === 1) {
+          continue
+        }
+        const targetIndex = prefix + j
+        if (targetIndex === liveLength) {
+          append(desired[targetIndex])
+        }
+        else {
+          insertAt(targetIndex, desired[targetIndex])
+        }
+        liveLength += 1
+      }
+    }
+    else {
+      // 1 = LIS anchor, 0 = deferred earlyRemovalProtected element
+      const remainingKinds: number[] = []
+      for (let i = 0; i < oldMidLen; i += 1) {
+        const newRel = oldToNew[i]!
+        if (newRel !== -1 && inLIS[newRel] === 1) {
+          remainingKinds.push(1)
+        }
+        else if (
+          newRel === -1 &&
+          earlyRemovalProtected?.has(current[prefix + i])
+        ) {
+          remainingKinds.push(0)
+        }
+      }
+
+      const protectedLiveIndices: number[] = []
+      let liveCursor = prefix
+      let slotIdx = 0
+      for (let j = 0; j < newMidLen; j += 1) {
+        if (inLIS[j] === 1) {
+          while (
+            slotIdx < remainingKinds.length &&
+            remainingKinds[slotIdx] === 0
+          ) {
+            protectedLiveIndices.push(liveCursor)
+            liveCursor += 1
+            slotIdx += 1
+          }
+          liveCursor += 1
+          slotIdx += 1
+          continue
+        }
+        if (liveCursor === liveLength) {
+          append(desired[prefix + j])
+        }
+        else {
+          insertAt(liveCursor, desired[prefix + j])
+        }
+        liveCursor += 1
+        liveLength += 1
+      }
+      while (slotIdx < remainingKinds.length) {
+        if (remainingKinds[slotIdx] === 0) {
+          protectedLiveIndices.push(liveCursor)
+        }
+        liveCursor += 1
+        slotIdx += 1
+      }
+      for (
+        let k = protectedLiveIndices.length - 1;
+        k >= 0;
+        k -= 1
+      ) {
+        removeAt(protectedLiveIndices[k]!)
+        liveLength -= 1
+      }
+    }
+
+    current.splice(0, current.length, ...desired)
+    return current
+  }
+  catch (error) {
+    if (appliedOps) {
+      for (const op of appliedOps) {
+        if (op.kind === 'remove') {
+          current.splice(op.index, 1)
+        }
+        else if (op.kind === 'insert') {
+          current.splice(op.index, 0, op.value)
+        }
+        else {
+          current.push(op.value)
+        }
+      }
+    }
+    throw error
+  }
+}
+
 class CollectionAdapter implements ChildAdapter {
   constructor(readonly collection: NativeCollection) {}
 
@@ -80,61 +364,13 @@ class CollectionAdapter implements ChildAdapter {
     earlyRemovalProtected?: ReadonlySet<unknown>,
   ): unknown[] {
     const original = [...current]
-    const desiredLastIndex = new Map<unknown, number>()
-    for (
-      let index = 0;
-      index < desired.length;
-      index += 1
-    ) {
-      desiredLastIndex.set(desired[index], index)
-    }
     try {
-      for (
-        let index = 0;
-        index < desired.length;
-        index += 1
-      ) {
-        const desiredNode = desired[index]
-        while (
-          index < current.length &&
-          current[index] !== desiredNode &&
-          !earlyRemovalProtected?.has(current[index]) &&
-          (
-            desiredLastIndex.get(current[index]) ??
-            -1
-          ) <= index
-        ) {
-          this.collection.removeAt(index)
-          current.splice(index, 1)
-        }
-        if (current[index] === desiredNode) {
-          continue
-        }
-
-        const existingIndex = current.indexOf(
-          desiredNode,
-          index + 1,
-        )
-        if (existingIndex >= 0) {
-          this.collection.removeAt(existingIndex)
-          current.splice(existingIndex, 1)
-        }
-
-        if (index === current.length) {
-          this.collection.append(desiredNode)
-        }
-        else {
-          this.collection.insertAt(index, desiredNode)
-        }
-        current.splice(index, 0, desiredNode)
-      }
-
-      while (current.length > desired.length) {
-        const index = current.length - 1
-        this.collection.removeAt(index)
-        current.pop()
-      }
-      return current
+      return syncNativeCollection(
+        this.collection,
+        current,
+        desired,
+        { earlyRemovalProtected },
+      )
     }
     catch (error) {
       let rollbackError: unknown
@@ -161,6 +397,7 @@ class CollectionAdapter implements ChildAdapter {
 
 class GetterCollectionAdapter implements ChildAdapter {
   private ownedCollections = new Set<NativeCollection>()
+  private activeCollection: NativeCollection | undefined
 
   constructor(
     readonly options: ChildAdapterOptions,
@@ -170,6 +407,7 @@ class GetterCollectionAdapter implements ChildAdapter {
 
   snapshot(): unknown[] {
     const adapter = this.resolve()
+    this.activeCollection = adapter.collection
     this.ownedCollections.add(adapter.collection)
     return adapter.snapshot()
   }
@@ -178,7 +416,7 @@ class GetterCollectionAdapter implements ChildAdapter {
     current: unknown[],
     desired: readonly unknown[],
     allowCachedCollectionFallback = false,
-    _earlyRemovalProtected?: ReadonlySet<unknown>,
+    earlyRemovalProtected?: ReadonlySet<unknown>,
   ): unknown[] {
     let collection: NativeCollection
     let resolveError: unknown
@@ -197,6 +435,17 @@ class GetterCollectionAdapter implements ChildAdapter {
     }
 
     try {
+      if (
+        this.activeCollection === collection &&
+        this.ownedCollections.size === 1
+      ) {
+        return new CollectionAdapter(collection).sync(
+          current,
+          desired,
+          false,
+          earlyRemovalProtected,
+        )
+      }
       return this.rebuild(collection, current, desired)
     }
     catch (syncError) {
@@ -237,6 +486,7 @@ class GetterCollectionAdapter implements ChildAdapter {
       catch (error) {
         rollbackError = error
       }
+      this.activeCollection = undefined
       this.ownedCollections = new Set([
         ...failedCollections,
         collection,
@@ -264,9 +514,11 @@ class GetterCollectionAdapter implements ChildAdapter {
     catch (error) {
       try {
         this.restore(collection, current)
+        this.activeCollection = collection
         this.ownedCollections = new Set([collection])
       }
       catch (rollbackError) {
+        this.activeCollection = undefined
         this.ownedCollections.add(collection)
         throw new AggregateError(
           [error, rollbackError],
@@ -276,6 +528,7 @@ class GetterCollectionAdapter implements ChildAdapter {
       throw new ChildSyncRestoredError(error)
     }
 
+    this.activeCollection = collection
     this.ownedCollections = new Set([collection])
     return [...desired]
   }
