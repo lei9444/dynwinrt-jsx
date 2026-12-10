@@ -2,8 +2,6 @@ import { computed, signal } from 'dynwinrt-jsx'
 import { InfoBarSeverity } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
-  GalleryInfoBar,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -105,7 +103,7 @@ export function InfoBarPage(context: AppContext) {
             >
               Is Open
             </UI.CheckBox>
-            <GalleryComboBox
+            <UI.ComboBox
               automationId="GalleryInfoBarSeverity"
               header={<UI.TextBlock text="Severity" />}
               selectedIndex={severityIndex}
@@ -121,7 +119,7 @@ export function InfoBarPage(context: AppContext) {
               {severities.map((item) => (
                 <UI.TextBlock key={item.name} text={item.name} />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
           </UI.StackPanel>
         }
       >
@@ -141,7 +139,7 @@ export function InfoBarPage(context: AppContext) {
         title="Change message length and action button"
         description="Use a short or long message with no action, a Button, or a HyperlinkButton."
         code={`
-<GalleryInfoBar
+<UI.InfoBar
   title="Title"
   message={message}
   isOpen
@@ -156,7 +154,7 @@ export function InfoBarPage(context: AppContext) {
         }
         options={
           <UI.StackPanel spacing={12}>
-            <GalleryComboBox
+            <UI.ComboBox
               automationId="GalleryInfoBarMessageLength"
               header={<UI.TextBlock text="Message Length" />}
               selectedIndex={messageIndex}
@@ -170,8 +168,8 @@ export function InfoBarPage(context: AppContext) {
             >
               <UI.TextBlock text="Short" />
               <UI.TextBlock text="Long" />
-            </GalleryComboBox>
-            <GalleryComboBox
+            </UI.ComboBox>
+            <UI.ComboBox
               automationId="GalleryInfoBarActionType"
               header={<UI.TextBlock text="Action Button" />}
               selectedIndex={actionIndex}
@@ -186,11 +184,11 @@ export function InfoBarPage(context: AppContext) {
               <UI.TextBlock text="None" />
               <UI.TextBlock text="Button" />
               <UI.TextBlock text="Hyperlink" />
-            </GalleryComboBox>
+            </UI.ComboBox>
           </UI.StackPanel>
         }
       >
-        <GalleryInfoBar
+        <UI.InfoBar
           automationId="GalleryInfoBarActionControl"
           title="Title"
           message={message}

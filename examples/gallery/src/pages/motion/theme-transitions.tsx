@@ -26,7 +26,6 @@ import {
 import {
   type AppContext,
   type ButtonInstance,
-  GalleryListView,
   UI,
 } from '../../gallery-ui'
 import {
@@ -280,7 +279,7 @@ items.value = items.value.map(
           </UI.Button>
         }
       >
-        <GalleryListView
+        <UI.ListView
           itemContainerTransitions={enabledCollection(
             contentTransitions,
           )}
@@ -288,7 +287,7 @@ items.value = items.value.map(
           <For each={contentItems}>
             {(item) => <UI.TextBlock text={item} />}
           </For>
-        </GalleryListView>
+        </UI.ListView>
       </SampleCard>
 
       <SampleCard
@@ -330,7 +329,7 @@ items.value = [...items.value, \`New Item \${nextItem++}\`]`}
           </UI.StackPanel>
         }
       >
-        <GalleryListView
+        <UI.ListView
           itemContainerTransitions={enabledCollection(
             addDeleteTransitions,
           )}
@@ -338,7 +337,7 @@ items.value = [...items.value, \`New Item \${nextItem++}\`]`}
           <For each={addDeleteItems}>
             {(item) => <UI.TextBlock text={item} />}
           </For>
-        </GalleryListView>
+        </UI.ListView>
       </SampleCard>
 
       <SampleCard

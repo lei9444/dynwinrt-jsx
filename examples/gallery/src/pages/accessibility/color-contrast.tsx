@@ -27,8 +27,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GallerySplitButton,
-  LayoutGrid,
   UI,
 } from '../../gallery-ui'
 import { Page } from '../../components/gallery-components'
@@ -125,7 +123,7 @@ function InlineColorPicker(props: {
   })
 
   return (
-    <LayoutGrid
+    <UI.Grid
       margin={thickness(12, 12, 0, 12)}
       rowDefinitions={[
         gridLength.auto(),
@@ -143,7 +141,7 @@ function InlineColorPicker(props: {
         margin={thickness(0, 0, 0, 12)}
         text={props.header}
       />
-      <GallerySplitButton
+      <UI.SplitButton
         automationId={`${props.automationId}Swatch`}
         automationName={`${props.header} color picker`}
         gridRow={1}
@@ -163,7 +161,7 @@ function InlineColorPicker(props: {
             }}
           />
         </UI.Flyout>
-      </GallerySplitButton>
+      </UI.SplitButton>
       <UI.TextBox
         ref={hexInput}
         automationId={props.automationId}
@@ -190,7 +188,7 @@ function InlineColorPicker(props: {
           }
         }}
       />
-    </LayoutGrid>
+    </UI.Grid>
   )
 }
 
@@ -205,7 +203,7 @@ function ContrastCheck(props: {
 }) {
   return (
     <>
-      <LayoutGrid
+      <UI.Grid
         gridRow={props.gridRow}
         margin={thickness(12, 0, 0, 0)}
       >
@@ -226,7 +224,7 @@ function ContrastCheck(props: {
           horizontalAlignment={HorizontalAlignment.Center}
           verticalAlignment={VerticalAlignment.Center}
         />
-      </LayoutGrid>
+      </UI.Grid>
       <UI.TextBlock
         gridRow={props.gridRow}
         gridColumn={1}
@@ -408,7 +406,7 @@ export function ColorContrastPage(context: AppContext) {
           {...styles.card({ surface: 'layer' })}
           padding={thickness(8)}
         >
-          <LayoutGrid
+          <UI.Grid
             rowDefinitions={[
               gridLength.auto(),
               gridLength.auto(),
@@ -476,7 +474,7 @@ export function ColorContrastPage(context: AppContext) {
               text={ratioText}
             />
 
-            <LayoutGrid
+            <UI.Grid
               gridRow={2}
               gridColumnSpan={4}
               minHeight={300}
@@ -487,7 +485,7 @@ export function ColorContrastPage(context: AppContext) {
               ]}
               cornerRadius={tokens.radius.control}
             >
-              <LayoutGrid
+              <UI.Grid
                 padding={thickness(8)}
                 background={theme.controlFill}
                 rowDefinitions={[
@@ -530,9 +528,9 @@ export function ColorContrastPage(context: AppContext) {
                   iconBrush={whiteBrush}
                   gridRow={2}
                 />
-              </LayoutGrid>
+              </UI.Grid>
 
-              <LayoutGrid
+              <UI.Grid
                 gridColumn={1}
                 automationId="GalleryAccessibilityContrastPreview"
                 padding={thickness(8)}
@@ -576,7 +574,7 @@ export function ColorContrastPage(context: AppContext) {
                   spacing={8}
                   verticalAlignment={VerticalAlignment.Center}
                 >
-                  <LayoutGrid>
+                  <UI.Grid>
                     <UI.Rectangle
                       width={30}
                       height={30}
@@ -588,8 +586,8 @@ export function ColorContrastPage(context: AppContext) {
                       foreground={whiteBrush}
                       glyph={'\uE73E'}
                     />
-                  </LayoutGrid>
-                  <LayoutGrid>
+                  </UI.Grid>
+                  <UI.Grid>
                     <UI.Rectangle
                       width={50}
                       height={30}
@@ -605,16 +603,16 @@ export function ColorContrastPage(context: AppContext) {
                       verticalAlignment={VerticalAlignment.Center}
                       fill={whiteBrush}
                     />
-                  </LayoutGrid>
+                  </UI.Grid>
                   <UI.FontIcon
                     fontSize={20}
                     foreground={textBrush}
                     glyph={'\uE735'}
                   />
                 </UI.StackPanel>
-              </LayoutGrid>
-            </LayoutGrid>
-          </LayoutGrid>
+              </UI.Grid>
+            </UI.Grid>
+          </UI.Grid>
         </UI.Border>
       </UI.StackPanel>
     </Page>

@@ -20,8 +20,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
-  Navigation,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -94,7 +92,7 @@ export function AnimatedIconPage(context: AppContext) {
         }
         options={
           <UI.StackPanel spacing={8}>
-            <GalleryComboBox
+            <UI.ComboBox
               header="Kind"
               selectedIndex={sourceIndex}
               onSelectedIndexChange={(index) => {
@@ -107,7 +105,7 @@ export function AnimatedIconPage(context: AppContext) {
               {sources.map(([name]) => (
                 <UI.TextBlock key={name} text={name} />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
             <UI.Button
               automationId="GalleryStylesAnimatedIconToggle"
               onClick={() => {
@@ -150,10 +148,10 @@ const item = createNavigationItem(bindings, {
   content: 'Game Settings',
   icon: settingsIcon,
 })
-<Navigation menuItems={[item]} />
+<UI.NavigationView menuItems={[item]} />
         `}
       >
-        <Navigation
+        <UI.NavigationView
           automationId="GalleryStylesAnimatedIconNavigation"
           height={180}
           isSettingsVisible={false}

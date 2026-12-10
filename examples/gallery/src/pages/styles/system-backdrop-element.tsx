@@ -12,7 +12,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
   type SliderInstance,
   UI,
 } from '../../gallery-ui'
@@ -88,7 +87,7 @@ element.cornerRadius = cornerRadius(radius)
         }
         options={
           <UI.StackPanel spacing={12}>
-            <GalleryComboBox
+            <UI.ComboBox
               header="Backdrop Type"
               selectedIndex={backdropIndex}
               onSelectedIndexChange={(index) => {
@@ -100,7 +99,7 @@ element.cornerRadius = cornerRadius(radius)
               {backdropNames.map((name) => (
                 <UI.TextBlock key={name} text={name} />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
             <UI.Slider
               ref={radiusSlider}
               header="Corner radius"

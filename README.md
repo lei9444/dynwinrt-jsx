@@ -579,10 +579,14 @@ Contrast modes:
 </UI.Border>
 ```
 
-`theme.ref(key, fallback?)` is the string-key escape hatch. Theme references
-resolve from the target element's nearest resource dictionaries, respect the
-nearest explicit `requestedTheme`, and update from `ActualThemeChanged` and
-High Contrast notifications. Use `resource()` for static resource lookup.
+`theme.ref(key, fallback?)` is the string-key escape hatch for brush theme
+resources (or `themeResource<T>(key, fallback?)` for typed non-brush theme
+resources). Theme references resolve from the target element's nearest resource
+dictionaries, respect the nearest explicit `requestedTheme`, and update from
+`ActualThemeChanged` and High Contrast notifications. Use `resource<T>()` or
+`staticResource<T>()` for static resource lookup. `ResourceReference<Value>` is
+typed against the target property value so mismatched resources (such as a brush
+token on a numeric or boolean prop) fail typechecking.
 
 Override individual WinUI control resources without replacing the native
 template:
@@ -665,19 +669,34 @@ const controller = createWinUIThemeController({
 Bind `controller.requestedTheme` to the application-shell element and dispose
 the controller with its owning component.
 
-### Grid definitions
+### Built-in WinUI controls and Grid definitions
 
-Create a specialized Grid component when an application needs declarative row
-or column definitions:
+`createWinUIControls(bindings, options?)` automatically equips standard WinUI
+controls with their built-in declarative adapters whenever the required binding
+constructors are present on `bindings`:
+
+- `UI.Grid` supports `rowDefinitions` and `columnDefinitions` out of the box
+  when `RowDefinition` and `ColumnDefinition` are present.
+- `UI.ComboBox`, `UI.ListView`, `UI.GridView`, `UI.FlipView`, `UI.Pivot`,
+  `UI.RadioButtons`, `UI.SelectorBar`, `UI.NavigationView`, `UI.TabView`,
+  `UI.TreeView`, `UI.ItemsRepeater`, `UI.ItemsView`, `UI.BreadcrumbBar`,
+  `UI.Slider`, `UI.NumberBox`, `UI.CheckBox`, `UI.ToggleButton`,
+  `UI.RadioButton`, `UI.ToggleSwitch`, `UI.ToggleSplitButton`, `UI.TextBox`,
+  `UI.PasswordBox`, `UI.AutoSuggestBox`, `UI.Expander`, `UI.SplitView`,
+  `UI.CommandBar`, `UI.CommandBarFlyout`, `UI.MenuBar`, `UI.AppBarButton`,
+  `UI.DropDownButton`, `UI.SplitButton`, `UI.TeachingTip`, `UI.ContentDialog`,
+  `UI.InfoBar`, `UI.TitleBar`, `UI.SwipeControl`, `UI.SwipeItems`,
+  `UI.SemanticZoom`, `UI.AnnotatedScrollBar`, `UI.RichTextBlock`,
+  `UI.Paragraph`, `UI.CalendarDatePicker`, `UI.DatePicker`, and `UI.TimePicker`
+  receive built-in slot, collection, and controlled-property adapters directly
+  on `UI.<ControlName>`.
+- Pass `{ overrides, adapters }` as the optional second argument to replace or
+  extend individual controls with custom components or adapters.
 
 ```tsx
-const LayoutGrid = createGridControl({
-  Grid: bindings.Grid,
-  RowDefinition: bindings.RowDefinition,
-  ColumnDefinition: bindings.ColumnDefinition,
-})
+const UI = createWinUIControls(WinUIBindings)
 
-<LayoutGrid
+<UI.Grid
   rowDefinitions={[
     gridLength.auto(),
     { size: gridLength.star(), min: 120 },
@@ -689,8 +708,12 @@ const LayoutGrid = createGridControl({
   columnSpacing={12}
 >
   <UI.TextBlock gridRow={1} gridColumn={1} text="Workspace" />
-</LayoutGrid>
+</UI.Grid>
 ```
+
+Standalone factories such as `createGridControl()`, `createComboBoxControl()`,
+`createListViewControl()`, `createNavigationViewControl()`, and
+`createItemsRepeaterControl()` remain available for custom wiring.
 
 Add `RowDefinition` and `ColumnDefinition` from
 `Microsoft.UI.Xaml.Controls` to the application's

@@ -42,7 +42,7 @@ Source: `src/index.ts`
 | `Child` | type | `import("<repo>/src/core/vnode").Child` | `src/core/vnode.ts:83` |
 | `Cleanup` | type | `(): void` | `src/core/reactive.ts:3` |
 | `CoalescingScheduler` | type | `(flush: () => void): void \| import("<repo>/src/core/reactive").Cleanup` | `src/core/coalescing.ts:6` |
-| `color` | function | `(r: number, g: number, b: number, a?: number): import("<repo>/src/winui/winui").WinUIColor` | `src/winui/winui.ts:1001` |
+| `color` | function | `(r: number, g: number, b: number, a?: number): import("<repo>/src/winui/winui").WinUIColor` | `src/winui/winui.ts:1009` |
 | `ComboBoxControlBindings` | interface | `import("<repo>/src/winui/combo-box").ComboBoxControlBindings<Instance>` | `src/winui/combo-box.ts:24` |
 | `ComboBoxInstance` | interface | `import("<repo>/src/winui/combo-box").ComboBoxInstance` | `src/winui/combo-box.ts:15` |
 | `ComboBoxProps` | type | `import("<repo>/src/winui/combo-box").ComboBoxProps<Instance>` | `src/winui/combo-box.ts:41` |
@@ -55,7 +55,7 @@ Source: `src/index.ts`
 | `ContentDialogOptions` | interface | `import("<repo>/src/winui/dialog").ContentDialogOptions<Result>` | `src/winui/dialog.ts:9` |
 | `Context` | interface | `import("<repo>/src/core/context").Context<Value>` | `src/core/context.ts:14` |
 | `ContextProviderProps` | interface | `import("<repo>/src/core/context").ContextProviderProps<Value>` | `src/core/context.ts:9` |
-| `cornerRadius` | function | `(value: number): import("<repo>/src/winui/winui").WinUICornerRadius` | `src/winui/winui.ts:990` |
+| `cornerRadius` | function | `(value: number): import("<repo>/src/winui/winui").WinUICornerRadius` | `src/winui/winui.ts:998` |
 | `createAsyncAction` | function | `<Input = void, Value = void>(operation: import("<repo>/src/core/async").AsyncActionOperation<Input, Value>, options?: import("<repo>/src/core/async").AsyncActionOptions<Value>): import("<repo>/src/core/async").AsyncActi…` | `src/core/async.ts:144` |
 | `createAttachedPropertySetters` | function | `(registrations: import("<repo>/src/winui/winui").AttachedPropertyRegistrations): Record<string, import("<repo>/src/renderer/renderer").NativePropertySetter>` | `src/winui/winui.ts:262` |
 | `createBitmapIcon` | function | `<Instance extends BitmapIconInstance<UriValue>, UriValue>(constructorType: import("<repo>/src/renderer/native").NativeConstructor<Instance>, uriSource: UriValue, options?: import("<repo>/src/winui/values").BitmapIconOpt…` | `src/winui/values.ts:99` |
@@ -65,7 +65,7 @@ Source: `src/index.ts`
 | `createCompositionFrameScheduler` | function | `<Token = unknown>(compositionTarget: import("<repo>/src/winui/event-coalescing").CompositionTargetBinding<Token>): import("<repo>/src/core/coalescing").CoalescingScheduler` | `src/winui/event-coalescing.ts:14` |
 | `createCompositionOwner` | function | `<ReleaseValue = object>(options?: import("<repo>/src/runtime/native-resource").NativeResourceOwnerOptions<ReleaseValue>): import("<repo>/src/winui/composition").CompositionOwner` | `src/winui/composition.ts:46` |
 | `createContext` | function | `<Value>(defaultValue: Value): import("<repo>/src/core/context").Context<Value>` | `src/core/context.ts:24` |
-| `createControls` | function | `<const Constructors extends Record<string, import("<repo>/src/renderer/native").NativeConstructor>>(constructors: Constructors): import("<repo>/src/renderer/native").NativeComponents<Constructors>` | `src/renderer/native.ts:333` |
+| `createControls` | function | `<const Constructors extends Record<string, import("<repo>/src/renderer/native").NativeConstructor>>(constructors: Constructors): import("<repo>/src/renderer/native").NativeComponents<Constructors>` | `src/renderer/native.ts:412` |
 | `createDiagnosticBuffer` | function | `(options?: import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBufferOptions): import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBuffer` | `src/runtime/diagnostic-evidence.ts:123` |
 | `createDiagnosticChannel` | function | `(options: import("<repo>/src/runtime/diagnostics").DiagnosticChannelOptions): import("<repo>/src/runtime/diagnostics").DiagnosticChannel` | `src/runtime/diagnostics.ts:530` |
 | `createDiagnosticEvidenceBundle` | function | `(options: import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundleOptions): import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundle` | `src/runtime/diagnostic-evidence.ts:282` |
@@ -111,9 +111,9 @@ Source: `src/index.ts`
 | `createUri` | function | `<Instance>(constructorType: import("<repo>/src/winui/values").UriConstructor<Instance>, uri: string): Instance` | `src/winui/values.ts:38` |
 | `createVirtualizedItemsControl` | function | `<Instance extends import("<repo>/src/winui/items-repeater").VirtualizedItemsInstance, Host extends object, MountHost extends import("<repo>/src/winui/items-repeater").VirtualizedItemsMountHost = Extract<Host, import("<r…` | `src/winui/items-repeater.ts:164` |
 | `createWinUIAttachedPropertyRegistrations` | function | `(bindings: import("<repo>/src/winui/winui").WinUIBindings): import("<repo>/src/winui/winui").AttachedPropertyRegistrations` | `src/winui/winui.ts:304` |
-| `createWinUIControls` | function | `<const Bindings extends object>(bindings: Bindings): import("<repo>/src/renderer/native").WinUIControls<Bindings>` | `src/renderer/native.ts:348` |
+| `createWinUIControls` | function | `<const Bindings extends object, const Overrides extends Record<string, unknown> = {}>(bindings: Bindings, options?: import("<repo>/src/winui/controls").WinUIControlsOptions<Bindings, Overrides>): import("<repo>/src/winu…` | `src/winui/controls.ts:2292` |
 | `createWinUIPropertyConverters` | function | `(bindings: import("<repo>/src/winui/winui").WinUIBindings): Record<string, import("<repo>/src/renderer/renderer").NativePropertyConverter>` | `src/winui/winui.ts:570` |
-| `createWinUIRenderer` | function | `<ReleaseValue = object>(bindings: import("<repo>/src/winui/winui").WinUIBindings, options?: import("<repo>/src/winui/winui").WinUIRendererOptions<ReleaseValue>): import("<repo>/src/renderer/renderer").Renderer` | `src/winui/winui.ts:1010` |
+| `createWinUIRenderer` | function | `<ReleaseValue = object>(bindings: import("<repo>/src/winui/winui").WinUIBindings, options?: import("<repo>/src/winui/winui").WinUIRendererOptions<ReleaseValue>): import("<repo>/src/renderer/renderer").Renderer` | `src/winui/winui.ts:1018` |
 | `createWinUIRendererPreset` | function | `(bindings: import("<repo>/src/winui/winui").WinUIBindings): import("<repo>/src/winui/winui").WinUIRendererPreset` | `src/winui/winui.ts:248` |
 | `createWinUIThemeController` | function | `<ApplicationTheme, ElementTheme, TitleBarTheme = never>(options: import("<repo>/src/winui/theme-controller").WinUIThemeControllerOptions<ApplicationTheme, ElementTheme, TitleBarTheme> \| import("<repo>/src/winui/theme-co…` | `src/winui/theme-controller.ts:108` |
 | `defineRouteRegistry` | function | `<State = unknown, Handle = unknown, const Definitions extends import("<repo>/src/core/router-registry").RouteRegistryDefinitionMap<State, Handle> = Readonly<Record<string, import("<repo>/src/core/router-registry").Route…` | `src/core/router-registry.ts:120` |
@@ -193,7 +193,7 @@ Source: `src/index.ts`
 | `isDiagnosticProtocolRecord` | function | `(value: unknown): value is import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord` | `src/runtime/diagnostics.ts:807` |
 | `isOwnedPropertyValue` | function | `(value: unknown): value is import("<repo>/src/renderer/renderer-properties").OwnedPropertyValue` | `src/renderer/renderer-properties.ts:54` |
 | `isSignal` | function | `<T = unknown>(value: unknown): value is import("<repo>/src/core/reactive").ReadonlySignal<T>` | `src/core/reactive.ts:1706` |
-| `isThemeResourceReference` | function | `(value: unknown): value is import("<repo>/src/winui/resource").ThemeResourceReference` | `src/winui/resource.ts:85` |
+| `isThemeResourceReference` | function | `(value: unknown): value is import("<repo>/src/winui/resource").ThemeResourceReference` | `src/winui/resource.ts:118` |
 | `ItemsRepeaterControlBindings` | interface | `import("<repo>/src/winui/items-repeater").ItemsRepeaterControlBindings<Instance, Host>` | `src/winui/items-repeater.ts:341` |
 | `ItemsRepeaterInstance` | interface | `import("<repo>/src/winui/items-repeater").ItemsRepeaterInstance` | `src/winui/items-repeater.ts:334` |
 | `ItemsRepeaterItemHost` | type | `import("<repo>/src/winui/items-repeater").ItemsRepeaterItemHost` | `src/winui/items-repeater.ts:337` |
@@ -222,33 +222,37 @@ Source: `src/index.ts`
 | `MenuFlyoutOptions` | interface | `import("<repo>/src/winui/overlays").MenuFlyoutOptions<ClosedArgs>` | `src/winui/overlays.ts:204` |
 | `MessageEndpoint` | interface | `import("<repo>/src/runtime/bridge").MessageEndpoint` | `src/runtime/bridge.ts:13` |
 | `MessageTransport` | interface | `import("<repo>/src/runtime/bridge").MessageTransport` | `src/runtime/bridge.ts:8` |
-| `native` | function | `<Instance extends object, ExtraProps extends object = {}>(constructorType: import("<repo>/src/renderer/native").NativeConstructor<Instance>, options?: import("<repo>/src/renderer/native").NativeComponentOptions<Instance…` | `src/renderer/native.ts:305` |
+| `native` | function | `<Instance extends object, ExtraProps extends object = {}>(constructorType: import("<repo>/src/renderer/native").NativeConstructor<Instance>, options?: import("<repo>/src/renderer/native").NativeComponentOptions<Instance…` | `src/renderer/native.ts:384` |
 | `NativeAdapter` | type | `import("<repo>/src/renderer/adapters").NativeAdapter<Instance>` | `src/renderer/adapters.ts:177` |
 | `NativeAdapterMap` | type | `Partial<Record<Extract<keyof Props, string>, import("<repo>/src/renderer/adapters").NativeAdapter<Instance>>>` | `src/renderer/adapters.ts:183` |
+| `NativeBaseProps` | interface | `import("<repo>/src/renderer/native").NativeBaseProps<Value>` | `src/renderer/native.ts:238` |
+| `NativeChildrenProps` | interface | `import("<repo>/src/renderer/native").NativeChildrenProps` | `src/renderer/native.ts:243` |
 | `NativeCollection` | interface | `import("<repo>/src/renderer/renderer-children").NativeCollection` | `src/renderer/renderer-children.ts:3` |
 | `NativeCollectionAdapter` | interface | `import("<repo>/src/renderer/adapters").NativeCollectionAdapter<Instance>` | `src/renderer/adapters.ts:78` |
-| `NativeCommonProps` | interface | `import("<repo>/src/renderer/native").NativeCommonProps<Value>` | `src/renderer/native.ts:195` |
-| `NativeComponent` | interface | `(props: import("<repo>/src/renderer/native").NativeComponentProps<Instance, ExtraProps>): import("<repo>/src/core/vnode").VNode` | `src/renderer/native.ts:272` |
-| `NativeComponentOptions` | interface | `import("<repo>/src/renderer/native").NativeComponentOptions<Instance>` | `src/renderer/native.ts:253` |
-| `NativeComponentProps` | type | `import("<repo>/src/renderer/native").NativeComponentProps<Value, ExtraProps>` | `src/renderer/native.ts:248` |
-| `NativeComponents` | type | `import("<repo>/src/renderer/native").NativeComponents<Constructors>` | `src/renderer/native.ts:281` |
-| `NativeConstructor` | type | `import("<repo>/src/renderer/native").NativeConstructor<Instance>` | `src/renderer/native.ts:12` |
+| `NativeCommonProps` | type | `import("<repo>/src/renderer/native").NativeCommonProps<Value>` | `src/renderer/native.ts:322` |
+| `NativeComponent` | interface | `(props: import("<repo>/src/renderer/native").NativeComponentProps<Instance, ExtraProps>): import("<repo>/src/core/vnode").VNode` | `src/renderer/native.ts:360` |
+| `NativeComponentOptions` | interface | `import("<repo>/src/renderer/native").NativeComponentOptions<Instance>` | `src/renderer/native.ts:341` |
+| `NativeComponentProps` | type | `import("<repo>/src/renderer/native").NativeComponentProps<Value, ExtraProps>` | `src/renderer/native.ts:336` |
+| `NativeComponents` | type | `import("<repo>/src/renderer/native").NativeComponents<Constructors>` | `src/renderer/native.ts:369` |
+| `NativeConstructor` | type | `import("<repo>/src/renderer/native").NativeConstructor<Instance>` | `src/renderer/native.ts:17` |
+| `NativeConstructorKeys` | type | `import("<repo>/src/renderer/native").NativeConstructorKeys<Bindings>` | `src/renderer/native.ts:377` |
 | `NativeControlledEchoMode` | type | `import("<repo>/src/renderer/adapters").NativeControlledEchoMode` | `src/renderer/adapters.ts:17` |
 | `NativeControlledPropertyOptions` | type | `import("<repo>/src/renderer/adapters").NativeControlledPropertyOptions<Instance>` | `src/renderer/adapters.ts:47` |
-| `NativeEventProps` | type | `import("<repo>/src/renderer/native").NativeEventProps<Value>` | `src/renderer/native.ts:191` |
+| `NativeEventProps` | type | `import("<repo>/src/renderer/native").NativeEventProps<Value>` | `src/renderer/native.ts:228` |
 | `NativePropertyAdapter` | interface | `import("<repo>/src/renderer/adapters").NativePropertyAdapter<Instance>` | `src/renderer/adapters.ts:62` |
 | `NativePropertyConversionContext` | interface | `import("<repo>/src/renderer/renderer").NativePropertyConversionContext` | `src/renderer/renderer.ts:106` |
 | `NativePropertyConverter` | type | `(target: object, value: unknown, property: string, context?: import("<repo>/src/renderer/renderer").NativePropertyConversionContext): unknown` | `src/renderer/renderer.ts:112` |
 | `NativePropertyMode` | type | `import("<repo>/src/renderer/adapters").NativePropertyMode` | `src/renderer/adapters.ts:5` |
 | `NativePropertyPhase` | type | `import("<repo>/src/renderer/adapters").NativePropertyPhase` | `src/renderer/adapters.ts:12` |
-| `NativePropertyProps` | type | `import("<repo>/src/renderer/native").NativePropertyProps<Value>` | `src/renderer/native.ts:185` |
+| `NativePropertyProps` | type | `import("<repo>/src/renderer/native").NativePropertyProps<Value>` | `src/renderer/native.ts:210` |
 | `NativePropertySetter` | type | `(target: object, value: unknown, scope: import("<repo>/src/core/reactive").ReactiveScope): void` | `src/renderer/renderer.ts:100` |
-| `NativeProps` | type | `import("<repo>/src/renderer/native").NativeProps<Value>` | `src/renderer/native.ts:243` |
+| `NativeProps` | type | `import("<repo>/src/renderer/native").NativeProps<Value>` | `src/renderer/native.ts:331` |
 | `NativeResourceOwner` | interface | `import("<repo>/src/runtime/native-resource").NativeResourceOwner` | `src/runtime/native-resource.ts:19` |
 | `NativeResourceOwnerOptions` | interface | `import("<repo>/src/runtime/native-resource").NativeResourceOwnerOptions<ReleaseValue>` | `src/runtime/native-resource.ts:13` |
 | `NativeSlotAdapter` | type | `import("<repo>/src/renderer/adapters").NativeSlotAdapter<Instance>` | `src/renderer/adapters.ts:96` |
-| `NativeValue` | type | `import("<repo>/src/renderer/native").NativeValue<Value>` | `src/renderer/native.ts:65` |
-| `NativeValueForProperty` | type | `import("<repo>/src/renderer/native").NativeValueForProperty<Key, Value>` | `src/renderer/native.ts:151` |
+| `NativeUIElementAttachedProps` | interface | `import("<repo>/src/renderer/native").NativeUIElementAttachedProps` | `src/renderer/native.ts:247` |
+| `NativeValue` | type | `import("<repo>/src/renderer/native").NativeValue<Value>` | `src/renderer/native.ts:51` |
+| `NativeValueForProperty` | type | `import("<repo>/src/renderer/native").NativeValueForProperty<Key, Value>` | `src/renderer/native.ts:161` |
 | `NavigationHost` | interface | `import("<repo>/src/winui/navigation").NavigationHost<Route>` | `src/winui/navigation.ts:80` |
 | `NavigationHostOptions` | interface | `import("<repo>/src/winui/navigation").NavigationHostOptions<Route>` | `src/winui/navigation.ts:71` |
 | `NavigationItemBindings` | interface | `import("<repo>/src/winui/navigation").NavigationItemBindings<Item, Text>` | `src/winui/navigation.ts:421` |
@@ -290,10 +294,10 @@ Source: `src/index.ts`
 | `ReactiveScopeInspection` | interface | `import("<repo>/src/core/reactive").ReactiveScopeInspection` | `src/core/reactive.ts:85` |
 | `ReadonlySignal` | interface | `import("<repo>/src/core/reactive").ReadonlySignal<T>` | `src/core/reactive.ts:13` |
 | `readSignal` | function | `<T>(value: import("<repo>/src/core/reactive").MaybeSignal<T>): T` | `src/core/reactive.ts:1714` |
-| `Ref` | type | `import("<repo>/src/renderer/native").Ref<Value>` | `src/renderer/native.ts:60` |
+| `Ref` | type | `import("<repo>/src/renderer/native").Ref<Value>` | `src/renderer/native.ts:46` |
 | `ReferenceBoxing` | interface | `import("<repo>/src/winui/values").ReferenceBoxing<Value, Boxed>` | `src/winui/values.ts:147` |
 | `ReferenceType` | interface | `import("<repo>/src/winui/values").ReferenceType<Boxed>` | `src/winui/values.ts:143` |
-| `RefObject` | interface | `import("<repo>/src/renderer/native").RefObject<Value>` | `src/renderer/native.ts:52` |
+| `RefObject` | interface | `import("<repo>/src/renderer/native").RefObject<Value>` | `src/renderer/native.ts:38` |
 | `RelativeUriConstructor` | interface | `import("<repo>/src/winui/values").RelativeUriConstructor<Instance>` | `src/winui/values.ts:34` |
 | `Renderer` | class | `typeof import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:559` |
 | `RendererDiagnostics` | interface | `import("<repo>/src/renderer/renderer").RendererDiagnostics` | `src/renderer/renderer.ts:180` |
@@ -311,7 +315,7 @@ Source: `src/index.ts`
 | `RendererOptions` | interface | `import("<repo>/src/renderer/renderer").RendererOptions<ReleaseValue>` | `src/renderer/renderer.ts:119` |
 | `RendererOwnershipCounts` | type | `Readonly<Record<string, number> & { readonly nativeCreated: number; readonly nativeDisposed: number; readonly activeNative: number; readonly componentsMounted: number; readonly componentsDisposed: number; readonly activ…` | `src/runtime/diagnostics.ts:104` |
 | `RenderHandle` | interface | `import("<repo>/src/renderer/renderer").RenderHandle` | `src/renderer/renderer.ts:172` |
-| `resource` | function | `<Value = unknown>(key: string, fallback?: Value): import("<repo>/src/winui/resource").ResourceReference<Value> \| <Value = unknown>(key: string, fallback: Value \| undefined, refresh: import("<repo>/src/core/reactive").Re…` | `src/winui/resource.ts:18` |
+| `resource` | function | `<Value = unknown>(key: string, fallback?: Value): import("<repo>/src/winui/resource").StaticResourceReference<Value> \| <Value = unknown>(key: string, fallback: Value \| undefined, refresh: import("<repo>/src/core/reactiv…` | `src/winui/resource.ts:23` |
 | `ResourceReference` | interface | `import("<repo>/src/winui/resource").ResourceReference<Value>` | `src/winui/resource.ts:6` |
 | `RouteDefinition` | interface | `import("<repo>/src/core/router").RouteDefinition<State, Handle>` | `src/core/router.ts:78` |
 | `RouteMatch` | interface | `import("<repo>/src/core/router").RouteMatch<State, Handle>` | `src/core/router.ts:94` |
@@ -389,6 +393,8 @@ Source: `src/index.ts`
 | `StateBridgePatchOptions` | interface | `import("<repo>/src/runtime/bridge").StateBridgePatchOptions<State, Patch>` | `src/runtime/bridge.ts:182` |
 | `StateBridgeRole` | type | `import("<repo>/src/runtime/bridge").StateBridgeRole` | `src/runtime/bridge.ts:176` |
 | `StateBridgeValidator` | type | `(value: unknown): value is Value` | `src/runtime/bridge.ts:178` |
+| `staticResource` | function | `<Value = unknown>(key: string, fallback?: Value): import("<repo>/src/winui/resource").StaticResourceReference<Value> \| <Value = unknown>(key: string, fallback: Value \| undefined, refresh: import("<repo>/src/core/reactiv…` | `src/winui/resource.ts:49` |
+| `StaticResourceReference` | interface | `import("<repo>/src/winui/resource").StaticResourceReference<Value>` | `src/winui/resource.ts:13` |
 | `stringifyRouterQuery` | function | `(query?: import("<repo>/src/core/router").RouterQueryInput): string` | `src/core/router-path.ts:116` |
 | `StyleRecipe` | interface | `(selection?: import("<repo>/src/winui/style").StyleVariantSelection<Variants>): import("<repo>/src/winui/style").StyleRecipeResult<Props>` | `src/winui/style.ts:56` |
 | `StyleRecipeDefinition` | interface | `import("<repo>/src/winui/style").StyleRecipeDefinition<Props, Variants>` | `src/winui/style.ts:43` |
@@ -409,10 +415,10 @@ Source: `src/index.ts`
 | `TeachingTipController` | interface | `import("<repo>/src/winui/overlays").TeachingTipController<Native>` | `src/winui/overlays.ts:351` |
 | `TeachingTipLike` | interface | `import("<repo>/src/winui/overlays").TeachingTipLike<ClosedArgs>` | `src/winui/overlays.ts:337` |
 | `TeachingTipOptions` | interface | `import("<repo>/src/winui/overlays").TeachingTipOptions<Target, ClosedArgs>` | `src/winui/overlays.ts:344` |
-| `theme` | value | `Readonly<{ accent: import("<repo>/src/winui/resource").ThemeResourceReference<unknown>; accentSecondary: import("<repo>/src/winui/resource").ThemeResourceReference<unknown>; accentTertiary: import("<repo>/src/winui/reso…` | `src/winui/theme.ts:13` |
-| `themeResource` | function | `<Value = unknown>(key: string, fallback?: Value): import("<repo>/src/winui/resource").ThemeResourceReference<Value>` | `src/winui/resource.ts:42` |
-| `ThemeResourceReference` | interface | `import("<repo>/src/winui/resource").ThemeResourceReference<Value>` | `src/winui/resource.ts:13` |
-| `thickness` | function | `(value: number): import("<repo>/src/winui/winui").WinUIThickness \| (horizontal: number, vertical: number): import("<repo>/src/winui/winui").WinUIThickness \| (left: number, top: number, right: number, bottom: number): im…` | `src/winui/winui.ts:954` |
+| `theme` | value | `Readonly<{ accent: import("<repo>/src/winui/resource").ThemeResourceReference<import("<repo>/src/winui/theme").WinUIBrushResource>; accentSecondary: import("<repo>/src/winui/resource").ThemeResourceReference<import("<re…` | `src/winui/theme.ts:17` |
+| `themeResource` | function | `<Value = unknown>(key: string, fallback?: Value): import("<repo>/src/winui/resource").ThemeResourceReference<Value>` | `src/winui/resource.ts:75` |
+| `ThemeResourceReference` | interface | `import("<repo>/src/winui/resource").ThemeResourceReference<Value>` | `src/winui/resource.ts:18` |
+| `thickness` | function | `(value: number): import("<repo>/src/winui/winui").WinUIThickness \| (horizontal: number, vertical: number): import("<repo>/src/winui/winui").WinUIThickness \| (left: number, top: number, right: number, bottom: number): im…` | `src/winui/winui.ts:962` |
 | `tokens` | value | `Readonly<{ spacing: Readonly<{ none: 0; xs: 4; sm: 8; md: 12; lg: 16; xl: 24; xxl: 32; }>; radius: Readonly<{ none: import("<repo>/src/winui/winui").WinUICornerRadius; control: import("<repo>/src/winui/winui").WinUICorn…` | `src/winui/style.ts:266` |
 | `twoWay` | function | `<Value, Property extends PropertyKey, Event extends `on${string}`, Sender extends Record<Property, Value> = Record<Property, Value>>(state: import("<repo>/src/core/reactive").Signal<Value>, property: Property, event: Ev…` | `src/core/binding.ts:88` |
 | `UnavailableCapability` | interface | `import("<repo>/src/runtime/capability").UnavailableCapability<Details>` | `src/runtime/capability.ts:10` |
@@ -435,26 +441,67 @@ Source: `src/index.ts`
 | `VirtualizedItemsMountHost` | type | `import("<repo>/src/winui/items-repeater").VirtualizedItemsMountHost` | `src/winui/items-repeater.ts:20` |
 | `VirtualizedItemsProps` | type | `import("<repo>/src/winui/items-repeater").VirtualizedItemsProps<Instance, Item>` | `src/winui/items-repeater.ts:143` |
 | `VNode` | interface | `import("<repo>/src/core/vnode").VNode<Props>` | `src/core/vnode.ts:17` |
+| `WinUIAnnotatedScrollBarProps` | interface | `import("<repo>/src/winui/controls").WinUIAnnotatedScrollBarProps<Label>` | `src/winui/controls.ts:194` |
 | `WinUIBindings` | interface | `import("<repo>/src/winui/winui").WinUIBindings` | `src/winui/winui.ts:55` |
+| `WinUIBreadcrumbBarProps` | interface | `import("<repo>/src/winui/controls").WinUIBreadcrumbBarProps` | `src/winui/controls.ts:309` |
+| `WinUIBrushResource` | interface | `import("<repo>/src/winui/theme").WinUIBrushResource` | `src/winui/theme.ts:6` |
+| `WinUICalendarDatePickerProps` | interface | `import("<repo>/src/winui/controls").WinUICalendarDatePickerProps<Instance>` | `src/winui/controls.ts:331` |
+| `WinUICheckBoxProps` | interface | `import("<repo>/src/winui/controls").WinUICheckBoxProps<Instance>` | `src/winui/controls.ts:276` |
 | `WinUIColor` | interface | `import("<repo>/src/winui/winui").WinUIColor` | `src/winui/winui.ts:947` |
-| `WinUIControls` | type | `import("<repo>/src/renderer/native").WinUIControls<Bindings>` | `src/renderer/native.ts:296` |
+| `WinUIColorPickerProps` | interface | `import("<repo>/src/winui/controls").WinUIColorPickerProps<Instance>` | `src/winui/controls.ts:319` |
+| `WinUIComboBoxProps` | type | `Omit<import("<repo>/src/renderer/native").NativeComponentProps<Instance, import("<repo>/src/winui/controls").WinUIHeaderSlotProps & import("<repo>/src/winui/controls").WinUISelectedIndexProps<Instance>>, "selectedItem">` | `src/winui/controls.ts:358` |
+| `WinUICommandBarFlyoutProps` | interface | `import("<repo>/src/winui/controls").WinUICommandBarFlyoutProps` | `src/winui/controls.ts:205` |
+| `WinUICommandBarProps` | interface | `import("<repo>/src/winui/controls").WinUICommandBarProps<Instance>` | `src/winui/controls.ts:198` |
+| `WinUIComponentWithDisplayName` | interface | `(props: Props): import("<repo>/src/core/vnode").Child` | `src/winui/controls.ts:386` |
+| `WinUIContentDialogProps` | interface | `import("<repo>/src/winui/controls").WinUIContentDialogProps` | `src/winui/controls.ts:251` |
+| `WinUIControlAdapterOverrides` | type | `import("<repo>/src/winui/controls").WinUIControlAdapterOverrides<Bindings>` | `src/winui/controls.ts:632` |
+| `WinUIControls` | type | `import("<repo>/src/winui/controls").WinUIControls<Bindings, Overrides>` | `src/winui/controls.ts:647` |
+| `WinUIControlsOptions` | interface | `import("<repo>/src/winui/controls").WinUIControlsOptions<Bindings, Overrides>` | `src/winui/controls.ts:639` |
 | `WinUICornerRadius` | interface | `import("<repo>/src/winui/winui").WinUICornerRadius` | `src/winui/winui.ts:940` |
+| `WinUIDatePickerProps` | interface | `import("<repo>/src/winui/controls").WinUIDatePickerProps<Instance>` | `src/winui/controls.ts:338` |
+| `WinUIDateTime` | interface | `import("<repo>/src/winui/winui").WinUIDateTime` | `src/winui/winui.ts:954` |
 | `WinUIElevation` | interface | `import("<repo>/src/winui/style").WinUIElevation` | `src/winui/style.ts:201` |
+| `WinUIExpanderProps` | interface | `import("<repo>/src/winui/controls").WinUIExpanderProps<Instance>` | `src/winui/controls.ts:255` |
 | `WinUIGridLength` | interface | `import("<repo>/src/winui/grid").WinUIGridLength` | `src/winui/grid.ts:15` |
 | `WinUIGridTrack` | interface | `import("<repo>/src/winui/grid").WinUIGridTrack` | `src/winui/grid.ts:20` |
 | `WinUIGridUnitType` | type | `import("<repo>/src/winui/grid").WinUIGridUnitType` | `src/winui/grid.ts:13` |
+| `WinUIHeaderFooterSlotProps` | interface | `import("<repo>/src/winui/controls").WinUIHeaderFooterSlotProps` | `src/winui/controls.ts:163` |
+| `WinUIHeaderSlotProps` | interface | `import("<repo>/src/winui/controls").WinUIHeaderSlotProps` | `src/winui/controls.ts:159` |
 | `WinUIIconDescriptor` | type | `import("<repo>/src/winui/icons").WinUIIconDescriptor` | `src/winui/icons.ts:15` |
+| `WinUIInfoBarProps` | interface | `import("<repo>/src/winui/controls").WinUIInfoBarProps<Instance>` | `src/winui/controls.ts:238` |
+| `WinUINavigationViewProps` | interface | `import("<repo>/src/winui/controls").WinUINavigationViewProps<Instance>` | `src/winui/controls.ts:175` |
+| `WinUINumberBoxProps` | interface | `import("<repo>/src/winui/controls").WinUINumberBoxProps<Instance>` | `src/winui/controls.ts:269` |
+| `WinUIPasswordBoxProps` | interface | `import("<repo>/src/winui/controls").WinUIPasswordBoxProps<Instance>` | `src/winui/controls.ts:302` |
+| `WinUIPipsPagerProps` | interface | `import("<repo>/src/winui/controls").WinUIPipsPagerProps<Instance>` | `src/winui/controls.ts:325` |
+| `WinUIPivotProps` | type | `Omit<import("<repo>/src/renderer/native").NativeComponentProps<Instance, { readonly leftHeader?: import("<repo>/src/core/vnode").Child; readonly rightHeader?: import("<repo>/src/core/vnode").Child; } & import("<repo>/sr…` | `src/winui/controls.ts:367` |
+| `WinUIRatingControlProps` | interface | `import("<repo>/src/winui/controls").WinUIRatingControlProps<Instance>` | `src/winui/controls.ts:313` |
 | `WinUIRendererCapabilities` | type | `Readonly<Record<import("<repo>/src/winui/winui").WinUIRendererCapability, boolean>>` | `src/winui/winui.ts:108` |
 | `WinUIRendererCapability` | type | `import("<repo>/src/winui/winui").WinUIRendererCapability` | `src/winui/winui.ts:93` |
 | `WinUIRendererOptions` | interface | `import("<repo>/src/winui/winui").WinUIRendererOptions<ReleaseValue>` | `src/winui/winui.ts:112` |
 | `WinUIRendererPreset` | interface | `import("<repo>/src/winui/winui").WinUIRendererPreset` | `src/winui/winui.ts:118` |
 | `WinUIResourceOverrides` | type | `Readonly<Record<string, unknown>>` | `src/winui/winui-resources.ts:102` |
+| `WinUISelectedIndexProps` | interface | `import("<repo>/src/winui/controls").WinUISelectedIndexProps<Instance>` | `src/winui/controls.ts:168` |
+| `WinUISemanticZoomProps` | interface | `import("<repo>/src/winui/controls").WinUISemanticZoomProps<Instance>` | `src/winui/controls.ts:225` |
+| `WinUISliderProps` | interface | `import("<repo>/src/winui/controls").WinUISliderProps<Instance>` | `src/winui/controls.ts:262` |
+| `WinUISplitViewProps` | interface | `import("<repo>/src/winui/controls").WinUISplitViewProps<Instance>` | `src/winui/controls.ts:209` |
+| `WinUISwipeControlProps` | interface | `import("<repo>/src/winui/controls").WinUISwipeControlProps` | `src/winui/controls.ts:216` |
+| `WinUISwipeItemsProps` | interface | `import("<repo>/src/winui/controls").WinUISwipeItemsProps` | `src/winui/controls.ts:221` |
+| `WinUITabViewProps` | interface | `import("<repo>/src/winui/controls").WinUITabViewProps<Instance>` | `src/winui/controls.ts:184` |
+| `WinUITeachingTipProps` | interface | `import("<repo>/src/winui/controls").WinUITeachingTipProps<Instance>` | `src/winui/controls.ts:245` |
+| `WinUITextBoxProps` | interface | `import("<repo>/src/winui/controls").WinUITextBoxProps<Instance>` | `src/winui/controls.ts:295` |
 | `WinUIThemeController` | interface | `import("<repo>/src/winui/theme-controller").WinUIThemeController<ElementTheme>` | `src/winui/theme-controller.ts:100` |
 | `WinUIThemeControllerBindingOptions` | type | `import("<repo>/src/winui/theme-controller").WinUIThemeControllerBindingOptions<ApplicationTheme, ElementTheme, TitleBarTheme>` | `src/winui/theme-controller.ts:65` |
 | `WinUIThemeControllerOptions` | type | `import("<repo>/src/winui/theme-controller").WinUIThemeControllerOptions<ApplicationTheme, ElementTheme, TitleBarTheme>` | `src/winui/theme-controller.ts:39` |
 | `WinUIThemePair` | interface | `import("<repo>/src/winui/theme-controller").WinUIThemePair<Value>` | `src/winui/theme-controller.ts:9` |
 | `WinUIThickness` | interface | `import("<repo>/src/winui/winui").WinUIThickness` | `src/winui/winui.ts:933` |
+| `WinUITimePickerProps` | interface | `import("<repo>/src/winui/controls").WinUITimePickerProps<Instance>` | `src/winui/controls.ts:348` |
+| `WinUITimeSpan` | interface | `import("<repo>/src/winui/winui").WinUITimeSpan` | `src/winui/winui.ts:958` |
+| `WinUITitleBarProps` | interface | `import("<repo>/src/winui/controls").WinUITitleBarProps` | `src/winui/controls.ts:233` |
+| `WinUIToggleSplitButtonProps` | interface | `import("<repo>/src/winui/controls").WinUIToggleSplitButtonProps<Instance>` | `src/winui/controls.ts:282` |
+| `WinUIToggleSwitchProps` | interface | `import("<repo>/src/winui/controls").WinUIToggleSwitchProps<Instance>` | `src/winui/controls.ts:288` |
+| `WinUITreeViewProps` | interface | `import("<repo>/src/winui/controls").WinUITreeViewProps<Node>` | `src/winui/controls.ts:190` |
 | `WinUITypographyToken` | interface | `import("<repo>/src/winui/style").WinUITypographyToken` | `src/winui/style.ts:207` |
+| `WinUIVirtualizedControlComponent` | interface | `<Item>(props: import("<repo>/src/winui/items-repeater").VirtualizedItemsProps<Instance, Item>): import("<repo>/src/core/vnode").Child` | `src/winui/controls.ts:379` |
 | `WinUIWindowHandleInput` | type | `import("<repo>/src/winui/windowing").WinUIWindowHandleInput` | `src/winui/windowing.ts:15` |
 | `WinUIWindowId` | interface | `import("<repo>/src/winui/windowing").WinUIWindowId` | `src/winui/windowing.ts:11` |
 | `WinUIWindowInterop` | interface | `import("<repo>/src/winui/windowing").WinUIWindowInterop` | `src/winui/windowing.ts:20` |
@@ -596,7 +643,7 @@ Source: `src/controls.ts`
 | `ContentDialogLike` | interface | `import("<repo>/src/winui/dialog").ContentDialogLike<Root, Result>` | `src/winui/dialog.ts:4` |
 | `ContentDialogOptions` | interface | `import("<repo>/src/winui/dialog").ContentDialogOptions<Result>` | `src/winui/dialog.ts:9` |
 | `createComboBoxControl` | function | `<Instance extends import("<repo>/src/winui/combo-box").ComboBoxInstance>(bindings: import("<repo>/src/winui/combo-box").ComboBoxControlBindings<Instance>): import("<repo>/src/core").Component<import("<repo>/src/winui/co…` | `src/winui/combo-box.ts:55` |
-| `createControls` | function | `<const Constructors extends Record<string, import("<repo>/src/renderer/native").NativeConstructor>>(constructors: Constructors): import("<repo>/src/renderer/native").NativeComponents<Constructors>` | `src/renderer/native.ts:333` |
+| `createControls` | function | `<const Constructors extends Record<string, import("<repo>/src/renderer/native").NativeConstructor>>(constructors: Constructors): import("<repo>/src/renderer/native").NativeComponents<Constructors>` | `src/renderer/native.ts:412` |
 | `createFocusTarget` | function | `<Value extends import("<repo>/src/winui/focus").Focusable>(defaultState: number): import("<repo>/src/winui/focus").FocusTarget<Value>` | `src/winui/focus.ts:12` |
 | `createFontIcon` | function | `<Icon extends FontIconInstance<FontFamily>, FontFamily>(constructorType: import("<repo>/src/renderer/native").NativeConstructor<Icon>, glyph: string, options?: import("<repo>/src/winui/icons").FontIconOptions<FontFamily…` | `src/winui/icons.ts:88` |
 | `createGridControl` | function | `<Grid extends GridInstance, RowDefinition extends RowDefinitionInstance, ColumnDefinition extends ColumnDefinitionInstance>(bindings: import("<repo>/src/winui/grid").GridControlBindings<Grid, RowDefinition, ColumnDefini…` | `src/winui/grid.ts:142` |
@@ -615,7 +662,7 @@ Source: `src/controls.ts`
 | `createSymbolIcon` | function | `<Icon>(constructorType: new (symbol: number) => Icon, symbol: number): Icon` | `src/winui/icons.ts:70` |
 | `createTeachingTip` | function | `<Native extends import("<repo>/src/winui/overlays").TeachingTipLike<ClosedArgs>, ClosedArgs = unknown>(renderer: import("<repo>/src/index").Renderer, teachingTip: Native, options?: import("<repo>/src/winui/overlays").Te…` | `src/winui/overlays.ts:360` |
 | `createVirtualizedItemsControl` | function | `<Instance extends import("<repo>/src/winui/items-repeater").VirtualizedItemsInstance, Host extends object, MountHost extends import("<repo>/src/winui/items-repeater").VirtualizedItemsMountHost = Extract<Host, import("<r…` | `src/winui/items-repeater.ts:164` |
-| `createWinUIControls` | function | `<const Bindings extends object>(bindings: Bindings): import("<repo>/src/renderer/native").WinUIControls<Bindings>` | `src/renderer/native.ts:348` |
+| `createWinUIControls` | function | `<const Bindings extends object, const Overrides extends Record<string, unknown> = {}>(bindings: Bindings, options?: import("<repo>/src/winui/controls").WinUIControlsOptions<Bindings, Overrides>): import("<repo>/src/winu…` | `src/winui/controls.ts:2292` |
 | `FlyoutController` | interface | `import("<repo>/src/winui/overlays").FlyoutController<Native>` | `src/winui/overlays.ts:27` |
 | `FlyoutLike` | interface | `import("<repo>/src/winui/overlays").FlyoutLike<Target, ShowOptions, ClosedArgs>` | `src/winui/overlays.ts:143` |
 | `FlyoutOptions` | interface | `import("<repo>/src/winui/overlays").FlyoutOptions<ShowOptions, ClosedArgs>` | `src/winui/overlays.ts:153` |
@@ -641,17 +688,21 @@ Source: `src/controls.ts`
 | `ListViewSelectionProps` | interface | `import("<repo>/src/winui/list-view").ListViewSelectionProps<Instance>` | `src/winui/list-view.ts:54` |
 | `MenuFlyoutLike` | interface | `import("<repo>/src/winui/overlays").MenuFlyoutLike<Target, ClosedArgs>` | `src/winui/overlays.ts:199` |
 | `MenuFlyoutOptions` | interface | `import("<repo>/src/winui/overlays").MenuFlyoutOptions<ClosedArgs>` | `src/winui/overlays.ts:204` |
-| `NativeCommonProps` | interface | `import("<repo>/src/renderer/native").NativeCommonProps<Value>` | `src/renderer/native.ts:195` |
-| `NativeComponent` | interface | `(props: import("<repo>/src/renderer/native").NativeComponentProps<Instance, ExtraProps>): import("<repo>/src/core").VNode` | `src/renderer/native.ts:272` |
-| `NativeComponentOptions` | interface | `import("<repo>/src/renderer/native").NativeComponentOptions<Instance>` | `src/renderer/native.ts:253` |
-| `NativeComponentProps` | type | `import("<repo>/src/renderer/native").NativeComponentProps<Value, ExtraProps>` | `src/renderer/native.ts:248` |
-| `NativeComponents` | type | `import("<repo>/src/renderer/native").NativeComponents<Constructors>` | `src/renderer/native.ts:281` |
-| `NativeConstructor` | type | `import("<repo>/src/renderer/native").NativeConstructor<Instance>` | `src/renderer/native.ts:12` |
-| `NativeEventProps` | type | `import("<repo>/src/renderer/native").NativeEventProps<Value>` | `src/renderer/native.ts:191` |
-| `NativePropertyProps` | type | `import("<repo>/src/renderer/native").NativePropertyProps<Value>` | `src/renderer/native.ts:185` |
-| `NativeProps` | type | `import("<repo>/src/renderer/native").NativeProps<Value>` | `src/renderer/native.ts:243` |
-| `NativeValue` | type | `import("<repo>/src/renderer/native").NativeValue<Value>` | `src/renderer/native.ts:65` |
-| `NativeValueForProperty` | type | `import("<repo>/src/renderer/native").NativeValueForProperty<Key, Value>` | `src/renderer/native.ts:151` |
+| `NativeBaseProps` | interface | `import("<repo>/src/renderer/native").NativeBaseProps<Value>` | `src/renderer/native.ts:238` |
+| `NativeChildrenProps` | interface | `import("<repo>/src/renderer/native").NativeChildrenProps` | `src/renderer/native.ts:243` |
+| `NativeCommonProps` | type | `import("<repo>/src/renderer/native").NativeCommonProps<Value>` | `src/renderer/native.ts:322` |
+| `NativeComponent` | interface | `(props: import("<repo>/src/renderer/native").NativeComponentProps<Instance, ExtraProps>): import("<repo>/src/core").VNode` | `src/renderer/native.ts:360` |
+| `NativeComponentOptions` | interface | `import("<repo>/src/renderer/native").NativeComponentOptions<Instance>` | `src/renderer/native.ts:341` |
+| `NativeComponentProps` | type | `import("<repo>/src/renderer/native").NativeComponentProps<Value, ExtraProps>` | `src/renderer/native.ts:336` |
+| `NativeComponents` | type | `import("<repo>/src/renderer/native").NativeComponents<Constructors>` | `src/renderer/native.ts:369` |
+| `NativeConstructor` | type | `import("<repo>/src/renderer/native").NativeConstructor<Instance>` | `src/renderer/native.ts:17` |
+| `NativeConstructorKeys` | type | `import("<repo>/src/renderer/native").NativeConstructorKeys<Bindings>` | `src/renderer/native.ts:377` |
+| `NativeEventProps` | type | `import("<repo>/src/renderer/native").NativeEventProps<Value>` | `src/renderer/native.ts:228` |
+| `NativePropertyProps` | type | `import("<repo>/src/renderer/native").NativePropertyProps<Value>` | `src/renderer/native.ts:210` |
+| `NativeProps` | type | `import("<repo>/src/renderer/native").NativeProps<Value>` | `src/renderer/native.ts:331` |
+| `NativeUIElementAttachedProps` | interface | `import("<repo>/src/renderer/native").NativeUIElementAttachedProps` | `src/renderer/native.ts:247` |
+| `NativeValue` | type | `import("<repo>/src/renderer/native").NativeValue<Value>` | `src/renderer/native.ts:51` |
+| `NativeValueForProperty` | type | `import("<repo>/src/renderer/native").NativeValueForProperty<Key, Value>` | `src/renderer/native.ts:161` |
 | `NavigationHost` | interface | `import("<repo>/src/winui/navigation").NavigationHost<Route>` | `src/winui/navigation.ts:80` |
 | `NavigationHostOptions` | interface | `import("<repo>/src/winui/navigation").NavigationHostOptions<Route>` | `src/winui/navigation.ts:71` |
 | `NavigationItemBindings` | interface | `import("<repo>/src/winui/navigation").NavigationItemBindings<Item, Text>` | `src/winui/navigation.ts:421` |
@@ -666,8 +717,8 @@ Source: `src/controls.ts`
 | `PopupController` | interface | `import("<repo>/src/winui/overlays").PopupController<Native>` | `src/winui/overlays.ts:255` |
 | `PopupLike` | interface | `import("<repo>/src/winui/overlays").PopupLike<ClosedArgs>` | `src/winui/overlays.ts:242` |
 | `PopupOptions` | interface | `import("<repo>/src/winui/overlays").PopupOptions<ClosedArgs>` | `src/winui/overlays.ts:248` |
-| `Ref` | type | `import("<repo>/src/renderer/native").Ref<Value>` | `src/renderer/native.ts:60` |
-| `RefObject` | interface | `import("<repo>/src/renderer/native").RefObject<Value>` | `src/renderer/native.ts:52` |
+| `Ref` | type | `import("<repo>/src/renderer/native").Ref<Value>` | `src/renderer/native.ts:46` |
+| `RefObject` | interface | `import("<repo>/src/renderer/native").RefObject<Value>` | `src/renderer/native.ts:38` |
 | `RouterNavigationHostOptions` | interface | `import("<repo>/src/winui/router").RouterNavigationHostOptions` | `src/winui/router.ts:21` |
 | `RouterNavigationSelectionChangedEvent` | interface | `import("<repo>/src/winui/router").RouterNavigationSelectionChangedEvent` | `src/winui/router.ts:83` |
 | `RouterNavigationViewGroupMetadata` | interface | `import("<repo>/src/winui/router").RouterNavigationViewGroupMetadata<Icon>` | `src/winui/router.ts:108` |
@@ -709,11 +760,49 @@ Source: `src/controls.ts`
 | `VirtualizedItemsInstance` | interface | `import("<repo>/src/winui/items-repeater").VirtualizedItemsInstance` | `src/winui/items-repeater.ts:14` |
 | `VirtualizedItemsMountHost` | type | `import("<repo>/src/winui/items-repeater").VirtualizedItemsMountHost` | `src/winui/items-repeater.ts:20` |
 | `VirtualizedItemsProps` | type | `import("<repo>/src/winui/items-repeater").VirtualizedItemsProps<Instance, Item>` | `src/winui/items-repeater.ts:143` |
-| `WinUIControls` | type | `import("<repo>/src/renderer/native").WinUIControls<Bindings>` | `src/renderer/native.ts:296` |
+| `WinUIAnnotatedScrollBarProps` | interface | `import("<repo>/src/winui/controls").WinUIAnnotatedScrollBarProps<Label>` | `src/winui/controls.ts:194` |
+| `WinUIBreadcrumbBarProps` | interface | `import("<repo>/src/winui/controls").WinUIBreadcrumbBarProps` | `src/winui/controls.ts:309` |
+| `WinUICalendarDatePickerProps` | interface | `import("<repo>/src/winui/controls").WinUICalendarDatePickerProps<Instance>` | `src/winui/controls.ts:331` |
+| `WinUICheckBoxProps` | interface | `import("<repo>/src/winui/controls").WinUICheckBoxProps<Instance>` | `src/winui/controls.ts:276` |
+| `WinUIColorPickerProps` | interface | `import("<repo>/src/winui/controls").WinUIColorPickerProps<Instance>` | `src/winui/controls.ts:319` |
+| `WinUIComboBoxProps` | type | `Omit<import("<repo>/src/renderer/native").NativeComponentProps<Instance, import("<repo>/src/winui/controls").WinUIHeaderSlotProps & import("<repo>/src/winui/controls").WinUISelectedIndexProps<Instance>>, "selectedItem">` | `src/winui/controls.ts:358` |
+| `WinUICommandBarFlyoutProps` | interface | `import("<repo>/src/winui/controls").WinUICommandBarFlyoutProps` | `src/winui/controls.ts:205` |
+| `WinUICommandBarProps` | interface | `import("<repo>/src/winui/controls").WinUICommandBarProps<Instance>` | `src/winui/controls.ts:198` |
+| `WinUIComponentWithDisplayName` | interface | `(props: Props): import("<repo>/src/core").Child` | `src/winui/controls.ts:386` |
+| `WinUIContentDialogProps` | interface | `import("<repo>/src/winui/controls").WinUIContentDialogProps` | `src/winui/controls.ts:251` |
+| `WinUIControlAdapterOverrides` | type | `import("<repo>/src/winui/controls").WinUIControlAdapterOverrides<Bindings>` | `src/winui/controls.ts:632` |
+| `WinUIControls` | type | `import("<repo>/src/winui/controls").WinUIControls<Bindings, Overrides>` | `src/winui/controls.ts:647` |
+| `WinUIControlsOptions` | interface | `import("<repo>/src/winui/controls").WinUIControlsOptions<Bindings, Overrides>` | `src/winui/controls.ts:639` |
+| `WinUIDatePickerProps` | interface | `import("<repo>/src/winui/controls").WinUIDatePickerProps<Instance>` | `src/winui/controls.ts:338` |
+| `WinUIExpanderProps` | interface | `import("<repo>/src/winui/controls").WinUIExpanderProps<Instance>` | `src/winui/controls.ts:255` |
 | `WinUIGridLength` | interface | `import("<repo>/src/winui/grid").WinUIGridLength` | `src/winui/grid.ts:15` |
 | `WinUIGridTrack` | interface | `import("<repo>/src/winui/grid").WinUIGridTrack` | `src/winui/grid.ts:20` |
 | `WinUIGridUnitType` | type | `import("<repo>/src/winui/grid").WinUIGridUnitType` | `src/winui/grid.ts:13` |
+| `WinUIHeaderFooterSlotProps` | interface | `import("<repo>/src/winui/controls").WinUIHeaderFooterSlotProps` | `src/winui/controls.ts:163` |
+| `WinUIHeaderSlotProps` | interface | `import("<repo>/src/winui/controls").WinUIHeaderSlotProps` | `src/winui/controls.ts:159` |
 | `WinUIIconDescriptor` | type | `import("<repo>/src/winui/icons").WinUIIconDescriptor` | `src/winui/icons.ts:15` |
+| `WinUIInfoBarProps` | interface | `import("<repo>/src/winui/controls").WinUIInfoBarProps<Instance>` | `src/winui/controls.ts:238` |
+| `WinUINavigationViewProps` | interface | `import("<repo>/src/winui/controls").WinUINavigationViewProps<Instance>` | `src/winui/controls.ts:175` |
+| `WinUINumberBoxProps` | interface | `import("<repo>/src/winui/controls").WinUINumberBoxProps<Instance>` | `src/winui/controls.ts:269` |
+| `WinUIPasswordBoxProps` | interface | `import("<repo>/src/winui/controls").WinUIPasswordBoxProps<Instance>` | `src/winui/controls.ts:302` |
+| `WinUIPipsPagerProps` | interface | `import("<repo>/src/winui/controls").WinUIPipsPagerProps<Instance>` | `src/winui/controls.ts:325` |
+| `WinUIPivotProps` | type | `Omit<import("<repo>/src/renderer/native").NativeComponentProps<Instance, { readonly leftHeader?: import("<repo>/src/core").Child; readonly rightHeader?: import("<repo>/src/core").Child; } & import("<repo>/src/winui/cont…` | `src/winui/controls.ts:367` |
+| `WinUIRatingControlProps` | interface | `import("<repo>/src/winui/controls").WinUIRatingControlProps<Instance>` | `src/winui/controls.ts:313` |
+| `WinUISelectedIndexProps` | interface | `import("<repo>/src/winui/controls").WinUISelectedIndexProps<Instance>` | `src/winui/controls.ts:168` |
+| `WinUISemanticZoomProps` | interface | `import("<repo>/src/winui/controls").WinUISemanticZoomProps<Instance>` | `src/winui/controls.ts:225` |
+| `WinUISliderProps` | interface | `import("<repo>/src/winui/controls").WinUISliderProps<Instance>` | `src/winui/controls.ts:262` |
+| `WinUISplitViewProps` | interface | `import("<repo>/src/winui/controls").WinUISplitViewProps<Instance>` | `src/winui/controls.ts:209` |
+| `WinUISwipeControlProps` | interface | `import("<repo>/src/winui/controls").WinUISwipeControlProps` | `src/winui/controls.ts:216` |
+| `WinUISwipeItemsProps` | interface | `import("<repo>/src/winui/controls").WinUISwipeItemsProps` | `src/winui/controls.ts:221` |
+| `WinUITabViewProps` | interface | `import("<repo>/src/winui/controls").WinUITabViewProps<Instance>` | `src/winui/controls.ts:184` |
+| `WinUITeachingTipProps` | interface | `import("<repo>/src/winui/controls").WinUITeachingTipProps<Instance>` | `src/winui/controls.ts:245` |
+| `WinUITextBoxProps` | interface | `import("<repo>/src/winui/controls").WinUITextBoxProps<Instance>` | `src/winui/controls.ts:295` |
+| `WinUITimePickerProps` | interface | `import("<repo>/src/winui/controls").WinUITimePickerProps<Instance>` | `src/winui/controls.ts:348` |
+| `WinUITitleBarProps` | interface | `import("<repo>/src/winui/controls").WinUITitleBarProps` | `src/winui/controls.ts:233` |
+| `WinUIToggleSplitButtonProps` | interface | `import("<repo>/src/winui/controls").WinUIToggleSplitButtonProps<Instance>` | `src/winui/controls.ts:282` |
+| `WinUIToggleSwitchProps` | interface | `import("<repo>/src/winui/controls").WinUIToggleSwitchProps<Instance>` | `src/winui/controls.ts:288` |
+| `WinUITreeViewProps` | interface | `import("<repo>/src/winui/controls").WinUITreeViewProps<Node>` | `src/winui/controls.ts:190` |
+| `WinUIVirtualizedControlComponent` | interface | `<Item>(props: import("<repo>/src/winui/items-repeater").VirtualizedItemsProps<Instance, Item>): import("<repo>/src/core").Child` | `src/winui/controls.ts:379` |
 
 ## `dynwinrt-jsx/winui`
 
@@ -726,8 +815,8 @@ Source: `src/winui.ts`
 | `BitmapIconOptions` | interface | `import("<repo>/src/winui/values").BitmapIconOptions` | `src/winui/values.ts:95` |
 | `BitmapImageOptions` | interface | `import("<repo>/src/winui/values").BitmapImageOptions` | `src/winui/values.ts:62` |
 | `boxNullable` | function | `<Value, Boxed>(boxing: import("<repo>/src/winui/values").ReferenceBoxing<Value, Boxed>, value: Value \| null \| undefined): Boxed \| null` | `src/winui/values.ts:160` |
-| `color` | function | `(r: number, g: number, b: number, a?: number): import("<repo>/src/winui/winui").WinUIColor` | `src/winui/winui.ts:1001` |
-| `cornerRadius` | function | `(value: number): import("<repo>/src/winui/winui").WinUICornerRadius` | `src/winui/winui.ts:990` |
+| `color` | function | `(r: number, g: number, b: number, a?: number): import("<repo>/src/winui/winui").WinUIColor` | `src/winui/winui.ts:1009` |
+| `cornerRadius` | function | `(value: number): import("<repo>/src/winui/winui").WinUICornerRadius` | `src/winui/winui.ts:998` |
 | `createBitmapIcon` | function | `<Instance extends BitmapIconInstance<UriValue>, UriValue>(constructorType: import("<repo>/src/controls").NativeConstructor<Instance>, uriSource: UriValue, options?: import("<repo>/src/winui/values").BitmapIconOptions): …` | `src/winui/values.ts:99` |
 | `createBitmapImage` | function | `<Instance extends BitmapImageInstance<UriValue>, UriValue>(constructorType: import("<repo>/src/controls").NativeConstructor<Instance>, uriSource: UriValue, options?: import("<repo>/src/winui/values").BitmapImageOptions)…` | `src/winui/values.ts:68` |
 | `createFontFamily` | function | `<Instance>(constructorType: import("<repo>/src/winui/values").FontFamilyConstructor<Instance>, familyName: string): Instance` | `src/winui/values.ts:120` |
@@ -748,7 +837,7 @@ Source: `src/winui.ts`
 | `FontIconDescriptorOptions` | interface | `import("<repo>/src/winui/icons").FontIconDescriptorOptions` | `src/winui/icons.ts:19` |
 | `FontIconOptions` | interface | `import("<repo>/src/winui/icons").FontIconOptions<FontFamily>` | `src/winui/icons.ts:83` |
 | `getWindowHandle` | function | `(target: import("<repo>/src/winui/windowing").WinUIWindowLike \| import("<repo>/src/winui/windowing").WinUIWindowId, interop?: Pick<import("<repo>/src/winui/windowing").WinUIWindowInterop, "getWindowFromWindowId">): bigi…` | `src/winui/windowing.ts:66` |
-| `isThemeResourceReference` | function | `(value: unknown): value is import("<repo>/src/winui/resource").ThemeResourceReference` | `src/winui/resource.ts:85` |
+| `isThemeResourceReference` | function | `(value: unknown): value is import("<repo>/src/winui/resource").ThemeResourceReference` | `src/winui/resource.ts:118` |
 | `ownProjected` | function | `<Value extends object>(value: Value): Value \| <Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value` | `src/runtime/projected-owner.ts:287` |
 | `ownProjectedValue` | function | `<Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value` | `src/runtime/projected-owner.ts:256` |
 | `ProjectedLifetimeScopeLike` | interface | `import("<repo>/src/runtime/projected-owner").ProjectedLifetimeScopeLike` | `src/runtime/projected-owner.ts:28` |
@@ -759,10 +848,12 @@ Source: `src/winui.ts`
 | `ReferenceBoxing` | interface | `import("<repo>/src/winui/values").ReferenceBoxing<Value, Boxed>` | `src/winui/values.ts:147` |
 | `ReferenceType` | interface | `import("<repo>/src/winui/values").ReferenceType<Boxed>` | `src/winui/values.ts:143` |
 | `RelativeUriConstructor` | interface | `import("<repo>/src/winui/values").RelativeUriConstructor<Instance>` | `src/winui/values.ts:34` |
-| `resource` | function | `<Value = unknown>(key: string, fallback?: Value): import("<repo>/src/winui/resource").ResourceReference<Value> \| <Value = unknown>(key: string, fallback: Value \| undefined, refresh: import("<repo>/src/core").ReadonlySig…` | `src/winui/resource.ts:18` |
+| `resource` | function | `<Value = unknown>(key: string, fallback?: Value): import("<repo>/src/winui/resource").StaticResourceReference<Value> \| <Value = unknown>(key: string, fallback: Value \| undefined, refresh: import("<repo>/src/core").Reado…` | `src/winui/resource.ts:23` |
 | `ResourceReference` | interface | `import("<repo>/src/winui/resource").ResourceReference<Value>` | `src/winui/resource.ts:6` |
 | `sameProjectedObject` | function | `(left: unknown, right: unknown, compare?: (left: unknown, right: unknown) => boolean): boolean` | `src/runtime/projected-owner.ts:85` |
 | `SolidColorBrushConstructor` | interface | `import("<repo>/src/winui/values").SolidColorBrushConstructor<Instance>` | `src/winui/values.ts:128` |
+| `staticResource` | function | `<Value = unknown>(key: string, fallback?: Value): import("<repo>/src/winui/resource").StaticResourceReference<Value> \| <Value = unknown>(key: string, fallback: Value \| undefined, refresh: import("<repo>/src/core").Reado…` | `src/winui/resource.ts:49` |
+| `StaticResourceReference` | interface | `import("<repo>/src/winui/resource").StaticResourceReference<Value>` | `src/winui/resource.ts:13` |
 | `StyleRecipe` | interface | `(selection?: import("<repo>/src/winui/style").StyleVariantSelection<Variants>): import("<repo>/src/winui/style").StyleRecipeResult<Props>` | `src/winui/style.ts:56` |
 | `StyleRecipeDefinition` | interface | `import("<repo>/src/winui/style").StyleRecipeDefinition<Props, Variants>` | `src/winui/style.ts:43` |
 | `StyleRecipeResult` | type | `import("<repo>/src/winui/style").StyleRecipeResult<Props>` | `src/winui/style.ts:52` |
@@ -772,17 +863,19 @@ Source: `src/winui.ts`
 | `StyleVariantSelection` | type | `import("<repo>/src/winui/style").StyleVariantSelection<Variants>` | `src/winui/style.ts:26` |
 | `symbolIcon` | function | `(symbol: number): import("<repo>/src/winui/icons").SymbolIconDescriptor` | `src/winui/icons.ts:24` |
 | `SymbolIconDescriptor` | interface | `import("<repo>/src/winui/icons").SymbolIconDescriptor` | `src/winui/icons.ts:3` |
-| `theme` | value | `Readonly<{ accent: import("<repo>/src/winui/resource").ThemeResourceReference<unknown>; accentSecondary: import("<repo>/src/winui/resource").ThemeResourceReference<unknown>; accentTertiary: import("<repo>/src/winui/reso…` | `src/winui/theme.ts:13` |
-| `themeResource` | function | `<Value = unknown>(key: string, fallback?: Value): import("<repo>/src/winui/resource").ThemeResourceReference<Value>` | `src/winui/resource.ts:42` |
-| `ThemeResourceReference` | interface | `import("<repo>/src/winui/resource").ThemeResourceReference<Value>` | `src/winui/resource.ts:13` |
-| `thickness` | function | `(value: number): import("<repo>/src/winui/winui").WinUIThickness \| (horizontal: number, vertical: number): import("<repo>/src/winui/winui").WinUIThickness \| (left: number, top: number, right: number, bottom: number): im…` | `src/winui/winui.ts:954` |
+| `theme` | value | `Readonly<{ accent: import("<repo>/src/winui/resource").ThemeResourceReference<import("<repo>/src/winui/theme").WinUIBrushResource>; accentSecondary: import("<repo>/src/winui/resource").ThemeResourceReference<import("<re…` | `src/winui/theme.ts:17` |
+| `themeResource` | function | `<Value = unknown>(key: string, fallback?: Value): import("<repo>/src/winui/resource").ThemeResourceReference<Value>` | `src/winui/resource.ts:75` |
+| `ThemeResourceReference` | interface | `import("<repo>/src/winui/resource").ThemeResourceReference<Value>` | `src/winui/resource.ts:18` |
+| `thickness` | function | `(value: number): import("<repo>/src/winui/winui").WinUIThickness \| (horizontal: number, vertical: number): import("<repo>/src/winui/winui").WinUIThickness \| (left: number, top: number, right: number, bottom: number): im…` | `src/winui/winui.ts:962` |
 | `tokens` | value | `Readonly<{ spacing: Readonly<{ none: 0; xs: 4; sm: 8; md: 12; lg: 16; xl: 24; xxl: 32; }>; radius: Readonly<{ none: import("<repo>/src/winui/winui").WinUICornerRadius; control: import("<repo>/src/winui/winui").WinUICorn…` | `src/winui/style.ts:266` |
 | `unboxReference` | function | `<Value>(reference: { readonly value: Value; } \| null \| undefined): Value \| null` | `src/winui/values.ts:170` |
 | `UriConstructor` | interface | `import("<repo>/src/winui/values").UriConstructor<Instance>` | `src/winui/values.ts:30` |
 | `useProjected` | function | `<Value extends object>(factory: () => Value): Value \| <Value extends object, Result = void>(factory: () => Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value` | `src/runtime/projected-owner.ts:361` |
 | `WinUIBindings` | interface | `import("<repo>/src/winui/winui").WinUIBindings` | `src/winui/winui.ts:55` |
+| `WinUIBrushResource` | interface | `import("<repo>/src/winui/theme").WinUIBrushResource` | `src/winui/theme.ts:6` |
 | `WinUIColor` | interface | `import("<repo>/src/winui/winui").WinUIColor` | `src/winui/winui.ts:947` |
 | `WinUICornerRadius` | interface | `import("<repo>/src/winui/winui").WinUICornerRadius` | `src/winui/winui.ts:940` |
+| `WinUIDateTime` | interface | `import("<repo>/src/winui/winui").WinUIDateTime` | `src/winui/winui.ts:954` |
 | `WinUIElevation` | interface | `import("<repo>/src/winui/style").WinUIElevation` | `src/winui/style.ts:201` |
 | `WinUIIconDescriptor` | type | `import("<repo>/src/winui/icons").WinUIIconDescriptor` | `src/winui/icons.ts:15` |
 | `WinUIRendererCapabilities` | type | `Readonly<Record<import("<repo>/src/winui/winui").WinUIRendererCapability, boolean>>` | `src/winui/winui.ts:108` |
@@ -795,6 +888,7 @@ Source: `src/winui.ts`
 | `WinUIThemeControllerOptions` | type | `import("<repo>/src/winui/theme-controller").WinUIThemeControllerOptions<ApplicationTheme, ElementTheme, TitleBarTheme>` | `src/winui/theme-controller.ts:39` |
 | `WinUIThemePair` | interface | `import("<repo>/src/winui/theme-controller").WinUIThemePair<Value>` | `src/winui/theme-controller.ts:9` |
 | `WinUIThickness` | interface | `import("<repo>/src/winui/winui").WinUIThickness` | `src/winui/winui.ts:933` |
+| `WinUITimeSpan` | interface | `import("<repo>/src/winui/winui").WinUITimeSpan` | `src/winui/winui.ts:958` |
 | `WinUITypographyToken` | interface | `import("<repo>/src/winui/style").WinUITypographyToken` | `src/winui/style.ts:207` |
 | `WinUIWindowHandleInput` | type | `import("<repo>/src/winui/windowing").WinUIWindowHandleInput` | `src/winui/windowing.ts:15` |
 | `WinUIWindowId` | interface | `import("<repo>/src/winui/windowing").WinUIWindowId` | `src/winui/windowing.ts:11` |
@@ -830,38 +924,42 @@ Source: `src/native.ts`
 | `createRenderer` | function | `<ReleaseValue = object>(options?: import("<repo>/src/renderer/renderer").RendererOptions<ReleaseValue>): import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:1638` |
 | `createWinUIAttachedPropertyRegistrations` | function | `(bindings: import("<repo>/src/winui/winui").WinUIBindings): import("<repo>/src/winui/winui").AttachedPropertyRegistrations` | `src/winui/winui.ts:304` |
 | `createWinUIPropertyConverters` | function | `(bindings: import("<repo>/src/winui/winui").WinUIBindings): Record<string, import("<repo>/src/renderer/renderer").NativePropertyConverter>` | `src/winui/winui.ts:570` |
-| `createWinUIRenderer` | function | `<ReleaseValue = object>(bindings: import("<repo>/src/winui/winui").WinUIBindings, options?: import("<repo>/src/winui/winui").WinUIRendererOptions<ReleaseValue>): import("<repo>/src/renderer/renderer").Renderer` | `src/winui/winui.ts:1010` |
+| `createWinUIRenderer` | function | `<ReleaseValue = object>(bindings: import("<repo>/src/winui/winui").WinUIBindings, options?: import("<repo>/src/winui/winui").WinUIRendererOptions<ReleaseValue>): import("<repo>/src/renderer/renderer").Renderer` | `src/winui/winui.ts:1018` |
 | `HotReloadOptions` | interface | `import("<repo>/src/renderer/hot").HotReloadOptions` | `src/renderer/hot.ts:11` |
 | `HotReloadSession` | interface | `import("<repo>/src/renderer/hot").HotReloadSession` | `src/renderer/hot.ts:17` |
 | `HotRoot` | interface | `import("<repo>/src/renderer/hot").HotRoot` | `src/renderer/hot.ts:7` |
 | `isOwnedPropertyValue` | function | `(value: unknown): value is import("<repo>/src/renderer/renderer-properties").OwnedPropertyValue` | `src/renderer/renderer-properties.ts:54` |
 | `mapCapability` | function | `<Value, Result, Details>(capability: import("<repo>/src/runtime/capability").Capability<Value, Details>, map: (value: Value) => Result): import("<repo>/src/runtime/capability").Capability<Result, Details>` | `src/runtime/capability.ts:67` |
-| `native` | function | `<Instance extends object, ExtraProps extends object = {}>(constructorType: import("<repo>/src/renderer/native").NativeConstructor<Instance>, options?: import("<repo>/src/renderer/native").NativeComponentOptions<Instance…` | `src/renderer/native.ts:305` |
+| `native` | function | `<Instance extends object, ExtraProps extends object = {}>(constructorType: import("<repo>/src/renderer/native").NativeConstructor<Instance>, options?: import("<repo>/src/renderer/native").NativeComponentOptions<Instance…` | `src/renderer/native.ts:384` |
 | `NativeAdapter` | type | `import("<repo>/src/renderer/adapters").NativeAdapter<Instance>` | `src/renderer/adapters.ts:177` |
 | `NativeAdapterMap` | type | `Partial<Record<Extract<keyof Props, string>, import("<repo>/src/renderer/adapters").NativeAdapter<Instance>>>` | `src/renderer/adapters.ts:183` |
+| `NativeBaseProps` | interface | `import("<repo>/src/renderer/native").NativeBaseProps<Value>` | `src/renderer/native.ts:238` |
+| `NativeChildrenProps` | interface | `import("<repo>/src/renderer/native").NativeChildrenProps` | `src/renderer/native.ts:243` |
 | `NativeCollection` | interface | `import("<repo>/src/renderer/renderer-children").NativeCollection` | `src/renderer/renderer-children.ts:3` |
 | `NativeCollectionAdapter` | interface | `import("<repo>/src/renderer/adapters").NativeCollectionAdapter<Instance>` | `src/renderer/adapters.ts:78` |
-| `NativeCommonProps` | interface | `import("<repo>/src/renderer/native").NativeCommonProps<Value>` | `src/renderer/native.ts:195` |
-| `NativeComponent` | interface | `(props: import("<repo>/src/renderer/native").NativeComponentProps<Instance, ExtraProps>): import("<repo>/src/core").VNode` | `src/renderer/native.ts:272` |
-| `NativeComponentOptions` | interface | `import("<repo>/src/renderer/native").NativeComponentOptions<Instance>` | `src/renderer/native.ts:253` |
-| `NativeComponentProps` | type | `import("<repo>/src/renderer/native").NativeComponentProps<Value, ExtraProps>` | `src/renderer/native.ts:248` |
-| `NativeConstructor` | type | `import("<repo>/src/renderer/native").NativeConstructor<Instance>` | `src/renderer/native.ts:12` |
+| `NativeCommonProps` | type | `import("<repo>/src/renderer/native").NativeCommonProps<Value>` | `src/renderer/native.ts:322` |
+| `NativeComponent` | interface | `(props: import("<repo>/src/renderer/native").NativeComponentProps<Instance, ExtraProps>): import("<repo>/src/core").VNode` | `src/renderer/native.ts:360` |
+| `NativeComponentOptions` | interface | `import("<repo>/src/renderer/native").NativeComponentOptions<Instance>` | `src/renderer/native.ts:341` |
+| `NativeComponentProps` | type | `import("<repo>/src/renderer/native").NativeComponentProps<Value, ExtraProps>` | `src/renderer/native.ts:336` |
+| `NativeConstructor` | type | `import("<repo>/src/renderer/native").NativeConstructor<Instance>` | `src/renderer/native.ts:17` |
+| `NativeConstructorKeys` | type | `import("<repo>/src/renderer/native").NativeConstructorKeys<Bindings>` | `src/renderer/native.ts:377` |
 | `NativeControlledEchoMode` | type | `import("<repo>/src/renderer/adapters").NativeControlledEchoMode` | `src/renderer/adapters.ts:17` |
 | `NativeControlledPropertyOptions` | type | `import("<repo>/src/renderer/adapters").NativeControlledPropertyOptions<Instance>` | `src/renderer/adapters.ts:47` |
-| `NativeEventProps` | type | `import("<repo>/src/renderer/native").NativeEventProps<Value>` | `src/renderer/native.ts:191` |
+| `NativeEventProps` | type | `import("<repo>/src/renderer/native").NativeEventProps<Value>` | `src/renderer/native.ts:228` |
 | `NativePropertyAdapter` | interface | `import("<repo>/src/renderer/adapters").NativePropertyAdapter<Instance>` | `src/renderer/adapters.ts:62` |
 | `NativePropertyConversionContext` | interface | `import("<repo>/src/renderer/renderer").NativePropertyConversionContext` | `src/renderer/renderer.ts:106` |
 | `NativePropertyConverter` | type | `(target: object, value: unknown, property: string, context?: import("<repo>/src/renderer/renderer").NativePropertyConversionContext): unknown` | `src/renderer/renderer.ts:112` |
 | `NativePropertyMode` | type | `import("<repo>/src/renderer/adapters").NativePropertyMode` | `src/renderer/adapters.ts:5` |
 | `NativePropertyPhase` | type | `import("<repo>/src/renderer/adapters").NativePropertyPhase` | `src/renderer/adapters.ts:12` |
-| `NativePropertyProps` | type | `import("<repo>/src/renderer/native").NativePropertyProps<Value>` | `src/renderer/native.ts:185` |
+| `NativePropertyProps` | type | `import("<repo>/src/renderer/native").NativePropertyProps<Value>` | `src/renderer/native.ts:210` |
 | `NativePropertySetter` | type | `(target: object, value: unknown, scope: import("<repo>/src/core").ReactiveScope): void` | `src/renderer/renderer.ts:100` |
-| `NativeProps` | type | `import("<repo>/src/renderer/native").NativeProps<Value>` | `src/renderer/native.ts:243` |
+| `NativeProps` | type | `import("<repo>/src/renderer/native").NativeProps<Value>` | `src/renderer/native.ts:331` |
 | `NativeResourceOwner` | interface | `import("<repo>/src/runtime/native-resource").NativeResourceOwner` | `src/runtime/native-resource.ts:19` |
 | `NativeResourceOwnerOptions` | interface | `import("<repo>/src/runtime/native-resource").NativeResourceOwnerOptions<ReleaseValue>` | `src/runtime/native-resource.ts:13` |
 | `NativeSlotAdapter` | type | `import("<repo>/src/renderer/adapters").NativeSlotAdapter<Instance>` | `src/renderer/adapters.ts:96` |
-| `NativeValue` | type | `import("<repo>/src/renderer/native").NativeValue<Value>` | `src/renderer/native.ts:65` |
-| `NativeValueForProperty` | type | `import("<repo>/src/renderer/native").NativeValueForProperty<Key, Value>` | `src/renderer/native.ts:151` |
+| `NativeUIElementAttachedProps` | interface | `import("<repo>/src/renderer/native").NativeUIElementAttachedProps` | `src/renderer/native.ts:247` |
+| `NativeValue` | type | `import("<repo>/src/renderer/native").NativeValue<Value>` | `src/renderer/native.ts:51` |
+| `NativeValueForProperty` | type | `import("<repo>/src/renderer/native").NativeValueForProperty<Key, Value>` | `src/renderer/native.ts:161` |
 | `ownedPropertyValue` | function | `<Value>(value: Value, release?: () => void): import("<repo>/src/renderer/renderer-properties").OwnedPropertyValue<Value>` | `src/renderer/renderer-properties.ts:43` |
 | `OwnedPropertyValue` | interface | `import("<repo>/src/renderer/renderer-properties").OwnedPropertyValue<Value>` | `src/renderer/renderer-properties.ts:37` |
 | `ownProjected` | function | `<Value extends object>(value: Value): Value \| <Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value` | `src/runtime/projected-owner.ts:287` |
@@ -871,8 +969,8 @@ Source: `src/native.ts`
 | `ProjectedScopeRuntime` | interface | `import("<repo>/src/runtime/projected-owner").ProjectedScopeRuntime<ReleaseValue>` | `src/runtime/projected-owner.ts:37` |
 | `ProjectedValueOwner` | interface | `import("<repo>/src/runtime/projected-owner").ProjectedValueOwner<Value>` | `src/runtime/projected-owner.ts:10` |
 | `provideProjectedScope` | function | `(runtime: import("<repo>/src/runtime/projected-owner").ProjectedScopeRuntime): void` | `src/runtime/projected-owner.ts:115` |
-| `Ref` | type | `import("<repo>/src/renderer/native").Ref<Value>` | `src/renderer/native.ts:60` |
-| `RefObject` | interface | `import("<repo>/src/renderer/native").RefObject<Value>` | `src/renderer/native.ts:52` |
+| `Ref` | type | `import("<repo>/src/renderer/native").Ref<Value>` | `src/renderer/native.ts:46` |
+| `RefObject` | interface | `import("<repo>/src/renderer/native").RefObject<Value>` | `src/renderer/native.ts:38` |
 | `Renderer` | class | `typeof import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:559` |
 | `RendererDiagnostics` | interface | `import("<repo>/src/renderer/renderer").RendererDiagnostics` | `src/renderer/renderer.ts:180` |
 | `RendererErrorContext` | interface | `import("<repo>/src/renderer/renderer").RendererErrorContext` | `src/renderer/renderer.ts:85` |

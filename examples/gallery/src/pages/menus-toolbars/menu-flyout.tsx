@@ -2,7 +2,6 @@ import { signal, symbolIcon } from 'dynwinrt-jsx'
 import { Symbol } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryAppBarButton,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -27,17 +26,17 @@ export function MenuFlyoutPage(context: AppContext) {
         title="Menu items, toggle items, and separators"
         description="Attach an owned MenuFlyout to an AppBarButton."
         code={`
-<GalleryAppBarButton label="Options">
+<UI.AppBarButton label="Options">
   <UI.MenuFlyout>
     <UI.MenuFlyoutItem text="Open" />
     <UI.MenuFlyoutSeparator />
     <UI.ToggleMenuFlyoutItem text="Auto save" />
   </UI.MenuFlyout>
-</GalleryAppBarButton>
+</UI.AppBarButton>
         `}
         output={<UI.TextBlock text={status} />}
       >
-        <GalleryAppBarButton
+        <UI.AppBarButton
           automationId="GalleryMenuFlyoutBasicShow"
           icon={symbolIcon(Symbol.More)}
           label="Options"
@@ -62,7 +61,7 @@ export function MenuFlyoutPage(context: AppContext) {
               onClick={() => select('Auto save toggled.')}
             />
           </UI.MenuFlyout>
-        </GalleryAppBarButton>
+        </UI.AppBarButton>
       </SampleCard>
       <SampleCard
         automationId="GalleryMenusMenuFlyoutCascadeSample"
@@ -75,7 +74,7 @@ export function MenuFlyoutPage(context: AppContext) {
 <UI.RadioMenuFlyoutItem groupName="theme" text="Light" />
         `}
       >
-        <GalleryAppBarButton
+        <UI.AppBarButton
           automationId="GalleryMenuFlyoutCascadeShow"
           icon={symbolIcon(Symbol.Send)}
           label="Send"
@@ -104,7 +103,7 @@ export function MenuFlyoutPage(context: AppContext) {
               onClick={() => select('Dark theme selected.')}
             />
           </UI.MenuFlyout>
-        </GalleryAppBarButton>
+        </UI.AppBarButton>
       </SampleCard>
     </Page>
   )

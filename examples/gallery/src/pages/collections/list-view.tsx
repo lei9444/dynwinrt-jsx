@@ -26,9 +26,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
-  GalleryListView,
-  LayoutGrid,
   UI,
 } from '../../gallery-ui'
 import {
@@ -190,13 +187,13 @@ export function ListViewPage(context: AppContext) {
         title="Basic list"
         description="ListView children map to the native Items collection and can contain primitive or composed item content."
         code={`
-<GalleryListView selectionMode={ListViewSelectionMode.None}>
+<UI.ListView selectionMode={ListViewSelectionMode.None}>
   <UI.ListViewItem>Item 1</UI.ListViewItem>
   <UI.ListViewItem>Item 2</UI.ListViewItem>
-</GalleryListView>
+</UI.ListView>
         `}
       >
-        <GalleryListView
+        <UI.ListView
           ref={messageList}
           selectionMode={ListViewSelectionMode.None}
           width={320}
@@ -218,7 +215,7 @@ export function ListViewPage(context: AppContext) {
               </UI.ListViewItem>
             ),
           )}
-        </GalleryListView>
+        </UI.ListView>
       </SampleCard>
 
       <SampleCard
@@ -226,14 +223,14 @@ export function ListViewPage(context: AppContext) {
         title="Drag and drop reordering"
         description="Each list exposes native drag and reorder states; cross-list transfer requires app-specific data handling."
         code={`
-<GalleryListView
+<UI.ListView
   canDragItems
   canReorderItems
   allowDrop
 />
         `}
       >
-        <LayoutGrid
+        <UI.Grid
           columnDefinitions={[
             gridLength.star(),
             gridLength.star(),
@@ -242,7 +239,7 @@ export function ListViewPage(context: AppContext) {
         >
           {[leftDragItems, rightDragItems].map(
             (items, column) => (
-              <GalleryListView
+              <UI.ListView
                 key={column}
                 gridColumn={column}
                 height={220}
@@ -263,17 +260,17 @@ export function ListViewPage(context: AppContext) {
                     </UI.ListViewItem>
                   )}
                 </For>
-              </GalleryListView>
+              </UI.ListView>
             ),
           )}
-        </LayoutGrid>
+        </UI.Grid>
       </SampleCard>
 
       <SampleCard
         automationId="GalleryCollectionsListViewGroupedSample"
         title="Grouped presentation"
         description="Present alphabetic sections with distinct visual headers."
-        code={`<GalleryListView>...grouped items...</GalleryListView>`}
+        code={`<UI.ListView>...grouped items...</UI.ListView>`}
       >
         <UI.Border
           height={280}
@@ -319,7 +316,7 @@ export function ListViewPage(context: AppContext) {
         title="Selection modes"
         description="Choose a native selection mode and observe SelectedItems as the user changes the selection."
         code={`
-<GalleryListView
+<UI.ListView
   selectionMode={selectionMode}
   ref={selectionList}
   onSelectionChanged={() => {
@@ -329,7 +326,7 @@ export function ListViewPage(context: AppContext) {
   <For each={contacts} key={(contact) => contact.id}>
     {(contact) => <ContactRow contact={contact} />}
   </For>
-</GalleryListView>
+</UI.ListView>
         `}
         output={
           <UI.TextBlock
@@ -338,7 +335,7 @@ export function ListViewPage(context: AppContext) {
           />
         }
         options={
-          <GalleryComboBox
+          <UI.ComboBox
             header={<UI.TextBlock text="SelectionMode" />}
             selectedIndex={selectionModeIndex}
             onSelectedIndexChange={(index) => {
@@ -349,10 +346,10 @@ export function ListViewPage(context: AppContext) {
             {selectionModes.map(([name]) => (
               <UI.TextBlock key={name} text={name} />
             ))}
-          </GalleryComboBox>
+          </UI.ComboBox>
         }
       >
-        <GalleryListView
+        <UI.ListView
           ref={selectionList}
           automationId="GalleryCollectionsListViewControl"
           maxHeight={340}
@@ -393,7 +390,7 @@ export function ListViewPage(context: AppContext) {
               </UI.ListViewItem>
             )}
           </For>
-        </GalleryListView>
+        </UI.ListView>
       </SampleCard>
 
       <SampleCard
@@ -403,11 +400,11 @@ export function ListViewPage(context: AppContext) {
         code={`
 const filtered = computed(() =>
   contacts.filter((contact) => contact.name.includes(filter.value)))
-<GalleryListView>
+<UI.ListView>
   <For each={filtered} key={(contact) => contact.id}>
     {(contact) => <ContactRow contact={contact} />}
   </For>
-</GalleryListView>
+</UI.ListView>
         `}
         output={
           <UI.TextBlock
@@ -462,7 +459,7 @@ const filtered = computed(() =>
               />
             ))}
           </UI.StackPanel>
-          <GalleryListView
+          <UI.ListView
             selectionMode={ListViewSelectionMode.Single}
             maxHeight={320}
           >
@@ -476,7 +473,7 @@ const filtered = computed(() =>
                     HorizontalAlignment.Stretch
                   }
                 >
-                  <LayoutGrid
+                  <UI.Grid
                     padding={thickness(10, 8)}
                     columnDefinitions={[
                       gridLength.star(),
@@ -489,11 +486,11 @@ const filtered = computed(() =>
                       foreground={theme.secondaryText}
                       text={computed(() => contact.value.company)}
                     />
-                  </LayoutGrid>
+                  </UI.Grid>
                 </UI.ListViewItem>
               )}
             </For>
-          </GalleryListView>
+          </UI.ListView>
         </UI.StackPanel>
       </SampleCard>
 
@@ -503,15 +500,15 @@ const filtered = computed(() =>
         description="An inverted message list keeps the newest activity visible at the bottom."
         code={`
 const messages = signal(initialMessages)
-<GalleryListView>
+<UI.ListView>
   <For each={messages} key={(message) => message.id}>
     {(message) => <MessageRow message={message} />}
   </For>
-</GalleryListView>
+</UI.ListView>
         `}
       >
         <UI.StackPanel spacing={10}>
-          <GalleryListView
+          <UI.ListView
             selectionMode={ListViewSelectionMode.None}
             maxHeight={280}
             verticalContentAlignment={VerticalAlignment.Bottom}
@@ -523,7 +520,7 @@ const messages = signal(initialMessages)
                     HorizontalAlignment.Stretch
                   }
                 >
-                  <LayoutGrid
+                  <UI.Grid
                     padding={thickness(8)}
                     columnDefinitions={[gridLength.star()]}
                   >
@@ -532,11 +529,11 @@ const messages = signal(initialMessages)
                       textWrapping={TextWrapping.Wrap}
                       verticalAlignment={VerticalAlignment.Center}
                     />
-                  </LayoutGrid>
+                  </UI.Grid>
                 </UI.ListViewItem>
               )}
             </For>
-          </GalleryListView>
+          </UI.ListView>
           <UI.StackPanel
             orientation={Orientation.Horizontal}
             spacing={8}
@@ -584,7 +581,7 @@ const messages = signal(initialMessages)
         description="ListView items can combine images with trimmed text."
         code={`<UI.Image source={image} />`}
       >
-        <GalleryListView
+        <UI.ListView
           width={360}
           height={220}
           horizontalAlignment={HorizontalAlignment.Left}
@@ -623,7 +620,7 @@ const messages = signal(initialMessages)
               </UI.StackPanel>
             </UI.ListViewItem>
           ))}
-        </GalleryListView>
+        </UI.ListView>
       </SampleCard>
 
       <SampleCard
@@ -632,7 +629,7 @@ const messages = signal(initialMessages)
         description="A contextual delete action removes the selected row."
         code={`<UI.MenuFlyoutItem text="Delete" />`}
       >
-        <GalleryListView
+        <UI.ListView
           width={360}
           horizontalAlignment={HorizontalAlignment.Left}
           selectionMode={ListViewSelectionMode.None}
@@ -651,7 +648,7 @@ const messages = signal(initialMessages)
               />
             )}
           </For>
-        </GalleryListView>
+        </UI.ListView>
       </SampleCard>
     </Page>
   )

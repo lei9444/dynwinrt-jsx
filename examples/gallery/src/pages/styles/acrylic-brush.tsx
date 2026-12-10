@@ -5,6 +5,8 @@ import {
   theme,
   thickness,
   type RefObject,
+  type ThemeResourceReference,
+  type WinUIBrushResource,
 } from 'dynwinrt-jsx'
 import {
   AcrylicBrush,
@@ -13,7 +15,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
   type SliderInstance,
   UI,
 } from '../../gallery-ui'
@@ -31,7 +32,7 @@ const fallbackColors = [
 ] as const
 
 function AcrylicScene(props: {
-  readonly brush: AcrylicBrush | ReturnType<typeof theme.ref>
+  readonly brush: AcrylicBrush | ThemeResourceReference<WinUIBrushResource>
 }) {
   return (
     <UI.Grid minWidth={320} height={200}>
@@ -146,7 +147,7 @@ brush.tintOpacity = .8
                 context.model.recordInteraction()
               }}
             />
-            <GalleryComboBox
+            <UI.ComboBox
               header="Tint color"
               selectedIndex={tintIndex}
               onSelectedIndexChange={(index) => {
@@ -158,8 +159,8 @@ brush.tintOpacity = .8
               {tintColors.map(([name]) => (
                 <UI.TextBlock key={name} text={name} />
               ))}
-            </GalleryComboBox>
-            <GalleryComboBox
+            </UI.ComboBox>
+            <UI.ComboBox
               header="Fallback color"
               selectedIndex={fallbackIndex}
               onSelectedIndexChange={(index) => {
@@ -171,7 +172,7 @@ brush.tintOpacity = .8
               {fallbackColors.map(([name]) => (
                 <UI.TextBlock key={name} text={name} />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
             <UI.Button
               automationId="GalleryStylesAcrylicToggle"
               onClick={() => {

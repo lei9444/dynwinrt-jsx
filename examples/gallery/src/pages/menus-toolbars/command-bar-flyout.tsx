@@ -2,8 +2,6 @@ import { signal, symbolIcon } from 'dynwinrt-jsx'
 import { Symbol } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryAppBarButton,
-  GalleryCommandBarFlyout,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -24,14 +22,14 @@ export function CommandBarFlyoutPage(context: AppContext) {
         title="Attach a CommandBarFlyout"
         description="The flyout and both command collections are owned by the target AppBarButton."
         code={`
-<GalleryAppBarButton label="Open commands">
-  <GalleryCommandBarFlyout
+<UI.AppBarButton label="Open commands">
+  <UI.CommandBarFlyout
     secondaryCommands={<UI.AppBarButton label="Settings" />}
   >
     <UI.AppBarButton label="Copy" />
     <UI.AppBarButton label="Share" />
-  </GalleryCommandBarFlyout>
-</GalleryAppBarButton>
+  </UI.CommandBarFlyout>
+</UI.AppBarButton>
         `}
         output={
           <UI.TextBlock
@@ -40,12 +38,12 @@ export function CommandBarFlyoutPage(context: AppContext) {
           />
         }
       >
-        <GalleryAppBarButton
+        <UI.AppBarButton
           automationId="GalleryCommandBarFlyoutShow"
           icon={symbolIcon(Symbol.OpenWith)}
           label="Open commands"
         >
-          <GalleryCommandBarFlyout
+          <UI.CommandBarFlyout
             secondaryCommands={[
               <UI.AppBarButton
                 key="settings"
@@ -69,8 +67,8 @@ export function CommandBarFlyoutPage(context: AppContext) {
               label="Share"
               icon={symbolIcon(Symbol.Share)}
             />
-          </GalleryCommandBarFlyout>
-        </GalleryAppBarButton>
+          </UI.CommandBarFlyout>
+        </UI.AppBarButton>
       </SampleCard>
     </Page>
   )

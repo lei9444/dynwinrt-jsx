@@ -18,7 +18,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryTreeView,
   UI,
 } from '../../gallery-ui'
 import {
@@ -212,7 +211,7 @@ const children = root.children
 if (!children) throw new Error('TreeViewNode.children is unavailable.')
 children.append(projectsNode)
 
-<GalleryTreeView
+<UI.TreeView
   rootNodes={[root]}
   canDragItems
   canReorderItems
@@ -224,7 +223,7 @@ children.append(projectsNode)
           borderBrush={theme.controlStroke}
           borderThickness={thickness(1)}
         >
-          <GalleryTreeView
+          <UI.TreeView
             automationId="GalleryCollectionsTreeViewControl"
             minWidth={345}
             maxHeight={400}
@@ -254,7 +253,7 @@ children.append(projectsNode)
           />
         }
         code={`
-<GalleryTreeView
+<UI.TreeView
   rootNodes={roots}
   selectionMode={TreeViewSelectionMode.Multiple}
   onSelectionChanged={(sender) => {
@@ -268,7 +267,7 @@ children.append(projectsNode)
           borderBrush={theme.controlStroke}
           borderThickness={thickness(1)}
         >
-          <GalleryTreeView
+          <UI.TreeView
             automationId="GalleryCollectionsTreeViewSelectionControl"
             minWidth={345}
             maxHeight={400}
@@ -289,7 +288,7 @@ children.append(projectsNode)
         title="Hierarchical root nodes"
         description="Create the same folder hierarchy with projected TreeViewNode data."
         code={`
-<GalleryTreeView rootNodes={roots} />
+<UI.TreeView rootNodes={roots} />
         `}
       >
         <UI.Border
@@ -297,7 +296,7 @@ children.append(projectsNode)
           borderBrush={theme.controlStroke}
           borderThickness={thickness(1)}
         >
-          <GalleryTreeView
+          <UI.TreeView
             minWidth={345}
             maxHeight={400}
             margin={thickness(0, 12, 0, 0)}
@@ -313,7 +312,7 @@ children.append(projectsNode)
         title="Folder and file visuals"
         description="Folder and file nodes use distinct projected native content."
         code={`
-<GalleryTreeView rootNodes={explorerRoots} />
+<UI.TreeView rootNodes={explorerRoots} />
         `}
       >
         <UI.Border
@@ -321,7 +320,7 @@ children.append(projectsNode)
           borderBrush={theme.controlStroke}
           borderThickness={thickness(1)}
         >
-          <GalleryTreeView
+          <UI.TreeView
             minWidth={345}
             maxHeight={400}
             margin={thickness(0, 12, 0, 0)}

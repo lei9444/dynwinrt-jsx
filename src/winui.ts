@@ -5,12 +5,14 @@ export {
   thickness,
   type WinUIColor,
   type WinUICornerRadius,
+  type WinUIDateTime,
   type WinUIBindings,
   type WinUIRendererCapabilities,
   type WinUIRendererCapability,
   type WinUIRendererOptions,
   type WinUIRendererPreset,
   type WinUIThickness,
+  type WinUITimeSpan,
 } from './winui/winui'
 
 export {
@@ -61,14 +63,17 @@ export {
 
 export {
   resource,
+  staticResource,
   themeResource,
   isThemeResourceReference,
   type ResourceReference,
+  type StaticResourceReference,
   type ThemeResourceReference,
 } from './winui/resource'
 
 export {
   theme,
+  type WinUIBrushResource,
 } from './winui/theme'
 
 export {

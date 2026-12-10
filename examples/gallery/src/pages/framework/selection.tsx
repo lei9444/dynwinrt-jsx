@@ -2,8 +2,6 @@ import { For, computed, signal } from 'dynwinrt-jsx'
 import { HorizontalAlignment } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
-  GalleryListView,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -41,7 +39,7 @@ const selectedIndex = signal(1)
         `}
       >
         <UI.StackPanel spacing={10}>
-          <GalleryComboBox
+          <UI.ComboBox
             selectedIndex={comboIndex}
             onSelectedIndexChange={(index) => {
               comboIndex.value = index
@@ -56,7 +54,7 @@ const selectedIndex = signal(1)
                 text={option.label}
               />
             ))}
-          </GalleryComboBox>
+          </UI.ComboBox>
           <UI.TextBlock
             text={computed(() =>
               `Selected: ${options[comboIndex.value]?.label ?? 'None'}`,
@@ -69,7 +67,7 @@ const selectedIndex = signal(1)
         title="Controlled ListView"
         description="Deferred dependency-property echoes are suppressed while genuine native selection updates the model."
         code={`
-<GalleryListView
+<UI.ListView
   selectedIndex={listIndex}
   onSelectedIndexChange={(index) => listIndex.value = index}
 >
@@ -80,11 +78,11 @@ const selectedIndex = signal(1)
       </UI.ListViewItem>
     )}
   </For>
-</GalleryListView>
+</UI.ListView>
         `}
       >
         <UI.StackPanel spacing={10}>
-          <GalleryListView
+          <UI.ListView
             selectedIndex={listIndex}
             onSelectedIndexChange={(index) => {
               listIndex.value = index
@@ -106,7 +104,7 @@ const selectedIndex = signal(1)
                 </UI.ListViewItem>
               )}
             </For>
-          </GalleryListView>
+          </UI.ListView>
           <UI.TextBlock
             automationId="GalleryListSelectionStatus"
             text={computed(() =>

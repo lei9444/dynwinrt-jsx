@@ -18,7 +18,6 @@ import { createTeachingTip } from 'dynwinrt-jsx'
 import {
   type AppContext,
   type ButtonInstance,
-  LayoutGrid,
   type TeachingTipInstance,
   UI,
 } from '../../gallery-ui'
@@ -163,7 +162,7 @@ controller.open(<GuidanceContent />)
         `}
         output={<UI.TextBlock text={targetedStatus} />}
       >
-        <LayoutGrid>
+        <UI.Grid>
           <UI.Button
             ref={targetedButton}
             automationId="GalleryTeachingTipTargetedShow"
@@ -194,7 +193,7 @@ controller.open(<GuidanceContent />)
             subtitle="And this is the subtitle"
             iconSource={refreshIcon}
           />
-        </LayoutGrid>
+        </UI.Grid>
       </SampleCard>
       <SampleCard
         automationId="GalleryDialogsTeachingTipNonTargetedSample"
@@ -209,7 +208,7 @@ tip.preferredPlacement = TeachingTipPlacementMode.Auto
         `}
         output={<UI.TextBlock text={nonTargetedStatus} />}
       >
-        <LayoutGrid>
+        <UI.Grid>
           <UI.Button
             automationId="GalleryTeachingTipNonTargetedShow"
             onClick={() => {
@@ -253,7 +252,7 @@ tip.preferredPlacement = TeachingTipPlacementMode.Auto
                 'Close button selected.'
             }}
           />
-        </LayoutGrid>
+        </UI.Grid>
       </SampleCard>
       <SampleCard
         automationId="GalleryDialogsTeachingTipHeroSample"
@@ -268,7 +267,7 @@ controller.open(
         `}
         output={<UI.TextBlock text={heroStatus} />}
       >
-        <LayoutGrid>
+        <UI.Grid>
           <UI.Button
             ref={heroButton}
             automationId="GalleryTeachingTipHeroShow"
@@ -302,7 +301,7 @@ controller.open(
             preferredPlacement={TeachingTipPlacementMode.Bottom}
             heroContent={heroImage}
           />
-        </LayoutGrid>
+        </UI.Grid>
       </SampleCard>
     </Page>
   )

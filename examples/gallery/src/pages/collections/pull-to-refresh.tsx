@@ -19,7 +19,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryListView,
   type RefreshContainerInstance,
   UI,
 } from '../../gallery-ui'
@@ -233,7 +232,7 @@ export function PullToRefreshPage(context: AppContext) {
     refreshItems().finally(() => deferral.complete())
   }}
 >
-  <GalleryListView>{items}</GalleryListView>
+  <UI.ListView>{items}</UI.ListView>
 </UI.RefreshContainer>
         `}
         output={
@@ -260,7 +259,7 @@ export function PullToRefreshPage(context: AppContext) {
             handleRefresh('basic', args)
           }}
         >
-          <GalleryListView
+          <UI.ListView
             height={200}
             minWidth={200}
             borderBrush={theme.controlStroke}
@@ -277,7 +276,7 @@ export function PullToRefreshPage(context: AppContext) {
                 </UI.ListViewItem>
               )}
             </For>
-          </GalleryListView>
+          </UI.ListView>
         </UI.RefreshContainer>
       </SampleCard>
 
@@ -289,7 +288,7 @@ export function PullToRefreshPage(context: AppContext) {
 const visualizer = new RefreshVisualizer()
 visualizer.content = sunIcon
 <UI.RefreshContainer visualizer={visualizer}>
-  <GalleryListView>{items}</GalleryListView>
+  <UI.ListView>{items}</UI.ListView>
 </UI.RefreshContainer>
         `}
         output={<UI.TextBlock text={customStatus} />}
@@ -312,7 +311,7 @@ visualizer.content = sunIcon
             handleRefresh('custom', args)
           }}
         >
-          <GalleryListView
+          <UI.ListView
             height={200}
             minWidth={200}
             borderBrush={theme.controlStroke}
@@ -329,7 +328,7 @@ visualizer.content = sunIcon
                 </UI.ListViewItem>
               )}
             </For>
-          </GalleryListView>
+          </UI.ListView>
         </UI.RefreshContainer>
       </SampleCard>
     </Page>

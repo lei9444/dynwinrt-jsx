@@ -11,7 +11,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
   type NumberBoxInstance,
   type ToggleInstance,
   UI,
@@ -80,7 +79,7 @@ export function ProgressRingPage(context: AppContext) {
                 }
               }}
             />
-            <GalleryComboBox
+            <UI.ComboBox
               automationId="GalleryProgressRingFirstBackground"
               header={<UI.TextBlock text="Background color" />}
               selectedIndex={firstBackgroundIndex}
@@ -95,7 +94,7 @@ export function ProgressRingPage(context: AppContext) {
               {backgroundNames.map((name) => (
                 <UI.TextBlock key={name} text={name} />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
           </UI.StackPanel>
         }
       >
@@ -122,7 +121,7 @@ export function ProgressRingPage(context: AppContext) {
 />
         `}
         options={
-          <GalleryComboBox
+          <UI.ComboBox
             automationId="GalleryProgressRingSecondBackground"
             header={<UI.TextBlock text="Background color" />}
             selectedIndex={secondBackgroundIndex}
@@ -137,7 +136,7 @@ export function ProgressRingPage(context: AppContext) {
             {backgroundNames.map((name) => (
               <UI.TextBlock key={name} text={name} />
             ))}
-          </GalleryComboBox>
+          </UI.ComboBox>
         }
       >
         <UI.StackPanel spacing={12}>

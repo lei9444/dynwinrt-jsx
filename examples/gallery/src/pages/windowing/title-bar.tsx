@@ -29,9 +29,6 @@ import {
 import {
   type AppContext,
   type ButtonInstance,
-  GalleryRadioButtons,
-  GalleryTitleBar,
-  LayoutGrid,
   type RadioButtonsInstance,
   type TextBoxInstance,
   type TitleBarInstance,
@@ -121,13 +118,13 @@ export function TitleBarPage(context: AppContext) {
         }
 
         return (
-          <LayoutGrid
+          <UI.Grid
             rowDefinitions={[
               gridLength.auto(),
               gridLength.star(),
             ]}
           >
-            <GalleryTitleBar
+            <UI.TitleBar
               ref={titleBarRef}
               title="Drag regions"
               subtitle="Try dragging the window"
@@ -147,7 +144,7 @@ export function TitleBarPage(context: AppContext) {
                 }
               }}
             >
-              <LayoutGrid
+              <UI.Grid
                 columnDefinitions={[
                   gridLength.star(),
                   gridLength.auto(),
@@ -190,8 +187,8 @@ export function TitleBarPage(context: AppContext) {
                     Status
                   </UI.Button>
                 </UI.StackPanel>
-              </LayoutGrid>
-            </GalleryTitleBar>
+              </UI.Grid>
+            </UI.TitleBar>
             <UI.ScrollViewer
               gridRow={1}
               padding={thickness(32, 24)}
@@ -212,7 +209,7 @@ export function TitleBarPage(context: AppContext) {
                   {...styles.heading({ level: 'bodyStrong' })}
                   text="Status badge: TitleBar.IsDragRegion"
                 />
-                <GalleryRadioButtons
+                <UI.RadioButtons
                   ref={radioButtonsRef}
                   automationId="GalleryWindowingDragRegionModes"
                   selectedIndex={badgeMode}
@@ -234,7 +231,7 @@ export function TitleBarPage(context: AppContext) {
                   <UI.RadioButton>
                     False (always clickable)
                   </UI.RadioButton>
-                </GalleryRadioButtons>
+                </UI.RadioButtons>
                 <UI.TextBlock
                   {...styles.heading({ level: 'bodyStrong' })}
                   text="Dynamic content"
@@ -285,7 +282,7 @@ export function TitleBarPage(context: AppContext) {
                 </UI.Button>
               </UI.StackPanel>
             </UI.ScrollViewer>
-          </LayoutGrid>
+          </UI.Grid>
         )
       },
       onClosed() {
@@ -312,13 +309,13 @@ export function TitleBarPage(context: AppContext) {
         const selectedPage = signal(1)
         let mountedTitleBar: TitleBarInstance | null = null
         return (
-          <LayoutGrid
+          <UI.Grid
             rowDefinitions={[
               gridLength.auto(),
               gridLength.star(),
             ]}
           >
-            <GalleryTitleBar
+            <UI.TitleBar
               ref={titleBarRef}
               title="WinUI Gallery"
               subtitle="TitleBar sample"
@@ -363,8 +360,8 @@ export function TitleBarPage(context: AppContext) {
                 verticalAlignment={VerticalAlignment.Center}
                 placeholderText="Search..."
               />
-            </GalleryTitleBar>
-            <LayoutGrid
+            </UI.TitleBar>
+            <UI.Grid
               gridRow={1}
               columnDefinitions={[
                 gridLength.auto(),
@@ -418,8 +415,8 @@ export function TitleBarPage(context: AppContext) {
                   Close window
                 </UI.Button>
               </UI.StackPanel>
-            </LayoutGrid>
-          </LayoutGrid>
+            </UI.Grid>
+          </UI.Grid>
         )
       },
       onClosed() {
@@ -455,7 +452,7 @@ export function TitleBarPage(context: AppContext) {
         automationId="GalleryWindowingTitleBarConfigurationSample"
         title="TitleBar configuration"
         description="Configure the TitleBar title, subtitle, navigation affordances, icon, search content, and right header."
-        code={`<GalleryTitleBar
+        code={`<UI.TitleBar
   title={title}
   subtitle={subtitle}
   isBackButtonVisible={showBack}
@@ -464,7 +461,7 @@ export function TitleBarPage(context: AppContext) {
   rightHeaderContent={<UI.PersonPicture initials="JD" />}
 >
   <UI.AutoSuggestBox placeholderText="Search..." />
-</GalleryTitleBar>`}
+</UI.TitleBar>`}
         options={
           <UI.StackPanel width={240} spacing={12}>
             <UI.TextBox
@@ -521,7 +518,7 @@ export function TitleBarPage(context: AppContext) {
           cornerRadius={tokens.radius.overlay}
           horizontalAlignment={HorizontalAlignment.Stretch}
         >
-          <GalleryTitleBar
+          <UI.TitleBar
             title={title}
             subtitle={subtitle}
             iconSource={createTitleBarIcon()}
@@ -548,7 +545,7 @@ export function TitleBarPage(context: AppContext) {
               verticalAlignment={VerticalAlignment.Center}
               placeholderText="Search..."
             />
-          </GalleryTitleBar>
+          </UI.TitleBar>
         </UI.Border>
       </SampleCard>
 

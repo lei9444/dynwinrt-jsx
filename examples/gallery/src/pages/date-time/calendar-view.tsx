@@ -5,7 +5,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -118,7 +117,7 @@ export function CalendarViewPage(context: AppContext) {
             >
               IsOutOfScopeEnabled
             </UI.CheckBox>
-            <GalleryComboBox
+            <UI.ComboBox
               automationId="GalleryCalendarViewSelectionMode"
               header={<UI.TextBlock text="SelectionMode" />}
               selectedIndex={selectionModeIndex}
@@ -131,8 +130,8 @@ export function CalendarViewPage(context: AppContext) {
               {selectionModes.map((mode) => (
                 <UI.TextBlock key={mode.name} text={mode.name} />
               ))}
-            </GalleryComboBox>
-            <GalleryComboBox
+            </UI.ComboBox>
+            <UI.ComboBox
               automationId="GalleryCalendarViewIdentifier"
               header={<UI.TextBlock text="CalendarIdentifier" />}
               selectedIndex={calendarIdentifierIndex}
@@ -148,8 +147,8 @@ export function CalendarViewPage(context: AppContext) {
                   text={identifier}
                 />
               ))}
-            </GalleryComboBox>
-            <GalleryComboBox
+            </UI.ComboBox>
+            <UI.ComboBox
               automationId="GalleryCalendarViewLanguage"
               header={<UI.TextBlock text="Language" />}
               selectedIndex={languageIndex}
@@ -165,7 +164,7 @@ export function CalendarViewPage(context: AppContext) {
                   text={name}
                 />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
             <UI.TextBlock
               automationId="GalleryCalendarViewConfiguration"
               text={configurationStatus}

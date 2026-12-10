@@ -26,9 +26,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
-  GalleryItemsView,
-  LayoutGrid,
   UI,
 } from '../../gallery-ui'
 import {
@@ -91,8 +88,8 @@ function SwappableItemsViewItem(props: {
   const source = computed(() => props.item.value.source)
 
   return (
-    <LayoutGrid automationName={computed(() => props.item.value.title)}>
-      <LayoutGrid
+    <UI.Grid automationName={computed(() => props.item.value.title)}>
+      <UI.Grid
         visibility={visibleWhen(0)}
         width={150}
         height={computed(() =>
@@ -107,9 +104,9 @@ function SwappableItemsViewItem(props: {
           stretch={Stretch.UniformToFill}
         />
         <OverlayCaption item={props.item} />
-      </LayoutGrid>
+      </UI.Grid>
 
-      <LayoutGrid
+      <UI.Grid
         visibility={visibleWhen(1)}
         width={150}
         height={120}
@@ -121,9 +118,9 @@ function SwappableItemsViewItem(props: {
           stretch={Stretch.UniformToFill}
         />
         <OverlayCaption item={props.item} />
-      </LayoutGrid>
+      </UI.Grid>
 
-      <LayoutGrid
+      <UI.Grid
         visibility={visibleWhen(2)}
         width={480}
         minHeight={80}
@@ -161,8 +158,8 @@ function SwappableItemsViewItem(props: {
           textTrimming={TextTrimming.WordEllipsis}
           textWrapping={TextWrapping.Wrap}
         />
-      </LayoutGrid>
-    </LayoutGrid>
+      </UI.Grid>
+    </UI.Grid>
   )
 }
 
@@ -170,7 +167,7 @@ function UniformItemsViewItem(props: {
   readonly item: ReadonlySignal<ItemsViewPhoto>
 }) {
   return (
-    <LayoutGrid
+    <UI.Grid
       automationName={computed(() => props.item.value.title)}
       width={150}
       height={120}
@@ -182,7 +179,7 @@ function UniformItemsViewItem(props: {
         stretch={Stretch.UniformToFill}
       />
       <OverlayCaption item={props.item} />
-    </LayoutGrid>
+    </UI.Grid>
   )
 }
 
@@ -272,7 +269,7 @@ export function ItemsViewPage(context: AppContext) {
         title="Basic ItemsView"
         description="The default StackLayout presents simple ItemContainer visuals. Press Enter, double-click, or double-tap to invoke an item."
         code={`
-<GalleryItemsView
+<UI.ItemsView
   each={items}
   key={(item) => item.id}
   layout={new StackLayout()}
@@ -280,7 +277,7 @@ export function ItemsViewPage(context: AppContext) {
   onItemInvoked={showInvokedItem}
 >
   {(item) => <UI.Image width={200} height={140} />}
-</GalleryItemsView>
+</UI.ItemsView>
         `}
         output={
           <UI.TextBlock
@@ -289,7 +286,7 @@ export function ItemsViewPage(context: AppContext) {
           />
         }
       >
-        <GalleryItemsView
+        <UI.ItemsView
           automationId="GalleryCollectionsItemsViewControl"
           each={photos}
           key={(photo) => photo.id}
@@ -318,24 +315,24 @@ export function ItemsViewPage(context: AppContext) {
               stretch={Stretch.UniformToFill}
             />
           )}
-        </GalleryItemsView>
+        </UI.ItemsView>
       </SampleCard>
 
       <SampleCard
         title="Swappable layouts"
         description="Switch between LinedFlowLayout, UniformGridLayout, and StackLayout, then tune the settings for the active layout."
         code={`
-<GalleryItemsView
+<UI.ItemsView
   each={items}
   key={(item) => item.id}
   layout={computed(() => layouts[layoutIndex.value])}
 >
   {(item) => <LayoutSpecificItem item={item} />}
-</GalleryItemsView>
+</UI.ItemsView>
         `}
         options={
           <UI.StackPanel minWidth={300} spacing={12}>
-            <GalleryComboBox
+            <UI.ComboBox
               header={<UI.TextBlock text="Layout" />}
               selectedIndex={layoutIndex}
               onSelectedIndexChange={(index) => {
@@ -347,7 +344,7 @@ export function ItemsViewPage(context: AppContext) {
               <UI.TextBlock text="LinedFlowLayout" />
               <UI.TextBlock text="UniformGridLayout" />
               <UI.TextBlock text="StackLayout" />
-            </GalleryComboBox>
+            </UI.ComboBox>
 
             <Show when={computed(() => layoutIndex.value === 0)}>
               {() => (
@@ -385,7 +382,7 @@ export function ItemsViewPage(context: AppContext) {
                       }
                     }}
                   />
-                  <GalleryComboBox
+                  <UI.ComboBox
                     header={<UI.TextBlock text="Line height" />}
                     selectedIndex={lineHeightIndex}
                     onSelectedIndexChange={(index) => {
@@ -398,7 +395,7 @@ export function ItemsViewPage(context: AppContext) {
                   >
                     <UI.TextBlock text="Small" />
                     <UI.TextBlock text="Large" />
-                  </GalleryComboBox>
+                  </UI.ComboBox>
                 </UI.StackPanel>
               )}
             </Show>
@@ -493,7 +490,7 @@ export function ItemsViewPage(context: AppContext) {
             text="Use the options to control layout customizations for the ItemsView below."
             textWrapping={TextWrapping.Wrap}
           />
-          <GalleryItemsView
+          <UI.ItemsView
             each={items}
             key={(item) => item.id}
             layout={computed(
@@ -510,7 +507,7 @@ export function ItemsViewPage(context: AppContext) {
                 lineHeightIndex={lineHeightIndex}
               />
             )}
-          </GalleryItemsView>
+          </UI.ItemsView>
         </UI.StackPanel>
       </SampleCard>
 
@@ -519,7 +516,7 @@ export function ItemsViewPage(context: AppContext) {
         title="Item invocation and selection"
         description="Choose None, Single, Multiple, or Extended selection, and independently enable item invocation."
         code={`
-<GalleryItemsView
+<UI.ItemsView
   selectionMode={selectionMode}
   isItemInvokedEnabled={itemInvokedEnabled}
   onItemInvoked={showInvokedItem}
@@ -536,7 +533,7 @@ export function ItemsViewPage(context: AppContext) {
           </UI.StackPanel>
         }
         options={
-          <LayoutGrid
+          <UI.Grid
             minWidth={220}
             columnDefinitions={[
               gridLength.auto(),
@@ -553,7 +550,7 @@ export function ItemsViewPage(context: AppContext) {
               verticalAlignment={VerticalAlignment.Center}
               text="SelectionMode"
             />
-            <GalleryComboBox
+            <UI.ComboBox
               gridColumn={1}
               selectedIndex={selectionModeIndex}
               onSelectedIndexChange={(index) => {
@@ -565,7 +562,7 @@ export function ItemsViewPage(context: AppContext) {
               {selectionModes.map(([name]) => (
                 <UI.TextBlock key={name} text={name} />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
             <UI.TextBlock
               gridRow={1}
               verticalAlignment={VerticalAlignment.Center}
@@ -587,7 +584,7 @@ export function ItemsViewPage(context: AppContext) {
                 context.model.recordInteraction()
               }}
             />
-          </LayoutGrid>
+          </UI.Grid>
         }
       >
         <UI.StackPanel spacing={15}>
@@ -595,7 +592,7 @@ export function ItemsViewPage(context: AppContext) {
             text="None disables selection. Single selects one item. Multiple shows check boxes. Extended supports Ctrl+Click and Shift+Click ranges."
             textWrapping={TextWrapping.Wrap}
           />
-          <GalleryItemsView
+          <UI.ItemsView
             each={items}
             key={(item) => item.id}
             layout={selectionLayout}
@@ -622,7 +619,7 @@ export function ItemsViewPage(context: AppContext) {
             }}
           >
             {(item) => <UniformItemsViewItem item={item} />}
-          </GalleryItemsView>
+          </UI.ItemsView>
         </UI.StackPanel>
       </SampleCard>
     </Page>

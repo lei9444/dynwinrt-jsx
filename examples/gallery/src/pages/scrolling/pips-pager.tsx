@@ -12,7 +12,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
   type ToggleInstance,
   UI,
 } from '../../gallery-ui'
@@ -62,7 +61,7 @@ export function PipsPagerPage(context: AppContext) {
         }
         options={
           <UI.StackPanel spacing={10}>
-            <GalleryComboBox
+            <UI.ComboBox
               automationId="GalleryPipsPagerOrientation"
               header={<UI.TextBlock text="Orientation" />}
               selectedIndex={orientationIndex}
@@ -78,7 +77,7 @@ export function PipsPagerPage(context: AppContext) {
                   text={orientation.name}
                 />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
             <UI.ToggleSwitch
               ref={wrapToggle}
               automationId="GalleryPipsPagerWrap"

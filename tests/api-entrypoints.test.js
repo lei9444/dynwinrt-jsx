@@ -40,6 +40,7 @@ test('progressive API entrypoints expose the recommended layers', () => {
     'function',
   )
   assert.equal(typeof entrypoints.winui.thickness, 'function')
+  assert.equal(typeof entrypoints.winui.staticResource, 'function')
   assert.equal(typeof entrypoints.winui.ownProjected, 'function')
   assert.equal(typeof entrypoints.winui.useProjected, 'function')
   assert.equal(typeof entrypoints.winui.symbolIcon, 'function')

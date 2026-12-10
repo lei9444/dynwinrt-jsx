@@ -10,6 +10,11 @@ export interface ResourceReference<Value = unknown> {
   readonly fallback?: Value
 }
 
+export interface StaticResourceReference<Value = unknown>
+  extends ResourceReference<Value> {
+  readonly kind: 'static'
+}
+
 export interface ThemeResourceReference<Value = unknown>
   extends ResourceReference<Value> {
   readonly kind: 'theme'
@@ -18,17 +23,45 @@ export interface ThemeResourceReference<Value = unknown>
 export function resource<Value = unknown>(
   key: string,
   fallback?: Value,
-): ResourceReference<Value>
+): StaticResourceReference<Value>
 export function resource<Value = unknown>(
   key: string,
   fallback: Value | undefined,
   refresh: ReadonlySignal<unknown>,
-): ReadonlySignal<ResourceReference<Value>>
+): ReadonlySignal<StaticResourceReference<Value>>
 export function resource<Value = unknown>(
   key: string,
   fallback?: Value,
   refresh?: ReadonlySignal<unknown>,
-): ResourceReference<Value> | ReadonlySignal<ResourceReference<Value>> {
+):
+  | StaticResourceReference<Value>
+  | ReadonlySignal<StaticResourceReference<Value>> {
+  if (!refresh) {
+    return createResourceReference('static', key, fallback)
+  }
+
+  return computed(() => {
+    refresh.value
+    return createResourceReference('static', key, fallback)
+  })
+}
+
+export function staticResource<Value = unknown>(
+  key: string,
+  fallback?: Value,
+): StaticResourceReference<Value>
+export function staticResource<Value = unknown>(
+  key: string,
+  fallback: Value | undefined,
+  refresh: ReadonlySignal<unknown>,
+): ReadonlySignal<StaticResourceReference<Value>>
+export function staticResource<Value = unknown>(
+  key: string,
+  fallback?: Value,
+  refresh?: ReadonlySignal<unknown>,
+):
+  | StaticResourceReference<Value>
+  | ReadonlySignal<StaticResourceReference<Value>> {
   if (!refresh) {
     return createResourceReference('static', key, fallback)
   }
@@ -55,12 +88,12 @@ function createResourceReference<Value>(
   kind: 'static',
   key: string,
   fallback: Value | undefined,
-): ResourceReference<Value>
+): StaticResourceReference<Value>
 function createResourceReference<Value>(
   kind: ResourceReference<Value>['kind'],
   key: string,
   fallback: Value | undefined,
-): ThemeResourceReference<Value> | ResourceReference<Value> {
+): ThemeResourceReference<Value> | StaticResourceReference<Value> {
   if (!key.trim()) {
     throw new TypeError('Resource keys cannot be empty.')
   }

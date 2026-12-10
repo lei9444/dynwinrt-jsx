@@ -21,9 +21,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryInfoBar,
-  GalleryListView,
-  LayoutGrid,
   type TextBoxInstance,
   UI,
 } from '../../gallery-ui'
@@ -180,7 +177,7 @@ const twoWayText = signal('')
           />
         }
       >
-        <LayoutGrid
+        <UI.Grid
           columnDefinitions={[
             gridLength.star(),
             gridLength.star(),
@@ -233,7 +230,7 @@ const twoWayText = signal('')
               onTextChanged={() => updateTwoWay(twoWayTarget)}
             />
           </UI.StackPanel>
-        </LayoutGrid>
+        </UI.Grid>
       </SampleCard>
 
       <SampleCard
@@ -351,7 +348,7 @@ const viewModel = {
         </UI.StackPanel>
       </SampleCard>
 
-      <GalleryInfoBar
+      <UI.InfoBar
         automationId="GalleryBindingMvvmInfo"
         title="MVVM Toolkit"
         isClosable={false}
@@ -387,13 +384,13 @@ const displayName = sourceName ?? 'Anonymous User'
         title="Bind collection data to an item template and detail view"
         description="The ListView item component is the TSX DataTemplate equivalent, and selectedIndex drives the detail pane."
         code={`
-<GalleryListView selectedIndex={selectedIndex}>
+<UI.ListView selectedIndex={selectedIndex}>
   {items.map((item) => <ListDetailItem {...item} />)}
-</GalleryListView>
+</UI.ListView>
 <DetailPane item={selectedItem} />
         `}
       >
-        <LayoutGrid
+        <UI.Grid
           minHeight={250}
           columnDefinitions={[
             gridLength.pixel(220),
@@ -401,7 +398,7 @@ const displayName = sourceName ?? 'Anonymous User'
           ]}
           columnSpacing={16}
         >
-          <GalleryListView
+          <UI.ListView
             automationId="GalleryBindingDetailList"
             height={250}
             borderBrush={theme.cardStroke}
@@ -423,7 +420,7 @@ const displayName = sourceName ?? 'Anonymous User'
                 }}
               />
             ))}
-          </GalleryListView>
+          </UI.ListView>
 
           <UI.StackPanel
             gridColumn={1}
@@ -445,7 +442,7 @@ const displayName = sourceName ?? 'Anonymous User'
               textWrapping={TextWrapping.Wrap}
             />
           </UI.StackPanel>
-        </LayoutGrid>
+        </UI.Grid>
       </SampleCard>
     </Page>
   )

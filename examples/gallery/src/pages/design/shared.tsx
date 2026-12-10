@@ -15,7 +15,7 @@ import {
   TextWrapping,
   VerticalAlignment,
 } from '#winapp/bindings'
-import { LayoutGrid, UI } from '../../gallery-ui'
+import { UI } from '../../gallery-ui'
 import { loadGalleryBitmap } from '../../gallery-assets'
 
 export function DesignThemeImage(props: {
@@ -50,7 +50,7 @@ export function DesignTableHeader(props: {
   readonly widths: readonly number[]
 }) {
   return (
-    <LayoutGrid
+    <UI.Grid
       columnDefinitions={props.widths.map((width) =>
         gridLength.pixel(width),
       )}
@@ -65,7 +65,7 @@ export function DesignTableHeader(props: {
           text={column}
         />
       ))}
-    </LayoutGrid>
+    </UI.Grid>
   )
 }
 
@@ -109,7 +109,7 @@ export function DesignTableRow(props: {
       minHeight={68}
       horizontalAlignment={HorizontalAlignment.Stretch}
     >
-      <LayoutGrid
+      <UI.Grid
         columnDefinitions={props.widths.map((width) =>
           gridLength.pixel(width),
         )}
@@ -125,7 +125,7 @@ export function DesignTableRow(props: {
             {column}
           </UI.Border>
         ))}
-      </LayoutGrid>
+      </UI.Grid>
     </UI.Border>
   )
 }

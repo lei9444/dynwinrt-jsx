@@ -15,8 +15,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
-  GallerySplitView,
   type NumberBoxInstance,
   type ToggleInstance,
   UI,
@@ -65,14 +63,14 @@ export function SplitViewPage(context: AppContext) {
         title="A basic SplitView"
         description="Configure pane visibility, placement, display mode, lengths, and background."
         code={`
-<GallerySplitView
+<UI.SplitView
   isPaneOpen={paneOpen}
   displayMode={displayMode}
   panePlacement={panePlacement}
   paneContent={<PaneContent />}
 >
   <MainContent />
-</GallerySplitView>
+</UI.SplitView>
         `}
         output={
           <UI.TextBlock
@@ -110,7 +108,7 @@ export function SplitViewPage(context: AppContext) {
                 }
               }}
             />
-            <GalleryComboBox
+            <UI.ComboBox
               automationId="GallerySplitViewDisplayMode"
               header={<UI.TextBlock text="DisplayMode" />}
               selectedIndex={displayModeIndex}
@@ -125,7 +123,7 @@ export function SplitViewPage(context: AppContext) {
               {displayModes.map((item) => (
                 <UI.TextBlock key={item.name} text={item.name} />
               ))}
-            </GalleryComboBox>
+            </UI.ComboBox>
             <UI.NumberBox
               ref={openLengthInput}
               automationId="GallerySplitViewOpenPaneLength"
@@ -170,7 +168,7 @@ export function SplitViewPage(context: AppContext) {
                 }
               }}
             />
-            <GalleryComboBox
+            <UI.ComboBox
               automationId="GallerySplitViewPaneBackground"
               header={<UI.TextBlock text="PaneBackground" />}
               selectedIndex={paneBackgroundIndex}
@@ -185,11 +183,11 @@ export function SplitViewPage(context: AppContext) {
               <UI.TextBlock text="Light" />
               <UI.TextBlock text="Neutral" />
               <UI.TextBlock text="Accent" />
-            </GalleryComboBox>
+            </UI.ComboBox>
           </UI.StackPanel>
         }
       >
-        <GallerySplitView
+        <UI.SplitView
           automationId="GallerySplitViewControl"
           height={300}
           isPaneOpen={paneOpen}
@@ -244,7 +242,7 @@ export function SplitViewPage(context: AppContext) {
               textWrapping={TextWrapping.Wrap}
             />
           </UI.StackPanel>
-        </GallerySplitView>
+        </UI.SplitView>
       </SampleCard>
     </Page>
   )

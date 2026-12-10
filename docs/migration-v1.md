@@ -427,6 +427,40 @@ dependencies. The control factory accepts those generated bindings, keeps a
 bounded pool of native item hosts, applies incremental source mutations, and
 preserves a row scope while its key remains stable.
 
+## v2 built-in WinUI control adapters & tighter `native.ts` types
+
+- `createWinUIControls(bindings, options?)` automatically equips standard WinUI
+  controls (`Grid`, `ComboBox`, `ListView`, `GridView`, `FlipView`,
+  `NavigationView`, `TabView`, `TreeView`, `ItemsRepeater`, `ItemsView`,
+  `Pivot`, `RadioButtons`, `SelectorBar`, `Slider`, `NumberBox`, `CheckBox`,
+  `ToggleButton`, `RadioButton`, `ToggleSwitch`, `ToggleSplitButton`,
+  `TextBox`, `PasswordBox`, `AutoSuggestBox`, `BreadcrumbBar`, `Expander`,
+  `SplitView`, `CommandBar`, `CommandBarFlyout`, `MenuBar`, `AppBarButton`,
+  `DropDownButton`, `SplitButton`, `TeachingTip`, `ContentDialog`, `InfoBar`,
+  `TitleBar`, `SwipeControl`, `SwipeItems`, `SemanticZoom`,
+  `AnnotatedScrollBar`, `RichTextBlock`, `Paragraph`, `CalendarDatePicker`,
+  `DatePicker`, `TimePicker`, etc.) with their built-in declarative adapters
+  whenever their binding constructors are present on `bindings`. Pass
+  `{ overrides, adapters }` to customize or replace any control.
+- `ResourceReference<Value>` is now enforced by `NativeValue<Value>`.
+  `theme.*` brush tokens carry `ThemeResourceReference<WinUIBrushResource>`,
+  `staticResource<Value>()` complements `resource<Value>()` and
+  `themeResource<Value>()`, and passing a brush resource reference to a numeric
+  or boolean prop fails at compile time.
+- `NativeCommonProps<Value>` structurally gates `UIElement` attached properties
+  (`gridRow`, `canvasLeft`, `relativePanel*`, `toolTip*`, `automation*`,
+  `resourceOverrides`) to UIElement-like types (`visibility` or `actualWidth` +
+  `parent`) and gates `children?: Child` to container/content/items/rich-text
+  types. Non-UIElement classes (such as `SolidColorBrush`, `BitmapImage`,
+  `Run`) and leaf controls (such as `Slider`, `ProgressBar`, `Image`,
+  `TextBox`, `NumberBox`) reject invalid attached props or JSX children at
+  compile time.
+- `NativeValueForProperty` now also covers `date`, `selectedDate`,
+  `selectedTime`, `toolTip`, `background`/`foreground`/`borderBrush`/`fill`/`stroke`
+  (`WinUIColor`), `fontFamily` (`string`), and `icon`/`queryIcon`
+  (`WinUIIconDescriptor`), and `NativePropertyProps` supports optional upstream
+  `__writableProps` companion declarations.
+
 ## Compatibility with `@microsoft/dynwinrt` `0.1.0-preview.25`
 
 - `NativeValueForProperty` widens asymmetric WinRT property setters (accepting

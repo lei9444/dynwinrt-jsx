@@ -7,8 +7,6 @@ import {
 import { Button } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
-  GalleryListView,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -120,14 +118,14 @@ const padding = computed(() => thickness(compact.value ? 6 : 12))
             minHeight={minHeight}
             padding={controlPadding}
           />
-          <GalleryComboBox
+          <UI.ComboBox
             header="Role"
             selectedIndex={0}
             minHeight={minHeight}
           >
             <UI.TextBlock text="Administrator" />
             <UI.TextBlock text="Editor" />
-          </GalleryComboBox>
+          </UI.ComboBox>
           <UI.DatePicker
             header="Start date"
             minHeight={minHeight}
@@ -136,7 +134,7 @@ const padding = computed(() => thickness(compact.value ? 6 : 12))
             header="Start time"
             minHeight={minHeight}
           />
-          <GalleryListView height={120}>
+          <UI.ListView height={120}>
             {['Open', 'Save', 'Share'].map((label, index) => (
               <UI.ListViewItem key={label}>
                 <UI.Button
@@ -148,7 +146,7 @@ const padding = computed(() => thickness(compact.value ? 6 : 12))
                 </UI.Button>
               </UI.ListViewItem>
             ))}
-          </GalleryListView>
+          </UI.ListView>
         </UI.StackPanel>
       </SampleCard>
     </Page>

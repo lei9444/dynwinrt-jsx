@@ -14,8 +14,6 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  GalleryComboBox,
-  GallerySelectorBar,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -68,7 +66,7 @@ export function SelectorBarPage(context: AppContext) {
         title="Switch between related views"
         description="The controlled SelectorBar adapter maps native SelectedItem identity to a stable selected index."
         code={`
-<GallerySelectorBar
+<UI.SelectorBar
   selectedIndex={selectedIndex}
   onSelectedIndexChange={(index) => {
     selectedIndex.value = index
@@ -77,7 +75,7 @@ export function SelectorBarPage(context: AppContext) {
   <UI.SelectorBarItem text="Recent" icon={clockIcon} />
   <UI.SelectorBarItem text="Shared" icon={shareIcon} />
   <UI.SelectorBarItem text="Favorites" icon={favoriteIcon} />
-</GallerySelectorBar>
+</UI.SelectorBar>
         `}
         output={
           <UI.TextBlock
@@ -91,7 +89,7 @@ export function SelectorBarPage(context: AppContext) {
           />
         }
         options={
-          <GalleryComboBox
+          <UI.ComboBox
             automationId="GallerySelectorBarSelectedIndex"
             header={<UI.TextBlock text="Selected view" />}
             selectedIndex={selectedIndex}
@@ -107,11 +105,11 @@ export function SelectorBarPage(context: AppContext) {
                 text={section.name}
               />
             ))}
-          </GalleryComboBox>
+          </UI.ComboBox>
         }
       >
         <UI.StackPanel spacing={16}>
-          <GallerySelectorBar
+          <UI.SelectorBar
             automationId="GallerySelectorBarControl"
             selectedIndex={selectedIndex}
             onSelectedIndexChange={(index) => {
@@ -132,7 +130,7 @@ export function SelectorBarPage(context: AppContext) {
                 )}
               />
             ))}
-          </GallerySelectorBar>
+          </UI.SelectorBar>
           <UI.Border
             minHeight={160}
             padding={thickness(24)}
