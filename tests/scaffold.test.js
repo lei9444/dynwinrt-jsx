@@ -747,7 +747,7 @@ test('Gallery uses the signal-native router', () => {
     ),
     'utf8',
   )
-  assert.match(galleryUi, /\.asVector\(\)/)
+  assert.doesNotMatch(galleryUi, /\.asVector\(\)/)
   assert.equal(
     fs.existsSync(path.join(
       __dirname,
@@ -756,6 +756,17 @@ test('Gallery uses the signal-native router', () => {
       'gallery',
       'src',
       'command-bar-collection.ts',
+    )),
+    false,
+  )
+  assert.equal(
+    fs.existsSync(path.join(
+      __dirname,
+      '..',
+      'examples',
+      'gallery',
+      'src',
+      'gradient-stop-collection.ts',
     )),
     false,
   )

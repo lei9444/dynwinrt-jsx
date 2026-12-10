@@ -6,14 +6,16 @@ import {
   type Child,
   type RefObject,
 } from 'dynwinrt-jsx'
+import type {
+  DynWinRtValue,
+  WinRtObject,
+} from '@microsoft/dynwinrt'
 import {
   AutomationHeadingLevel,
   ContentControl,
   HorizontalAlignment,
-  projectAs,
   releaseProjected,
   TextWrapping,
-  UIElement,
   XamlReader,
 } from '#winapp/bindings'
 import { UI } from '../../gallery-ui'
@@ -21,14 +23,14 @@ import { UI } from '../../gallery-ui'
 export function loadNativeContent(
   xaml: string,
   validateTemplates = false,
-): UIElement {
+): WinRtObject | DynWinRtValue {
   const value = validateTemplates
     ? XamlReader.loadWithInitialTemplateValidation(xaml)
     : XamlReader.load(xaml)
   if (!value) {
     throw new Error('XamlReader returned null.')
   }
-  return projectAs(value, UIElement)
+  return value
 }
 
 export function NativeXamlPreview(props: {

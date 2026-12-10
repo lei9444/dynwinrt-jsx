@@ -100,32 +100,35 @@ export function runDashboardApplication(
       releaseProjected,
       window,
     }) {
-      const application = bindings.Application.current
+      let application:
+        | typeof bindings.Application.current
+        | undefined
+      let configuredAppWindow:
+        | typeof window.appWindow
+        | undefined
+      let titleBar:
+        | typeof window.appWindow.titleBar
+        | undefined
       try {
+        application = bindings.Application.current
         application.requestedTheme =
           workerData.initialState.darkTheme
             ? ApplicationTheme.Dark
             : ApplicationTheme.Light
+        window.title = 'DynWinRT JSX Workspace'
+        configuredAppWindow = window.appWindow
+        titleBar = configuredAppWindow.titleBar
+        titleBar.preferredTheme =
+          workerData.initialState.darkTheme
+            ? TitleBarTheme.Dark
+            : TitleBarTheme.Light
       }
       finally {
-        releaseProjected(application)
-      }
-      window.title = 'DynWinRT JSX Workspace'
-      const configuredAppWindow = window.appWindow
-      try {
-        const titleBar = configuredAppWindow.titleBar
-        try {
-          titleBar.preferredTheme =
-            workerData.initialState.darkTheme
-              ? TitleBarTheme.Dark
-              : TitleBarTheme.Light
-        }
-        finally {
-          releaseProjected(titleBar)
-        }
-      }
-      finally {
-        releaseProjected(configuredAppWindow)
+        releaseProjected(
+          titleBar,
+          configuredAppWindow,
+          application,
+        )
       }
     },
     mount({

@@ -4,12 +4,12 @@ import {
   theme,
   thickness,
 } from 'dynwinrt-jsx'
+import { unboxObject } from '@microsoft/dynwinrt'
 import {
   HorizontalAlignment,
   FontIcon,
   Image,
   Orientation,
-  PropertyValue,
   releaseProjected,
   StackPanel,
   TextBlock,
@@ -39,10 +39,7 @@ function createTreeNodeFactory(context: AppContext) {
     const node = context.createProjected(
       () => new TreeViewNode(),
     )
-    node.content =
-      typeof content === 'string'
-        ? PropertyValue.createString(content)
-        : content
+    node.content = content
     node.isExpanded = isExpanded
     const nativeValue = Reflect.get(node, '_obj')
     if (nativeValue !== undefined) {
@@ -85,7 +82,27 @@ function createTreeNodeFactory(context: AppContext) {
     createNode,
     createExplorerRoots,
     readInvokedNodeLabel(value: unknown): string {
-      return labelByNativeIdentity.get(String(value)) ??
+      if (value instanceof TreeViewNode) {
+        const content = value.content
+        if (content !== null) {
+          try {
+            const unboxed = unboxObject(content)
+            if (typeof unboxed === 'string') {
+              return unboxed
+            }
+          }
+          finally {
+            releaseProjected(content)
+          }
+        }
+      }
+      const key =
+        typeof value === 'object' &&
+        value !== null &&
+        '_obj' in value
+          ? Reflect.get(value, '_obj')
+          : value
+      return labelByNativeIdentity.get(String(key)) ??
         'Unknown node'
     },
   }
@@ -190,7 +207,7 @@ export function TreeViewPage(context: AppContext) {
         description="TreeView supports expandable nodes and native drag behavior."
         code={`
 const root = new TreeViewNode()
-root.content = PropertyValue.createString('Documents')
+root.content = 'Documents'
 const children = root.children
 if (!children) throw new Error('TreeViewNode.children is unavailable.')
 children.append(projectsNode)

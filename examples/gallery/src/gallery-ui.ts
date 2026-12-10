@@ -82,7 +82,6 @@ import {
   PivotItem,
   ProgressBar,
   ProgressRing,
-  PropertyValue,
   Popup,
   RadioButton,
   RadioButtons,
@@ -255,7 +254,7 @@ export const GalleryCommandBar = native<
         requireCollection(
           instance.secondaryCommands,
           'CommandBar.secondaryCommands',
-        ).asVector(),
+        ),
     ),
   },
   children: adapter.collectionSlotFrom(
@@ -263,7 +262,7 @@ export const GalleryCommandBar = native<
       requireCollection(
         instance.primaryCommands,
         'CommandBar.primaryCommands',
-      ).asVector(),
+      ),
   ),
 })
 export const GalleryCommandBarFlyout = native<
@@ -279,7 +278,7 @@ export const GalleryCommandBarFlyout = native<
         requireCollection(
           instance.secondaryCommands,
           'CommandBarFlyout.secondaryCommands',
-        ).asVector(),
+        ),
     ),
   },
   children: adapter.collectionSlotFrom(
@@ -287,7 +286,7 @@ export const GalleryCommandBarFlyout = native<
       requireCollection(
         instance.primaryCommands,
         'CommandBarFlyout.primaryCommands',
-      ).asVector(),
+      ),
   ),
 })
 export const GallerySwipeItems = native(SwipeItems, {

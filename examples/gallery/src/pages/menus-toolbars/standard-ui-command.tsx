@@ -5,7 +5,6 @@ import {
 } from 'dynwinrt-jsx'
 import {
   ICommand,
-  PropertyValue,
   StandardUICommand,
   StandardUICommandKind,
   SwipeMode,
@@ -62,9 +61,7 @@ const command = deleteCommand.as(ICommand)
           <UI.Button
             automationId="GalleryStandardUICommandButton"
             command={command}
-            commandParameter={PropertyValue.createString(
-              'AppBarButton',
-            )}
+            commandParameter="AppBarButton"
           >
             Delete
           </UI.Button>
@@ -73,9 +70,7 @@ const command = deleteCommand.as(ICommand)
               <UI.MenuFlyoutItem
                 text="Delete"
                 command={command}
-                commandParameter={PropertyValue.createString(
-                  'MenuFlyoutItem',
-                )}
+                commandParameter="MenuFlyoutItem"
               />
             </UI.MenuBarItem>
           </UI.MenuBar>
@@ -85,9 +80,7 @@ const command = deleteCommand.as(ICommand)
                 <UI.SwipeItem
                   text="Delete"
                   command={command}
-                  commandParameter={PropertyValue.createString(
-                    'SwipeItem',
-                  )}
+                  commandParameter="SwipeItem"
                 />
               </GallerySwipeItems>
             }

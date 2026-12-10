@@ -11,6 +11,7 @@ import {
   GradientSpreadMethod,
   GradientStop,
   RadialGradientBrush,
+  releaseProjected,
 } from '#winapp/bindings'
 import {
   type AppContext,
@@ -19,7 +20,6 @@ import {
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
-import { gradientStopCollection } from '../../gradient-stop-collection'
 
 export function RadialGradientBrushPage(context: AppContext) {
   const mappingMode = signal<BrushMappingMode>(
@@ -43,9 +43,14 @@ export function RadialGradientBrushPage(context: AppContext) {
     const blue = new GradientStop()
     blue.color = color(0, 90, 180)
     blue.offset = 1
-    const stops = gradientStopCollection(brush.gradientStops)
-    stops.append(yellow)
-    stops.append(blue)
+    const stops = brush.gradientStops
+    try {
+      stops.append(yellow)
+      stops.append(blue)
+    }
+    finally {
+      releaseProjected(stops)
+    }
     brush.mappingMode = mappingMode.peek()
     brush.spreadMethod = spreadMethod.peek()
     brush.center = { x: centerX.peek(), y: centerY.peek() }

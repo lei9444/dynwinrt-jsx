@@ -98,10 +98,10 @@ not checked in. Match imports to the generated declarations:
   `XamlMediaCompositionTarget`, with local aliases where appropriate.
 - For nullable value properties, use the value or `null` accepted by the
   generated setter when supported by the native control. On ARM64 the
-  preview.24 `ToolTip.placementRect` setter rejects a plain Rect, so the
+  direct `ToolTip.placementRect` setter rejects a plain Rect, so the
   ToolTip sample uses `setValue(ToolTip.placementRectProperty, ...)` with
-  `PropertyValue.createRect()`. An `Object` item source is also distinct:
-  the virtualized samples still box their integer item keys.
+  `typedPropertyValue(PropertyType.Rect, ...)`. An `Object` item source is also
+  distinct: numeric keys and structs use explicit `PropertyType` boxing.
 - Control-local types use namespace subpaths, for example
   `#winapp/bindings/microsoft/ui/xaml/controls/DatePicker`.
 

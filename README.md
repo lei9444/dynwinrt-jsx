@@ -459,7 +459,7 @@ const CommandSurface = native<
   adapters: {
     commands: adapter.collection({
       get: (instance) =>
-        instance.primaryCommands.asVector(),
+        instance.primaryCommands,
       label: 'CommandBar primaryCommands',
     }),
   },

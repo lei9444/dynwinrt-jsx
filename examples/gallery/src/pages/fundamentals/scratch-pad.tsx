@@ -10,6 +10,10 @@ import {
   tokens,
   type RefObject,
 } from 'dynwinrt-jsx'
+import type {
+  DynWinRtValue,
+  WinRtObject,
+} from '@microsoft/dynwinrt'
 import {
   ContentDialog,
   ContentDialogButton,
@@ -22,7 +26,6 @@ import {
   ScrollMode,
   TextBlock,
   TextWrapping,
-  UIElement,
   VerticalAlignment,
 } from '#winapp/bindings'
 import {
@@ -68,7 +71,7 @@ export function ScratchPadPage(context: AppContext) {
   const markup = signal(defaultScratchXaml)
   const status = signal('')
   const dialogOpen = signal(false)
-  let loadedContent: UIElement | null = null
+  let loadedContent: WinRtObject | DynWinRtValue | null = null
   const codeFont = createFontFamily(
     FontFamily,
     'Cascadia Code, Consolas',
@@ -97,23 +100,19 @@ export function ScratchPadPage(context: AppContext) {
     return label
   }
   const replacePreview = (
-    content: UIElement,
-    ownedContent: UIElement | null,
+    content: WinRtObject | DynWinRtValue,
+    ownedContent: WinRtObject | DynWinRtValue | null,
   ) => {
     try {
       requirePreviewHost().content = content
     }
     catch (error: unknown) {
-      if (ownedContent) {
-        releaseProjected(ownedContent)
-      }
+      releaseProjected(ownedContent)
       throw error
     }
     const previous = loadedContent
     loadedContent = ownedContent
-    if (previous) {
-      releaseProjected(previous)
-    }
+    releaseProjected(previous)
   }
   const loadMarkup = () => {
     try {
@@ -182,9 +181,7 @@ export function ScratchPadPage(context: AppContext) {
       firstError = error
     }
     try {
-      if (loadedContent) {
-        releaseProjected(loadedContent)
-      }
+      releaseProjected(loadedContent)
       loadedContent = null
     }
     catch (error: unknown) {

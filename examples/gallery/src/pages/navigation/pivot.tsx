@@ -6,7 +6,6 @@ import {
 } from 'dynwinrt-jsx'
 import {
   Pivot,
-  PropertyValue,
   TextWrapping,
 } from '#winapp/bindings'
 import {
@@ -59,7 +58,7 @@ export function PivotPage(context: AppContext) {
         description="Pivot remains available for existing apps, though SelectorBar is preferred for new Windows 11 experiences."
         code={`
 <GalleryPivot
-  title={PropertyValue.createString('EMAIL')}
+  title="EMAIL"
   selectedIndex={selectedIndex}
   onSelectedIndexChange={(index) => {
     selectedIndex.value = index
@@ -153,7 +152,7 @@ export function PivotPage(context: AppContext) {
         <GalleryPivot
           ref={pivot}
           automationId="GalleryPivotControl"
-          title={PropertyValue.createString('EMAIL')}
+          title="EMAIL"
           minHeight={280}
           selectedIndex={selectedIndex}
           isLocked={locked}

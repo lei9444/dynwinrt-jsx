@@ -10,7 +10,6 @@ import {
 import {
   AnnotatedScrollBar,
   AnnotatedScrollBarLabel,
-  PropertyValue,
   ScrollingContentOrientation,
   ScrollingScrollBarVisibility,
   ScrollView,
@@ -49,7 +48,7 @@ export function AnnotatedScrollBarPage(context: AppContext) {
   const labels = sections.map(
     (section, index) =>
       new AnnotatedScrollBarLabel(
-        PropertyValue.createString(section.name),
+        section.name,
         index * 200,
       ),
   )
@@ -100,7 +99,7 @@ export function AnnotatedScrollBarPage(context: AppContext) {
   ref={scrollBar}
   labelItems={labels}
   onDetailLabelRequested={(_sender, args) => {
-    args.content = PropertyValue.createString(labelForOffset(args.scrollOffset))
+    args.content = labelForOffset(args.scrollOffset)
   }}
 />
         `}
@@ -209,8 +208,8 @@ export function AnnotatedScrollBarPage(context: AppContext) {
               context.model.recordInteraction()
             }}
             onDetailLabelRequested={(_sender, args) => {
-              args.content = PropertyValue.createString(
-                labelForOffset(args.scrollOffset),
+              args.content = labelForOffset(
+                args.scrollOffset,
               )
             }}
           />

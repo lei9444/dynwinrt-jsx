@@ -69,7 +69,6 @@ import {
   NavigationViewItem,
   NavigationViewPaneDisplayMode,
   ProgressBar,
-  PropertyValue,
   RowDefinition,
   ScrollBarVisibility,
   ScrollViewer,

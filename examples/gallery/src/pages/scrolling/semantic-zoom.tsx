@@ -65,37 +65,13 @@ export function SemanticZoomPage(context: AppContext) {
     }
     return current
   }
-  const projectViewChangedEventArgs = (
-    value: unknown,
-  ): SemanticZoomViewChangedEventArgs => {
-    const project = Reflect.get(
-      SemanticZoomViewChangedEventArgs,
-      '_fromNative',
-    )
-    if (typeof project !== 'function') {
-      throw new Error(
-        'SemanticZoomViewChangedEventArgs native projection is unavailable.',
-      )
-    }
-    const projected = Reflect.apply(
-      project,
-      SemanticZoomViewChangedEventArgs,
-      [value],
-    )
-    if (
-      !(
-        projected instanceof
-        SemanticZoomViewChangedEventArgs
-      )
-    ) {
+  const mapDestination = (...args: unknown[]) => {
+    const eventArgs = args[1]
+    if (!(eventArgs instanceof SemanticZoomViewChangedEventArgs)) {
       throw new TypeError(
         'SemanticZoom ViewChangeStarted event data could not be projected.',
       )
     }
-    return projected
-  }
-  const mapDestination = (...args: unknown[]) => {
-    const eventArgs = projectViewChangedEventArgs(args[1])
     const index = selectedIndex.peek()
     const destination =
       eventArgs.isSourceZoomedInView

@@ -11,10 +11,13 @@ import {
   type RefObject,
 } from 'dynwinrt-jsx'
 import {
+  PropertyType,
+  typedPropertyValue,
+} from '@microsoft/dynwinrt'
+import {
   HorizontalAlignment,
   ImageIconSource,
   Orientation,
-  PropertyValue,
   Symbol,
   SymbolIcon,
   TextAlignment,
@@ -128,7 +131,8 @@ export function TitleBarPage(context: AppContext) {
               autoRefreshDragRegions={false}
               resourceOverrides={{
                 TitleBarContentHorizontalAlignment:
-                  PropertyValue.createInt32(
+                  typedPropertyValue(
+                    PropertyType.Int32,
                     HorizontalAlignment.Stretch,
                   ),
               }}
@@ -331,7 +335,8 @@ export function TitleBarPage(context: AppContext) {
               }
               resourceOverrides={{
                 TitleBarContentHorizontalAlignment:
-                  PropertyValue.createInt32(
+                  typedPropertyValue(
+                    PropertyType.Int32,
                     HorizontalAlignment.Stretch,
                   ),
               }}
@@ -530,7 +535,8 @@ export function TitleBarPage(context: AppContext) {
             }
             resourceOverrides={{
               TitleBarContentHorizontalAlignment:
-                PropertyValue.createInt32(
+                typedPropertyValue(
+                  PropertyType.Int32,
                   HorizontalAlignment.Stretch,
                 ),
             }}
