@@ -25,11 +25,49 @@ export interface Signal<T> extends ReadonlySignal<T> {
 
 export type MaybeSignal<T> = T | ReadonlySignal<T>
 
-interface Dependency {
+const enum NodeState {
+  CLEAN = 0,
+  CHECK = 1,
+  DIRTY = 2,
+}
+
+const MAX_CONSUMER_RUNS_PER_FLUSH = 1_000
+
+class CycleError extends Error {
+  constructor() {
+    super('Cycle detected in computed signal.')
+    this.name = 'CycleError'
+  }
+}
+
+interface ReactiveDependency {
   readonly inspectionId: number
-  readonly inspectionListenerCount?: number
-  observers: Set<Observer> | undefined
-  producer?: Observer
+  readonly inspectionListenerCount: number
+  version: number
+  observers: Set<ReactiveObserver> | undefined
+  readonly producer: ReactiveObserver | undefined
+  onConsumerRemoved?(): void
+}
+
+interface ReactiveObserver {
+  readonly observerInspectionId: number
+  readonly kind: ObserverKind
+  readonly inspectionScope: ScopeImpl | null
+  readonly inspectionDisposed: boolean
+  readonly inspectionRunning: boolean
+  readonly inspectionScheduled: boolean
+  readonly inspectionHasCleanup: boolean
+  readonly inspectionOutput: ReactiveDependency | undefined
+  getInspectionDependencies(): Iterable<ReactiveDependency>
+  track(dependency: ReactiveDependency): void
+  markDirty(source: ReactiveDependency): void
+  markCheck(source: ReactiveDependency): void
+}
+
+interface PendingConsumer {
+  readonly depth: number
+  flush(): void
+  reportError(error: unknown): boolean
 }
 
 type ObserverKind = 'computed' | 'effect'
@@ -89,13 +127,14 @@ let nextDependencyInspectionId = 1
 
 class ScopeImpl {
   readonly inspectionId = nextScopeInspectionId++
+  readonly depth: number
   children: Set<ScopeImpl> | undefined
   cleanups: Set<Cleanup> | undefined
   values: Map<symbol, unknown> | undefined
   mounts: MountCallback[] | undefined
-  observers: Set<Observer> | undefined
+  observers: Set<ReactiveObserver> | undefined
   subscribedDependencies:
-    Map<Dependency, number> | undefined
+    Map<ReactiveDependency, number> | undefined
   inspectionKind = 'scope'
   inspectionLabel: string | undefined
   errorHandler: ScopeErrorHandler | undefined
@@ -103,6 +142,11 @@ class ScopeImpl {
   disposed = false
 
   constructor(readonly parent: ScopeImpl | null) {
+    const parentDepth = parent ? parent.depth + 1 : 0
+    const activeEffect = activeEffects[activeEffects.length - 1]
+    this.depth = activeEffect
+      ? Math.max(parentDepth, activeEffect.depth + 1)
+      : parentDepth
     parent?.addChild(this)
   }
 
@@ -117,11 +161,11 @@ class ScopeImpl {
     }
   }
 
-  addObserver(observer: Observer): void {
+  addObserver(observer: ReactiveObserver): void {
     ;(this.observers ??= new Set()).add(observer)
   }
 
-  removeObserver(observer: Observer): void {
+  removeObserver(observer: ReactiveObserver): void {
     this.observers?.delete(observer)
     if (this.observers?.size === 0) {
       this.observers = undefined
@@ -169,7 +213,7 @@ class ScopeImpl {
   }
 
   addSubscribedDependency(
-    dependency: Dependency,
+    dependency: ReactiveDependency,
   ): void {
     const dependencies =
       this.subscribedDependencies ??= new Map()
@@ -180,7 +224,7 @@ class ScopeImpl {
   }
 
   removeSubscribedDependency(
-    dependency: Dependency,
+    dependency: ReactiveDependency,
   ): void {
     const count =
       this.subscribedDependencies?.get(dependency) ?? 0
@@ -266,91 +310,148 @@ export interface ReactiveScope {
 }
 
 let currentScope: ScopeImpl | null = null
-let currentObserver: Observer | null = null
-const activeObservers: Observer[] = []
+let currentTracker: ReactiveObserver | null = null
+const activeEffects: EffectNode[] = []
+let globalEpoch = 0
 let batchDepth = 0
 let notificationDepth = 0
 let flushing = false
-const pendingComputed = new ComputedQueue<Observer>()
-const pendingEffects = new Set<Observer>()
+const pendingConsumers = new ComputedQueue<PendingConsumer>()
+const flushRunCounts = new Map<PendingConsumer, number>()
 const pendingAfterFlush: Array<() => void> = []
 
+function computeConsumerDepth(scope: ScopeImpl | null): number {
+  const scopeDepth = scope ? scope.depth : 0
+  const parentEffect = activeEffects[activeEffects.length - 1]
+  return parentEffect
+    ? Math.max(scopeDepth, parentEffect.depth + 1)
+    : scopeDepth
+}
+
 function addDependencyObserver(
-  dependency: Dependency,
-  observer: Observer,
+  dependency: ReactiveDependency,
+  observer: ReactiveObserver,
 ): void {
   ;(dependency.observers ??= new Set()).add(observer)
 }
 
 function removeDependencyObserver(
-  dependency: Dependency,
-  observer: Observer,
+  dependency: ReactiveDependency,
+  observer: ReactiveObserver,
 ): void {
-  dependency.observers?.delete(observer)
-  if (dependency.observers?.size === 0) {
+  if (!dependency.observers?.delete(observer)) {
+    return
+  }
+  if (dependency.observers.size === 0) {
     dependency.observers = undefined
   }
+  dependency.onConsumerRemoved?.()
 }
 
-class Observer {
-  readonly inspectionId = nextObserverInspectionId++
-  readonly dependencies = new Set<Dependency>()
+class EffectNode implements ReactiveObserver, PendingConsumer {
+  readonly observerInspectionId = nextObserverInspectionId++
+  readonly kind = 'effect' as const
+  readonly depth: number
+  readonly inspectionOutput = undefined
+  dependencies = new Map<ReactiveDependency, number>()
+  private previousDependencies:
+    Map<ReactiveDependency, number> | undefined
   cleanup: Cleanup | undefined
+  state: NodeState = NodeState.DIRTY
   disposed = false
   running = false
-  rerunRequested = false
-  output: Dependency | undefined
-  depth = 1
 
   constructor(
-    readonly callback: () => void | Cleanup,
+    private readonly callback: () => void | Cleanup,
     readonly scope: ScopeImpl | null,
-    readonly kind: ObserverKind,
-    readonly onError?: (error: unknown) => void,
+    private readonly onError?: (error: unknown) => void,
   ) {
+    this.depth = computeConsumerDepth(scope)
     scope?.addObserver(this)
   }
 
-  track(dependency: Dependency): void {
-    if (this.dependencies.has(dependency)) {
-      return
-    }
-
-    this.dependencies.add(dependency)
-    addDependencyObserver(dependency, this)
+  get inspectionScope(): ScopeImpl | null {
+    return this.scope
   }
 
-  schedule(): void {
+  get inspectionDisposed(): boolean {
+    return this.disposed
+  }
+
+  get inspectionRunning(): boolean {
+    return this.running
+  }
+
+  get inspectionScheduled(): boolean {
+    return pendingConsumers.has(this)
+  }
+
+  get inspectionHasCleanup(): boolean {
+    return this.cleanup !== undefined
+  }
+
+  getInspectionDependencies(): Iterable<ReactiveDependency> {
+    return this.dependencies.keys()
+  }
+
+  track(dependency: ReactiveDependency): void {
     if (this.disposed) {
       return
     }
+    if (this.dependencies.has(dependency)) {
+      this.dependencies.set(dependency, dependency.version)
+      return
+    }
+    this.dependencies.set(dependency, dependency.version)
+    if (!this.previousDependencies?.has(dependency)) {
+      addDependencyObserver(dependency, this)
+    }
+  }
 
-    if (this.running) {
-      const activeIndex = activeObservers.lastIndexOf(this)
-      if (
-        activeIndex >= 0 &&
-        activeIndex < activeObservers.length - 1
-      ) {
-        return
-      }
-      this.rerunRequested = true
+  markDirty(source: ReactiveDependency): void {
+    if (this.disposed) {
+      return
+    }
+    if (this.running && !this.dependencies.has(source)) {
+      return
+    }
+    this.state = NodeState.DIRTY
+    pendingConsumers.add(this)
+    flushIfReady()
+  }
+
+  markCheck(source: ReactiveDependency): void {
+    if (this.disposed) {
+      return
+    }
+    if (this.running && !this.dependencies.has(source)) {
+      return
+    }
+    if (this.state === NodeState.CLEAN) {
+      this.state = NodeState.CHECK
+    }
+    pendingConsumers.add(this)
+    flushIfReady()
+  }
+
+  flush(): void {
+    if (this.disposed || this.state === NodeState.CLEAN) {
       return
     }
 
-    const queue = this.kind === 'computed'
-      ? pendingComputed
-      : pendingEffects
-    const added = !queue.has(this)
-    queue.add(this)
-    if (added && this.kind === 'computed' && this.output) {
-      for (
-        const observer of
-          [...(this.output.observers ?? [])]
-      ) {
-        observer.schedule()
+    if (this.state === NodeState.CHECK) {
+      if (!this.hasChangedDependencies()) {
+        if (!this.disposed) {
+          this.state = NodeState.CLEAN
+        }
+        return
+      }
+      if (this.disposed) {
+        return
       }
     }
-    flushIfReady()
+
+    this.run()
   }
 
   run(): void {
@@ -358,59 +459,70 @@ class Observer {
       return
     }
 
-    do {
-      this.rerunRequested = false
-      this.running = true
+    const previousCleanup = this.cleanup
+    this.cleanup = undefined
+    if (previousCleanup) {
       try {
-        const previousCleanup = this.cleanup
-        this.cleanup = undefined
-        try {
-          previousCleanup?.()
-        } catch (error) {
-          if (!this.reportError(error)) {
-            throw error
-          }
+        previousCleanup()
+      } catch (error) {
+        if (!this.reportError(error)) {
+          throw error
         }
-
-        for (const dependency of this.dependencies) {
-          removeDependencyObserver(dependency, this)
-        }
-        this.dependencies.clear()
-
-        const previousObserver = currentObserver
-        const previousScope = currentScope
-        currentObserver = this
-        currentScope = this.scope
-        activeObservers.push(this)
-
-        try {
-          const cleanup = this.callback()
-          if (typeof cleanup === 'function') {
-            this.cleanup = cleanup
-          }
-        } catch (error) {
-          if (!this.reportError(error)) {
-            throw error
-          }
-        } finally {
-          activeObservers.pop()
-          currentObserver = previousObserver
-          currentScope = previousScope
-        }
-        if (this.kind === 'computed') {
-          this.depth = 1 + Math.max(
-            0,
-            ...[...this.dependencies].map(
-              (dependency) => dependency.producer?.depth ?? 0,
-            ),
-          )
-        }
-      } finally {
-        this.running = false
       }
-    } while (this.rerunRequested && !this.disposed)
+    }
 
-    if (pendingAfterFlush.length > 0) {
+    if (this.disposed) {
+      return
+    }
+
+    const previousDeps = this.dependencies
+    const nextDeps = new Map<ReactiveDependency, number>()
+    this.previousDependencies = previousDeps
+    this.dependencies = nextDeps
+    this.state = NodeState.CLEAN
+    pendingConsumers.delete(this)
+    this.running = true
+
+    const previousTracker = currentTracker
+    const previousScope = currentScope
+    currentTracker = this
+    currentScope = this.scope
+    activeEffects.push(this)
+
+    try {
+      const cleanup = this.callback()
+      if (typeof cleanup === 'function') {
+        if (this.disposed) {
+          cleanup()
+        } else {
+          this.cleanup = cleanup
+        }
+      }
+    } catch (error) {
+      if (!this.reportError(error)) {
+        throw error
+      }
+    } finally {
+      activeEffects.pop()
+      currentTracker = previousTracker
+      currentScope = previousScope
+      this.running = false
+
+      const staleDeps = this.previousDependencies
+      this.previousDependencies = undefined
+      if (staleDeps) {
+        for (const dependency of staleDeps.keys()) {
+          if (!this.dependencies.has(dependency)) {
+            removeDependencyObserver(dependency, this)
+          }
+        }
+      }
+    }
+
+    if (
+      pendingConsumers.size > 0 ||
+      pendingAfterFlush.length > 0
+    ) {
       flushIfReady()
     }
   }
@@ -421,21 +533,26 @@ class Observer {
     }
 
     this.disposed = true
-    pendingComputed.delete(this)
-    pendingEffects.delete(this)
+    pendingConsumers.delete(this)
     let cleanupError: unknown
     try {
       this.cleanup?.()
-    }
-    catch (error) {
+    } catch (error) {
       cleanupError = error
-    }
-    finally {
+    } finally {
       this.cleanup = undefined
-      for (const dependency of this.dependencies) {
+      const deps = this.dependencies
+      this.dependencies = new Map()
+      for (const dependency of deps.keys()) {
         removeDependencyObserver(dependency, this)
       }
-      this.dependencies.clear()
+      const previousDeps = this.previousDependencies
+      this.previousDependencies = undefined
+      if (previousDeps) {
+        for (const dependency of previousDeps.keys()) {
+          removeDependencyObserver(dependency, this)
+        }
+      }
       this.scope?.removeObserver(this)
     }
     if (
@@ -446,7 +563,7 @@ class Observer {
     }
   }
 
-  private reportError(error: unknown): boolean {
+  reportError(error: unknown): boolean {
     if (this.onError) {
       this.onError(error)
       return true
@@ -454,32 +571,79 @@ class Observer {
 
     return reportScopeError(this.scope, error)
   }
+
+  private hasChangedDependencies(): boolean {
+    for (const [dependency, recordedVersion] of this.dependencies) {
+      if (dependency instanceof ComputedImpl) {
+        try {
+          dependency.refresh()
+        } catch (error) {
+          if (error instanceof CycleError) {
+            return true
+          }
+          throw error
+        }
+      }
+      if (this.disposed) {
+        return false
+      }
+      if (
+        this.state === NodeState.DIRTY ||
+        dependency.version !== recordedVersion
+      ) {
+        return true
+      }
+    }
+    return false
+  }
 }
 
-abstract class ReactiveCell<T> implements Dependency, ReadonlySignal<T> {
+class SignalImpl<T> implements ReactiveDependency, Signal<T> {
   readonly inspectionId = nextDependencyInspectionId++
   readonly __dynwinrtSignal = true as const
-  observers: Set<Observer> | undefined
+  readonly producer = undefined
+  version = 0
+  observers: Set<ReactiveObserver> | undefined
   listeners:
     Set<(value: T, previous: T) => void> | undefined
-  producer: Observer | undefined
 
-  protected constructor(protected currentValue: T) {}
+  constructor(private currentValue: T) {}
 
   get inspectionListenerCount(): number {
     return this.listeners?.size ?? 0
   }
 
   get value(): T {
-    currentObserver?.track(this)
+    currentTracker?.track(this)
     return this.currentValue
+  }
+
+  set value(next: T) {
+    this.write(next)
   }
 
   peek(): T {
     return this.currentValue
   }
 
-  subscribe(listener: (value: T, previous: T) => void, options?: SubscribeOptions): Cleanup {
+  set(value: T | ((previous: T) => T)): T {
+    const next =
+      typeof value === 'function'
+        ? (value as (previous: T) => T)(this.currentValue)
+        : value
+
+    this.write(next)
+    return this.currentValue
+  }
+
+  update(updater: (previous: T) => T): T {
+    return this.set(updater)
+  }
+
+  subscribe(
+    listener: (value: T, previous: T) => void,
+    options?: SubscribeOptions,
+  ): Cleanup {
     ;(this.listeners ??= new Set()).add(listener)
     try {
       if (options?.immediate) {
@@ -492,22 +656,34 @@ abstract class ReactiveCell<T> implements Dependency, ReadonlySignal<T> {
 
     const scope = currentScope
     scope?.addSubscribedDependency(this)
+    let active = true
     const unsubscribe = () => {
+      if (!active) {
+        return
+      }
+      active = false
       this.removeListener(listener)
       scope?.removeSubscribedDependency(this)
     }
     return scope?.add(unsubscribe) ?? unsubscribe
   }
 
-  protected publish(next: T, previous: T): void {
+  private write(next: T): void {
+    const previous = this.currentValue
+    if (Object.is(previous, next)) {
+      return
+    }
+
+    this.currentValue = next
+    this.version += 1
+    globalEpoch += 1
     notificationDepth += 1
     let firstError: unknown
 
     try {
       if (this.observers) {
-        // Scheduling cannot rebind dependencies until this publish completes.
         for (const observer of this.observers) {
-          observer.schedule()
+          observer.markDirty(this)
         }
       }
 
@@ -544,87 +720,507 @@ abstract class ReactiveCell<T> implements Dependency, ReadonlySignal<T> {
   }
 }
 
-class SignalImpl<T> extends ReactiveCell<T> implements Signal<T> {
-  constructor(initialValue: T) {
-    super(initialValue)
+class ComputedSubscription<T> implements PendingConsumer {
+  readonly depth: number
+  lastValue: T = undefined as T
+  hadError = false
+  disposed = false
+
+  constructor(
+    private readonly source: ComputedImpl<T>,
+    private readonly listener: (value: T, previous: T) => void,
+    readonly scope: ScopeImpl | null,
+  ) {
+    this.depth = computeConsumerDepth(scope)
   }
 
-  override set value(next: T) {
-    this.write(next)
-  }
-
-  override get value(): T {
-    return super.value
-  }
-
-  set(value: T | ((previous: T) => T)): T {
-    const next =
-      typeof value === 'function'
-        ? (value as (previous: T) => T)(this.currentValue)
-        : value
-
-    this.write(next)
-    return this.currentValue
-  }
-
-  update(updater: (previous: T) => T): T {
-    return this.set(updater)
-  }
-
-  private write(next: T): void {
-    const previous = this.currentValue
-    if (Object.is(previous, next)) {
+  flush(): void {
+    if (this.disposed) {
       return
     }
 
-    this.currentValue = next
-    this.publish(next, previous)
-  }
-}
-
-class ComputedImpl<T> extends ReactiveCell<T> {
-  readonly observer: Observer
-
-  constructor(readonly compute: () => T, scope: ScopeImpl | null) {
-    super(undefined as T)
-    this.observer = new Observer(() => {
-      const next = compute()
-      const previous = this.currentValue
-      if (!Object.is(previous, next)) {
-        this.currentValue = next
-        this.publish(next, previous)
+    try {
+      this.source.refresh()
+    } catch (error) {
+      this.hadError = true
+      if (!this.reportError(error)) {
+        throw error
       }
-    }, scope, 'computed')
-    this.producer = this.observer
-    this.observer.output = this
+      return
+    }
 
-    scope?.add(() => this.dispose())
-    this.observer.run()
+    if (this.disposed) {
+      return
+    }
+
+    if (this.source.hasError) {
+      this.hadError = true
+      if (!this.reportError(this.source.error)) {
+        throw this.source.error
+      }
+      return
+    }
+
+    const next = this.source.currentValue
+    if (!this.hadError && Object.is(this.lastValue, next)) {
+      return
+    }
+
+    const previous = this.lastValue
+    this.lastValue = next
+    this.hadError = false
+    try {
+      this.listener(next, previous)
+    } catch (error) {
+      if (!this.reportError(error)) {
+        throw error
+      }
+    }
   }
 
-  override get value(): T {
-    currentObserver?.track(this)
-    this.refreshIfPending()
-    return this.currentValue
-  }
-
-  override peek(): T {
-    this.refreshIfPending()
-    return this.currentValue
+  reportError(error: unknown): boolean {
+    return reportScopeError(this.scope, error)
   }
 
   dispose(): void {
-    this.observer.dispose()
-    this.listeners = undefined
-    this.observers = undefined
+    if (this.disposed) {
+      return
+    }
+    this.disposed = true
+    pendingConsumers.delete(this)
+    this.source.removeSubscription(this)
+  }
+}
+
+class ComputedImpl<T>
+  implements ReactiveDependency, ReactiveObserver, ReadonlySignal<T>
+{
+  readonly inspectionId = nextDependencyInspectionId++
+  readonly observerInspectionId = nextObserverInspectionId++
+  readonly __dynwinrtSignal = true as const
+  readonly kind = 'computed' as const
+  readonly producer: ReactiveObserver = this
+  readonly inspectionOutput: ReactiveDependency = this
+
+  dependencies = new Map<ReactiveDependency, number>()
+  private previousDependencies:
+    Map<ReactiveDependency, number> | undefined
+  observers: Set<ReactiveObserver> | undefined
+  private subscriptions: Set<ComputedSubscription<T>> | undefined
+
+  version = 0
+  state: NodeState = NodeState.DIRTY
+  active = false
+  computing = false
+  private activating = false
+  private hadCycle = false
+  hasValue = false
+  hasError = false
+  currentValue: T = undefined as T
+  error: unknown = undefined
+  private unobservedEpoch = -1
+
+  constructor(
+    private readonly compute: () => T,
+    readonly creatorScope: ScopeImpl | null,
+  ) {}
+
+  get inspectionListenerCount(): number {
+    return this.subscriptions?.size ?? 0
   }
 
-  private refreshIfPending(): void {
+  get inspectionScope(): ScopeImpl | null {
+    return this.creatorScope
+  }
+
+  get inspectionDisposed(): boolean {
+    return !this.active
+  }
+
+  get inspectionRunning(): boolean {
+    return this.computing
+  }
+
+  get inspectionScheduled(): boolean {
+    return this.active && this.state !== NodeState.CLEAN
+  }
+
+  get inspectionHasCleanup(): boolean {
+    return false
+  }
+
+  getInspectionDependencies(): Iterable<ReactiveDependency> {
+    return this.dependencies.keys()
+  }
+
+  get value(): T {
+    if (this.computing) {
+      throw new CycleError()
+    }
+
+    const tracker = currentTracker
+    if (tracker !== null) {
+      try {
+        this.refreshForActiveRead()
+      } catch (error) {
+        if (error instanceof CycleError && this.active) {
+          tracker.track(this)
+          if (this.active && !this.hasConsumers()) {
+            this.deactivate()
+          }
+        }
+        throw error
+      }
+      tracker.track(this)
+      if (this.active && !this.hasConsumers()) {
+        this.deactivate()
+      }
+    } else if (this.active) {
+      this.refresh()
+    } else {
+      this.evaluateUnobserved()
+    }
+
+    if (this.hasError) {
+      throw this.error
+    }
+    return this.currentValue
+  }
+
+  peek(): T {
+    if (this.computing) {
+      throw new CycleError()
+    }
+
+    if (this.active) {
+      this.refresh()
+    } else {
+      this.evaluateUnobserved()
+    }
+
+    if (this.hasError) {
+      throw this.error
+    }
+    return this.currentValue
+  }
+
+  subscribe(
+    listener: (value: T, previous: T) => void,
+    options?: SubscribeOptions,
+  ): Cleanup {
+    const scope = currentScope
+    const subscription = new ComputedSubscription(
+      this,
+      listener,
+      scope,
+    )
+    ;(this.subscriptions ??= new Set()).add(subscription)
+
+    try {
+      if (!this.active) {
+        this.activate()
+      }
+      this.refresh()
+      if (this.hasError) {
+        throw this.error
+      }
+      subscription.lastValue = this.currentValue
+      if (options?.immediate) {
+        listener(this.currentValue, this.currentValue)
+      }
+    } catch (error) {
+      subscription.dispose()
+      throw error
+    }
+
+    scope?.addSubscribedDependency(this)
+    let active = true
+    const unsubscribe = () => {
+      if (!active) {
+        return
+      }
+      active = false
+      subscription.dispose()
+      scope?.removeSubscribedDependency(this)
+    }
+    return scope?.add(unsubscribe) ?? unsubscribe
+  }
+
+  removeSubscription(subscription: ComputedSubscription<T>): void {
+    if (!this.subscriptions?.delete(subscription)) {
+      return
+    }
+    if (this.subscriptions.size === 0) {
+      this.subscriptions = undefined
+    }
+    this.onConsumerRemoved()
+  }
+
+  track(dependency: ReactiveDependency): void {
+    if (this.dependencies.has(dependency)) {
+      this.dependencies.set(dependency, dependency.version)
+      return
+    }
+    this.dependencies.set(dependency, dependency.version)
+    if (!this.previousDependencies?.has(dependency)) {
+      addDependencyObserver(dependency, this)
+    }
+  }
+
+  markDirty(source: ReactiveDependency): void {
+    if (!this.active) {
+      return
+    }
+    if (this.computing && !this.dependencies.has(source)) {
+      return
+    }
+    if (this.state === NodeState.DIRTY && !this.hadCycle) {
+      return
+    }
+    const previousState = this.state
+    const hadCycle = this.hadCycle
+    this.state = NodeState.DIRTY
+    this.hadCycle = false
+    if (previousState === NodeState.CLEAN || hadCycle) {
+      this.propagateCheck()
+    }
+  }
+
+  markCheck(source: ReactiveDependency): void {
+    if (!this.active) {
+      return
+    }
+    if (this.computing && !this.dependencies.has(source)) {
+      return
+    }
+    if (this.state !== NodeState.CLEAN && !this.hadCycle) {
+      return
+    }
+    this.state = NodeState.CHECK
+    this.hadCycle = false
+    this.propagateCheck()
+  }
+
+  onConsumerRemoved(): void {
+    if (!this.computing && !this.activating && !this.hasConsumers()) {
+      this.deactivate()
+    }
+  }
+
+  refresh(): void {
+    if (this.computing) {
+      throw new CycleError()
+    }
+    if (this.state === NodeState.CLEAN) {
+      return
+    }
+    if (this.state === NodeState.CHECK) {
+      if (!this.hasChangedDependencies()) {
+        this.state = NodeState.CLEAN
+        return
+      }
+    }
+    this.recompute()
+  }
+
+  private hasConsumers(): boolean {
+    return (
+      (this.observers !== undefined && this.observers.size > 0) ||
+      (this.subscriptions !== undefined && this.subscriptions.size > 0)
+    )
+  }
+
+  private propagateCheck(): void {
+    if (this.observers) {
+      for (const observer of this.observers) {
+        observer.markCheck(this)
+      }
+    }
+    if (this.subscriptions) {
+      for (const subscription of this.subscriptions) {
+        pendingConsumers.add(subscription)
+      }
+      flushIfReady()
+    }
+  }
+
+  private refreshForActiveRead(): void {
+    if (this.active) {
+      this.refresh()
+      return
+    }
+
+    this.activate()
+    this.activating = true
+    try {
+      this.refresh()
+    } catch (error) {
+      this.activating = false
+      if (!(error instanceof CycleError) && !this.hasConsumers()) {
+        this.deactivate()
+      }
+      throw error
+    }
+    this.activating = false
+  }
+
+  private activate(): void {
+    if (this.active) {
+      return
+    }
+    this.active = true
+    this.state = NodeState.DIRTY
+    this.unobservedEpoch = -1
+    if (this.creatorScope && !this.creatorScope.disposed) {
+      this.creatorScope.addObserver(this)
+    }
+  }
+
+  private deactivate(): void {
+    if (!this.active) {
+      return
+    }
+    this.active = false
+    this.state = NodeState.DIRTY
+    this.unobservedEpoch = -1
+    this.hadCycle = false
+    this.hasValue = false
+    this.currentValue = undefined as T
+    this.hasError = false
+    this.error = undefined
+    this.creatorScope?.removeObserver(this)
+    const deps = this.dependencies
+    this.dependencies = new Map()
+    for (const dependency of deps.keys()) {
+      removeDependencyObserver(dependency, this)
+    }
+  }
+
+  private hasChangedDependencies(): boolean {
+    for (const [dependency, recordedVersion] of this.dependencies) {
+      if (dependency instanceof ComputedImpl) {
+        try {
+          dependency.refresh()
+        } catch (error) {
+          if (error instanceof CycleError) {
+            return true
+          }
+          throw error
+        }
+      }
+      if (
+        this.state === NodeState.DIRTY ||
+        dependency.version !== recordedVersion
+      ) {
+        return true
+      }
+    }
+    return false
+  }
+
+  private recompute(): void {
+    const previousDeps = this.dependencies
+    const nextDeps = new Map<ReactiveDependency, number>()
+    this.previousDependencies = previousDeps
+    this.dependencies = nextDeps
+    this.computing = true
+    this.hadCycle = false
+
+    const previousTracker = currentTracker
+    const previousScope = currentScope
+    currentTracker = this
+    currentScope =
+      this.creatorScope && !this.creatorScope.disposed
+        ? this.creatorScope
+        : null
+
+    let threwCycle = false
+    try {
+      const next = this.compute()
+      const changed =
+        !this.hasValue ||
+        this.hasError ||
+        !Object.is(this.currentValue, next)
+      this.currentValue = next
+      this.hasValue = true
+      this.hasError = false
+      this.error = undefined
+      this.state = NodeState.CLEAN
+      if (changed) {
+        this.version += 1
+      }
+    } catch (error) {
+      if (error instanceof CycleError) {
+        threwCycle = true
+        this.hadCycle = true
+        this.hasValue = false
+        this.state = NodeState.DIRTY
+        this.version += 1
+        throw error
+      }
+      this.hasValue = false
+      this.currentValue = undefined as T
+      this.hasError = true
+      this.error = error
+      this.state = NodeState.CLEAN
+      this.version += 1
+    } finally {
+      this.computing = false
+      currentTracker = previousTracker
+      currentScope = previousScope
+
+      const staleDeps = this.previousDependencies
+      this.previousDependencies = undefined
+      if (staleDeps) {
+        for (const dependency of staleDeps.keys()) {
+          if (!this.dependencies.has(dependency)) {
+            removeDependencyObserver(dependency, this)
+          }
+        }
+      }
+
+      if (!threwCycle && !this.activating && !this.hasConsumers()) {
+        this.deactivate()
+      }
+    }
+  }
+
+  private evaluateUnobserved(): void {
     if (
-      !this.observer.running &&
-      pendingComputed.delete(this.observer)
+      this.unobservedEpoch === globalEpoch &&
+      this.hasValue &&
+      !this.hasError
     ) {
-      this.observer.run()
+      return
+    }
+
+    const startEpoch = globalEpoch
+    const previousTracker = currentTracker
+    const previousScope = currentScope
+    currentTracker = null
+    currentScope =
+      this.creatorScope && !this.creatorScope.disposed
+        ? this.creatorScope
+        : null
+    this.computing = true
+
+    try {
+      const next = this.compute()
+      this.currentValue = next
+      this.hasValue = true
+      this.hasError = false
+      this.error = undefined
+      this.unobservedEpoch =
+        globalEpoch === startEpoch ? startEpoch : -1
+    } catch (error) {
+      this.hasValue = false
+      this.currentValue = undefined as T
+      this.unobservedEpoch = -1
+      throw error
+    } finally {
+      this.computing = false
+      currentTracker = previousTracker
+      currentScope = previousScope
     }
   }
 }
@@ -649,15 +1245,16 @@ function flushIfReady(): void {
   if (
     batchDepth === 0 &&
     notificationDepth === 0 &&
-    !flushing
+    !flushing &&
+    activeEffects.length === 0
   ) {
     flushPendingObservers()
   }
 }
 
-function runQueuedObserver(observer: Observer): unknown {
+function runPendingConsumer(consumer: PendingConsumer): unknown {
   try {
-    observer.run()
+    consumer.flush()
     return undefined
   } catch (error) {
     return error
@@ -671,40 +1268,42 @@ function flushPendingObservers(): void {
 
   flushing = true
   let firstError: unknown
-  const effects = pendingEffects.values()
   try {
     while (
-      pendingComputed.size > 0 ||
-      pendingEffects.size > 0 ||
+      pendingConsumers.size > 0 ||
       pendingAfterFlush.length > 0
     ) {
-      while (pendingComputed.size > 0) {
-        const error = runQueuedObserver(pendingComputed.take()!)
-        firstError ??= error
-      }
-
-      if (pendingEffects.size > 0) {
-        const observer = effects.next().value!
-        pendingEffects.delete(observer)
-        const error = runQueuedObserver(observer)
+      while (pendingConsumers.size > 0) {
+        const consumer = pendingConsumers.take()!
+        const runs = (flushRunCounts.get(consumer) ?? 0) + 1
+        if (runs > MAX_CONSUMER_RUNS_PER_FLUSH) {
+          const error = new Error(
+            'Maximum reactive update depth exceeded.',
+          )
+          if (!consumer.reportError(error)) {
+            firstError ??= error
+          }
+          continue
+        }
+        flushRunCounts.set(consumer, runs)
+        const error = runPendingConsumer(consumer)
         firstError ??= error
       }
 
       while (
-        pendingComputed.size === 0 &&
-        pendingEffects.size === 0 &&
+        pendingConsumers.size === 0 &&
         pendingAfterFlush.length > 0
       ) {
         const callback = pendingAfterFlush.shift()
         try {
           callback?.()
-        }
-        catch (error) {
+        } catch (error) {
           firstError ??= error
         }
       }
     }
   } finally {
+    flushRunCounts.clear()
     flushing = false
   }
 
@@ -718,7 +1317,7 @@ export function afterReactiveFlush(callback: () => void): void {
     batchDepth === 0 &&
     notificationDepth === 0 &&
     !flushing &&
-    activeObservers.length === 0
+    activeEffects.length === 0
   ) {
     callback()
     return
@@ -766,17 +1365,17 @@ export function inspectReactiveScopes(
     visitScope(root)
   }
 
-  const observers = new Set<Observer>()
-  const dependencies = new Set<Dependency>()
-  const visitObserver = (observer: Observer) => {
-    if (observer.disposed || observers.has(observer)) {
+  const observers = new Set<ReactiveObserver>()
+  const dependencies = new Set<ReactiveDependency>()
+  const visitObserver = (observer: ReactiveObserver) => {
+    if (observer.inspectionDisposed || observers.has(observer)) {
       return
     }
     observers.add(observer)
-    if (observer.output) {
-      dependencies.add(observer.output)
+    if (observer.inspectionOutput) {
+      dependencies.add(observer.inspectionOutput)
     }
-    for (const dependency of observer.dependencies) {
+    for (const dependency of observer.getInspectionDependencies()) {
       dependencies.add(dependency)
       if (dependency.producer) {
         visitObserver(dependency.producer)
@@ -821,14 +1420,14 @@ export function inspectReactiveScopes(
           .sort((left, right) => left - right),
         observerIds: [...(scope.observers ?? [])]
           .filter((observer) => observers.has(observer))
-          .map((observer) => observer.inspectionId)
+          .map((observer) => observer.observerInspectionId)
           .sort((left, right) => left - right),
         dependencyIds: [...(scope.observers ?? [])]
           .filter((observer) => observers.has(observer))
           .flatMap((observer) => [
-            ...observer.dependencies,
-            ...(observer.output
-              ? [observer.output]
+            ...observer.getInspectionDependencies(),
+            ...(observer.inspectionOutput
+              ? [observer.inspectionOutput]
               : []),
           ])
           .filter(
@@ -857,31 +1456,29 @@ export function inspectReactiveScopes(
     observers: [...observers]
       .sort(
         (left, right) =>
-          left.inspectionId - right.inspectionId,
+          left.observerInspectionId - right.observerInspectionId,
       )
       .map((observer) => ({
-        id: observer.inspectionId,
-        ...(observer.scope && scopes.has(observer.scope)
-          ? { scopeId: observer.scope.inspectionId }
+        id: observer.observerInspectionId,
+        ...(observer.inspectionScope && scopes.has(observer.inspectionScope)
+          ? { scopeId: observer.inspectionScope.inspectionId }
           : {}),
         kind: observer.kind,
-        dependencyIds: [...observer.dependencies]
+        dependencyIds: [...observer.getInspectionDependencies()]
           .filter((dependency) =>
             dependencies.has(dependency),
           )
           .map((dependency) => dependency.inspectionId)
           .sort((left, right) => left - right),
-        ...(observer.output
+        ...(observer.inspectionOutput
           ? {
               outputDependencyId:
-                observer.output.inspectionId,
+                observer.inspectionOutput.inspectionId,
             }
           : {}),
-        running: observer.running,
-        scheduled:
-          pendingComputed.has(observer) ||
-          pendingEffects.has(observer),
-        hasCleanup: observer.cleanup !== undefined,
+        running: observer.inspectionRunning,
+        scheduled: observer.inspectionScheduled,
+        hasCleanup: observer.inspectionHasCleanup,
       })),
     dependencies: [...dependencies]
       .sort(
@@ -894,15 +1491,14 @@ export function inspectReactiveScopes(
         observers.has(dependency.producer)
           ? {
               producerObserverId:
-                dependency.producer.inspectionId,
+                dependency.producer.observerInspectionId,
             }
           : {}),
         observerIds: [...(dependency.observers ?? [])]
           .filter((observer) => observers.has(observer))
-          .map((observer) => observer.inspectionId)
+          .map((observer) => observer.observerInspectionId)
           .sort((left, right) => left - right),
-        listenerCount:
-          dependency.inspectionListenerCount ?? 0,
+        listenerCount: dependency.inspectionListenerCount,
       })),
   }
 }
@@ -988,10 +1584,9 @@ export function effect(
   callback: () => void | Cleanup,
   options?: EffectOptions,
 ): Cleanup {
-  const observer = new Observer(
+  const observer = new EffectNode(
     callback,
     currentScope,
-    'effect',
     options?.onError,
   )
   const dispose = () => observer.dispose()
@@ -1008,23 +1603,35 @@ export function effect(
 
 export function batch<T>(callback: () => T): T {
   batchDepth += 1
+  let callbackFailed = false
   try {
     return callback()
+  } catch (error) {
+    callbackFailed = true
+    throw error
   } finally {
     batchDepth -= 1
     if (batchDepth === 0) {
-      flushPendingObservers()
+      if (callbackFailed) {
+        try {
+          flushIfReady()
+        } catch {
+          // Preserve the original callback error while still draining pending work.
+        }
+      } else {
+        flushIfReady()
+      }
     }
   }
 }
 
 export function untrack<T>(callback: () => T): T {
-  const previous = currentObserver
-  currentObserver = null
+  const previous = currentTracker
+  currentTracker = null
   try {
     return callback()
   } finally {
-    currentObserver = previous
+    currentTracker = previous
   }
 }
 
