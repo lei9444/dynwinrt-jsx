@@ -3,13 +3,13 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
 
+const { createControls } = require('../dist/index.js')
 const {
-  createControls,
   createProjectedOwnership,
   createProjectedValueOwner,
   createRenderer,
   ownProjectedValue,
-} = require('../dist/index.js')
+} = require('../dist/native.js')
 const { jsx } = require('../dist/jsx-runtime.js')
 const {
   FakeTextBlock,
@@ -108,10 +108,12 @@ test('ownProjected and useProjected automatically bind to renderer scope includi
   const {
     For,
     Show,
-    ownProjected,
     signal,
-    useProjected,
   } = require('../dist/index.js')
+  const {
+    ownProjected,
+    useProjected,
+  } = require('../dist/native.js')
   const { FakePanel } = require('./fakes')
   const UI = createControls({
     Panel: FakePanel,
@@ -168,13 +170,13 @@ test('ownProjected and useProjected automatically bind to renderer scope includi
 })
 
 test('ownProjected and useProjected feature-detect ProjectedLifetimeScope.createChildScope() and sameWinrtObject', () => {
+  const { createRoot } = require('../dist/index.js')
   const {
     provideProjectedScope,
     ownProjected,
     sameProjectedObject,
     useProjected,
-    createRoot,
-  } = require('../dist/index.js')
+  } = require('../dist/native.js')
 
   const disposedScopes = []
   const trackedInScopes = new Map()
@@ -258,11 +260,11 @@ test('ownProjected and useProjected feature-detect ProjectedLifetimeScope.create
 })
 
 test('useProjected falls back to releaseProjected when childScope exposes run() without track()', () => {
+  const { createRoot } = require('../dist/index.js')
   const {
-    createRoot,
     provideProjectedScope,
     useProjected,
-  } = require('../dist/index.js')
+  } = require('../dist/native.js')
 
   const released = []
   let childDisposed = false

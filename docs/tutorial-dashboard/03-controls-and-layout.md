@@ -40,14 +40,10 @@ components:
 ```tsx
 import {
   computed,
-} from 'dynwinrt-jsx/core'
-import {
   createWinUIControls,
-} from 'dynwinrt-jsx/controls'
-import {
   styles,
   thickness,
-} from 'dynwinrt-jsx/winui'
+} from 'dynwinrt-jsx'
 import * as WinUIBindings from '#winapp/bindings'
 
 const UI = createWinUIControls(WinUIBindings)

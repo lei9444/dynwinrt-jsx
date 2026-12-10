@@ -4,16 +4,18 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 
 const {
-  adapter,
-  createRenderer,
   createWinUIControls,
-  createWinUIRenderer,
   gridLength,
-  native,
   signal,
   staticResource,
   isThemeResourceReference,
 } = require('../dist/index.js')
+const {
+  adapter,
+  createRenderer,
+  createWinUIRenderer,
+  native,
+} = require('../dist/native.js')
 
 class FakeVector {
   constructor(initial = []) {

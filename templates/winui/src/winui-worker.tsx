@@ -1,20 +1,14 @@
 import {
   type Child,
-} from 'dynwinrt-jsx/core'
-import {
   createWinUIControls,
-} from 'dynwinrt-jsx/controls'
-import {
   thickness,
-} from 'dynwinrt-jsx/winui'
-import {
-  createDiagnosticChannel,
-} from 'dynwinrt-jsx/diagnostics'
+  defineWinUIApp,
+} from 'dynwinrt-jsx'
+import { createDiagnosticChannel } from 'dynwinrt-jsx/diagnostics'
 import {
   createWinUIWorkerRuntime,
-  defineWinUIApp,
   type WinUIWorkerRuntimeHotReloadMessage,
-} from 'dynwinrt-jsx/worker'
+} from 'dynwinrt-jsx/host'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {

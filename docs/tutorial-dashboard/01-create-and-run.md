@@ -19,40 +19,31 @@ minimal and adds each capability deliberately.
 
 ```text
 main.js                 Main-process Host
-src/app-state.ts        Persisted and runtime state schemas
-src/app-model.ts        Signals and application operations
-src/app.tsx             Current screen
-src/winui-worker.tsx    WinUI STA and Window lifecycle
+src/app.tsx             runApp() entry point and initial Counter screen
 ```
 
-For normal feature work, stay in:
+As your app grows through this tutorial, you can split out:
 
-- `src/app-state.ts`;
-- `src/app-model.ts`;
-- `src/app.tsx`.
-
-The Host and Worker files are advanced integration points.
+- `src/app-state.ts` for persisted/runtime schemas;
+- `src/app-model.ts` for Signals and operations;
+- `src/winui-worker.tsx` when migrating from `runApp()` to full `defineWinUIApp()` + `StateBridge` orchestration.
 
 When later chapters add an application shell, keep renderer and
-projected-ownership types in a dedicated shell context file. Ordinary screen
-modules should stay on `core`, `controls`, and `winui`.
+projected-ownership types in a dedicated shell context file using
+`dynwinrt-jsx/native`. Ordinary screen modules stay on `dynwinrt-jsx`.
 
 ## Recommended imports
 
-Application code should use the focused layers:
+Application screens import from `dynwinrt-jsx`:
 
 ```ts
 import {
   computed,
-  signal,
-} from 'dynwinrt-jsx/core'
-import {
   createWinUIControls,
-} from 'dynwinrt-jsx/controls'
-import {
+  signal,
   styles,
   thickness,
-} from 'dynwinrt-jsx/winui'
+} from 'dynwinrt-jsx'
 ```
 
 Generated native classes still come from:

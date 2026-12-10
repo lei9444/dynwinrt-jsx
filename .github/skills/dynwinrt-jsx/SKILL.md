@@ -99,11 +99,11 @@ adoption map.
 | Theme resources, tokens, and recipes | `src/winui/resource.ts`, `src/winui/theme.ts`, `src/winui/style.ts` |
 | Worker state and persistence | `src/runtime/bridge.ts`, `src/runtime/persistence.ts` |
 | Diagnostics and heartbeat | `src/runtime/diagnostics.ts`, `src/runtime/diagnostic-evidence.ts`, `src/runtime/heartbeat.ts`, `src/runtime/host-evidence.ts` |
-| Worker Window lifecycle and file hot reload | `src/worker.ts` |
+| Worker Window lifecycle and hot reload | `src/runtime/worker-host.ts`, `src/runtime/winui-app.ts`, `src/runtime/run-app.ts` |
 | Worker runtime and cleanup composition | `src/runtime/worker-session.ts`, `src/runtime/cleanup.ts` |
 | Native and Composition resource ownership | `src/runtime/native-resource.ts`, `src/winui/composition.ts` |
 | Root replacement | `src/renderer/hot.ts` |
-| Public exports | `src/index.ts`, `src/core.ts`, `src/controls.ts`, `src/winui.ts`, `src/native.ts`, `src/diagnostics.ts`, `src/host.ts`, `src/worker.ts` |
+| Public exports | `src/index.ts`, `src/host.ts`, `src/native.ts`, `src/diagnostics.ts` |
 | Project creation | `bin/create.js`, `templates/winui`, `templates/winui-minimal` |
 | Pinned release-set validation | `scripts/pack-release-set.ps1`, `scripts/smoke-generated-app-release.ps1` |
 | Representative native app | `examples/dashboard` |
@@ -298,9 +298,9 @@ service over adding another unrelated responsibility to it.
 ## Changing the public API
 
 1. Add the implementation under `src`.
-2. Export it from `src/index.ts` for compatibility and from the narrowest
-   progressive entry point (`core`, `controls`, `winui`, `diagnostics`, or
-   `native`). Update JSX runtime entry points only when required.
+2. Export it from the narrowest consolidated entry point (`src/index.ts`,
+   `src/host.ts`, `src/native.ts`, or `src/diagnostics.ts`). Update JSX runtime
+   entry points only when required.
 3. Add declaration-level coverage in `tests/types.tsx`.
 4. Add behavior coverage in the nearest runtime test.
 5. Update `README.md`.

@@ -135,3 +135,62 @@ export {
   type WinUIHostFinalEvidenceOptions,
   type WinUIHostHeartbeatEvidenceOptions,
 } from './runtime/host-evidence'
+
+export {
+  createWinUIAsyncCleanup,
+  createWinUICleanup,
+  type WinUIAsyncCleanup,
+  type WinUIAsyncCleanupOperation,
+  type WinUICleanup,
+} from './runtime/cleanup'
+
+export {
+  installWinUIWindowLifecycle,
+  type WinUIAsyncCloseOperation,
+  type WinUIWindowClosePhase,
+  type WinUIWindowCloseState,
+  type WinUIWindowLifecycleController,
+  type WinUIWindowLifecycleOptions,
+  type WinUIWorkerAppWindow,
+  type WinUIWorkerApplication,
+  type WinUIWorkerApplicationCurrent,
+  type WinUIWorkerClosingArgs,
+  type WinUIWorkerWindow,
+} from './runtime/window-lifecycle'
+
+export type {
+  CreateWinUIWorkerRuntimeOptions,
+  WinUIWorkerHostStatus,
+  WinUIWorkerRenderedRuntimeOptions,
+  WinUIWorkerRuntime,
+  WinUIWorkerRuntimeData,
+  WinUIWorkerRuntimeDispatcherQueue,
+  WinUIWorkerRuntimeHotReloadMessage,
+  WinUIWorkerStatePort,
+} from './runtime/worker-session'
+
+export {
+  createHotReloadController,
+  createRendererHeartbeatController,
+  createWinUIWorkerRuntime,
+  runWinUIWorkerApp,
+  type HotReloadController,
+  type HotReloadControllerOptions,
+  type HotReloadDispatcherQueue,
+  type HotReloadMessage,
+  type HotReloadMessagePort,
+  type RendererHeartbeatController,
+  type RendererHeartbeatDispatcherQueue,
+  type RendererHeartbeatOptions,
+  type RendererHeartbeatTimer,
+  type RunWinUIWorkerAppOptions,
+  type WinUIProjectedLifetimeScope,
+  type WinUIWorkerActivatableWindow,
+  type WinUIWorkerAppContext,
+  type WinUIWorkerApplicationHost,
+  type WinUIWorkerMountedApp,
+  type WinUIWorkerRenderedContext,
+  type WinUIWorkerRenderedHooks,
+  type WinUIWorkerRuntimeCleanup,
+  type WinUIWorkerStage,
+} from './runtime/worker-host'

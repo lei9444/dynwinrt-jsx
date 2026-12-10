@@ -7,10 +7,12 @@ const {
   createNavigationHost,
   createNavigationItem,
   createNavigationViewControl,
-  createRenderer,
-  native,
   signal,
 } = require('../dist/index.js')
+const {
+  createRenderer,
+  native,
+} = require('../dist/native.js')
 
 class TestVector {
   values = []

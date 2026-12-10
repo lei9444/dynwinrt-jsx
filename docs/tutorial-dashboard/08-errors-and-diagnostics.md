@@ -5,7 +5,7 @@
 ```tsx
 import {
   ErrorBoundary,
-} from 'dynwinrt-jsx/core'
+} from 'dynwinrt-jsx'
 
 <ErrorBoundary
   fallback={(error) => (
@@ -27,7 +27,7 @@ operation-owned resources:
 ```ts
 import {
   createAsyncAction,
-} from 'dynwinrt-jsx/core'
+} from 'dynwinrt-jsx'
 
 const refresh = createAsyncAction(async (_input, context) => {
   const result = await loadTasks(context.signal)

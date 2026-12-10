@@ -1,10 +1,5 @@
-import {
-  createControls,
-} from 'dynwinrt-jsx'
-import {
-  createWinUIWorkerRuntime,
-  defineWinUIApp,
-} from 'dynwinrt-jsx/worker'
+import { createControls, defineWinUIApp } from 'dynwinrt-jsx'
+import { createWinUIWorkerRuntime } from 'dynwinrt-jsx/host'
 import { enterRoApartment } from '@microsoft/dynwinrt'
 import {
   Application,

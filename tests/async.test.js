@@ -8,9 +8,9 @@ const {
   ErrorBoundary,
   createControls,
   createAsyncAction,
-  createRenderer,
   createRoot,
 } = require('../dist')
+const { createRenderer } = require('../dist/native')
 const { jsx } = require('../dist/jsx-runtime')
 const {
   FakeTextBlock,

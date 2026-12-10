@@ -1,6 +1,5 @@
 import {
   computed,
-  createCompositionOwner,
   effect,
   onCleanup,
   signal,
@@ -9,6 +8,7 @@ import {
   thickness,
   type RefObject,
 } from 'dynwinrt-jsx'
+import { createCompositionOwner } from 'dynwinrt-jsx/native'
 import {
   XamlMediaCompositionTarget as CompositionTarget,
   Ellipse,

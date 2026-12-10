@@ -9,11 +9,11 @@ const {
   createControls,
   createItemsRepeaterControl,
   createVirtualizedItemsControl,
-  createRenderer,
   onCleanup,
   signal,
   useContext,
 } = require('../dist')
+const { createRenderer } = require('../dist/native')
 const { jsx } = require('../dist/jsx-runtime')
 const { FakeWindow } = require('./fakes')
 

@@ -4,19 +4,23 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 
 const {
-  assertRendererIdle,
   createControls,
-  createDiagnosticRecord,
   createFocusTarget,
   createFontIcon,
+  createSymbolIcon,
+  showContentDialog,
+} = require('../dist/index.js')
+const {
   createHotReloadSession,
   createRenderer,
-  createSymbolIcon,
+} = require('../dist/native.js')
+const {
+  assertRendererIdle,
+  createDiagnosticRecord,
   formatDiagnosticRecord,
   formatRendererDiagnostics,
   hasActiveRendererRecords,
-  showContentDialog,
-} = require('../dist/index.js')
+} = require('../dist/diagnostics.js')
 
 class TestVector {
   values = []

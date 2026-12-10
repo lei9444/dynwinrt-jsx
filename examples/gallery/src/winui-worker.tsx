@@ -2,15 +2,15 @@ import {
   createControls,
   thickness,
   type Child,
-} from 'dynwinrt-jsx'
-import {
   createWinUIAsyncCleanup,
   createWinUICleanup,
-  createWinUIWorkerRuntime,
   defineWinUIApp,
+} from 'dynwinrt-jsx'
+import {
+  createWinUIWorkerRuntime,
   type WinUIWorkerHostStatus,
   type WinUIWorkerRuntimeHotReloadMessage,
-} from 'dynwinrt-jsx/worker'
+} from 'dynwinrt-jsx/host'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {

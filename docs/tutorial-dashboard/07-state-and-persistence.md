@@ -60,7 +60,7 @@ bridge.patch(patch)
 The Host assigns revisions. Conflicting speculative writes are rolled back to
 the authoritative state and reported through `lastDiagnostic`.
 
-Most screens should never import `dynwinrt-jsx/host` or
-`dynwinrt-jsx/worker`; keep that code in `main.js` and `winui-worker.tsx`.
+Most screens should never import `dynwinrt-jsx/host`; keep Host and Worker
+wiring in `main.js` and `winui-worker.tsx`.
 
 Next: [Add errors and diagnostics](08-errors-and-diagnostics.md).

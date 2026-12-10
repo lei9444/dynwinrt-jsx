@@ -10,24 +10,18 @@ import {
   useContext,
   type Child,
   type RouteDefinition,
-} from 'dynwinrt-jsx/core'
-import {
   createFocusTarget,
   createRouterNavigationViewShell,
   createSymbolIcon,
   createWinUIControls,
   showContentDialog,
   type RouterNavigationViewRouteHandle,
-} from 'dynwinrt-jsx/controls'
-import {
   createWinUIThemeController,
   styles,
   thickness,
   tokens,
-} from 'dynwinrt-jsx/winui'
-import {
-  formatRendererDiagnostics,
-} from 'dynwinrt-jsx/diagnostics'
+} from 'dynwinrt-jsx'
+import { formatRendererDiagnostics } from 'dynwinrt-jsx/diagnostics'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {

@@ -60,9 +60,33 @@ export {
   createWinUIAttachedPropertyRegistrations,
   createWinUIPropertyConverters,
   createWinUIRenderer,
+  createWinUIRendererPreset,
   type AttachedPropertyRegistration,
   type AttachedPropertyRegistrations,
+  type WinUIBindings,
+  type WinUIRendererCapabilities,
+  type WinUIRendererCapability,
+  type WinUIRendererOptions,
+  type WinUIRendererPreset,
+  type WinUIRendererPresetOptions,
 } from './winui/winui'
+
+export {
+  bindWindowOwner,
+  getWindowHandle,
+  type WinUIWindowHandleInput,
+  type WinUIWindowId,
+  type WinUIWindowInterop,
+  type WinUIWindowLike,
+} from './winui/windowing'
+
+export type {
+  DynWinRTRuntime,
+  RoApartmentContextLike,
+  WinAppSdkContextLike,
+  WinAppSdkEnterOptions,
+  WinAppSdkInitializeOptionsLike,
+} from './runtime/dynwinrt-loader'
 
 export {
   createProjectedOwnership,

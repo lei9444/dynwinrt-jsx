@@ -6,7 +6,7 @@ const {
 } = require('node:worker_threads')
 const {
   createWinUIWorkerRuntime,
-} = require('../../dist/worker.js')
+} = require('../../dist/host.js')
 
 const runtime = createWinUIWorkerRuntime({
   channel: 'runtime-state',

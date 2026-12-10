@@ -12,7 +12,6 @@ import {
 } from './renderer-lifecycle'
 import type { RendererErrorContext } from './renderer'
 import type {
-  BoundaryErrorContext,
   Child,
   ErrorBoundaryNode,
 } from '../core/vnode'
@@ -38,6 +37,18 @@ export interface RendererBoundaryHost {
   ): void
 }
 
+const validErrorPhases = new Set<RendererErrorContext['phase']>([
+  'create',
+  'property',
+  'event',
+  'children',
+  'component',
+  'render',
+  'portal',
+  'items-repeater',
+  'reactive',
+])
+
 export class RendererBoundaryService {
   constructor(
     private readonly host: RendererBoundaryHost,
@@ -61,7 +72,7 @@ export class RendererBoundaryService {
     let pendingError:
       | {
           error: unknown
-          context: BoundaryErrorContext
+          context: RendererErrorContext
         }
       | undefined
 
@@ -98,15 +109,19 @@ export class RendererBoundaryService {
 
     const normalizeContext = (
       context: unknown,
-    ): BoundaryErrorContext => {
+    ): RendererErrorContext => {
       if (
         typeof context === 'object' &&
         context !== null &&
         'phase' in context &&
         typeof (context as { phase?: unknown }).phase ===
-          'string'
+          'string' &&
+        validErrorPhases.has(
+          (context as { phase: RendererErrorContext['phase'] })
+            .phase,
+        )
       ) {
-        return context as BoundaryErrorContext
+        return context as RendererErrorContext
       }
 
       return { phase: 'reactive' }
@@ -114,8 +129,16 @@ export class RendererBoundaryService {
 
     const mountFallback = (
       error: unknown,
-      context: BoundaryErrorContext,
+      context: RendererErrorContext,
     ) => {
+      if (showingFallback) {
+        this.host.handleError(
+          error,
+          context,
+          parentScope,
+        )
+        return
+      }
       showingFallback = true
       transitioning = true
       try {
@@ -144,7 +167,7 @@ export class RendererBoundaryService {
       const captured:
         | {
             error: unknown
-            context: BoundaryErrorContext
+            context: RendererErrorContext
           }
         | undefined = pendingError
       pendingError = undefined
@@ -153,23 +176,43 @@ export class RendererBoundaryService {
 
     const mountPrimary = () => {
       transitioning = true
-      current?.dispose()
-      current = undefined
-      showingFallback = false
-      pendingError = undefined
-      transitioning = false
+      try {
+        const previous = current
+        current = undefined
+        showingFallback = false
+        pendingError = undefined
+        previous?.dispose()
+      }
+      finally {
+        transitioning = false
+      }
 
+      let candidate: MountedRecord
       mountingPrimary = true
-      const candidate = this.host.mount(
-        boundary.children,
-        (nodes) => record.setNodes(nodes),
-        scope,
-      )
-      mountingPrimary = false
+      try {
+        candidate = this.host.mount(
+          boundary.children,
+          (nodes) => record.setNodes(nodes),
+          scope,
+        )
+      }
+      catch (error) {
+        pendingError = undefined
+        throw error
+      }
+      finally {
+        mountingPrimary = false
+      }
 
       const captured = takePendingError()
       if (captured) {
-        candidate.dispose()
+        transitioning = true
+        try {
+          candidate.dispose()
+        }
+        finally {
+          transitioning = false
+        }
         mountFallback(captured.error, captured.context)
       }
       else {
@@ -178,7 +221,7 @@ export class RendererBoundaryService {
     }
 
     setScopeErrorHandler(scope, (error, rawContext) => {
-      if (disposed || transitioning) {
+      if (disposed || transitioning || showingFallback) {
         return false
       }
 
@@ -194,8 +237,9 @@ export class RendererBoundaryService {
 
       transitioning = true
       try {
-        current?.dispose()
+        const previous = current
         current = undefined
+        previous?.dispose()
       }
       finally {
         transitioning = false

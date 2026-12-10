@@ -5,12 +5,12 @@ const test = require('node:test')
 
 const {
   createControls,
-  createRenderer,
   createTeachingTip,
   showFlyout,
   showMenuFlyout,
   showPopup,
 } = require('../dist/index.js')
+const { createRenderer } = require('../dist/native.js')
 
 class TestVector {
   values = []

@@ -1,10 +1,9 @@
-import {
-  createContext,
-  createWinUIControls,
-  type Capability,
-  type Renderer,
-  type ProjectedOwnership,
-} from 'dynwinrt-jsx'
+import { createContext, createWinUIControls } from 'dynwinrt-jsx'
+import type {
+  Capability,
+  Renderer,
+  ProjectedOwnership,
+} from 'dynwinrt-jsx/native'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import type {

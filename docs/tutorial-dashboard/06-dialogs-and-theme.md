@@ -8,7 +8,7 @@ Bind a TextBox to a Signal:
 import {
   onCleanup,
   signal,
-} from 'dynwinrt-jsx/core'
+} from 'dynwinrt-jsx'
 
 const draft = signal('')
 
@@ -28,14 +28,14 @@ const draft = signal('')
 ```
 
 For repeated two-way patterns, use `bind.twoWay()` from
-`dynwinrt-jsx/core`.
+`dynwinrt-jsx`.
 
 ## ContentDialog
 
 ```tsx
 import {
   showContentDialog,
-} from 'dynwinrt-jsx/controls'
+} from 'dynwinrt-jsx'
 
 const dialog = new ContentDialog()
 await showContentDialog({
@@ -58,7 +58,7 @@ import {
   createWinUIThemeController,
   styles,
   tokens,
-} from 'dynwinrt-jsx/winui'
+} from 'dynwinrt-jsx'
 
 const themeController = createWinUIThemeController({
   isDark: model.darkTheme,

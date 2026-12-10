@@ -2,7 +2,6 @@ import {
   Show,
   computed,
   gridLength,
-  ownProjected,
   signal,
   styles,
   symbolIcon,
@@ -11,6 +10,7 @@ import {
   tokens,
   type RefObject,
 } from 'dynwinrt-jsx'
+import { ownProjected } from 'dynwinrt-jsx/native'
 import {
   PropertyType,
   typedPropertyValue,

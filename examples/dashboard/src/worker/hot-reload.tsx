@@ -1,21 +1,15 @@
 import {
   type Child,
-} from 'dynwinrt-jsx/core'
-import {
   createWinUIControls,
-} from 'dynwinrt-jsx/controls'
-import {
   thickness,
-} from 'dynwinrt-jsx/winui'
-import type {
-  RenderHandle,
-} from 'dynwinrt-jsx/native'
+} from 'dynwinrt-jsx'
+import type { RenderHandle } from 'dynwinrt-jsx/native'
 import {
   createHotReloadController,
   type HotReloadController,
   type HotReloadDispatcherQueue,
   type HotReloadMessage,
-} from 'dynwinrt-jsx/worker'
+} from 'dynwinrt-jsx/host'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import type {

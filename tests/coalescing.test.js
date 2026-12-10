@@ -4,11 +4,11 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 
 const {
-  createCompositionFrameScheduler,
   createLastValueCoalescer,
   createRoot,
   createScopedLastValueCoalescer,
 } = require('../dist')
+const { createCompositionFrameScheduler } = require('../dist/native')
 
 function createScheduler() {
   const entries = []

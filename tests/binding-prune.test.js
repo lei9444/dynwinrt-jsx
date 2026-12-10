@@ -338,3 +338,249 @@ test('binding pruner prunes Wave 6 _runtime_classes.js registrations to reachabl
   assert.deepEqual(loadedRc.registeredNames(), ['Microsoft.UI.Xaml.Button'])
   assert.equal(typeof loadedRc.loadButton(), 'function')
 })
+
+test('binding pruner retains controls accessed via createWinUIControls aliases, JSX member tags, cross-file UI exports, and companions', (t) => {
+  const root = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'dynwinrt-binding-prune-ui-proxy-'),
+  )
+  t.after(() => {
+    fs.rmSync(root, { recursive: true, force: true })
+  })
+  const bindings = path.join(root, 'bindings')
+  const source = path.join(root, 'src')
+  const output = path.join(root, 'runtime')
+  const report = path.join(root, 'report.json')
+  const xamlDir = path.join(bindings, 'microsoft', 'ui', 'xaml')
+  fs.mkdirSync(xamlDir, { recursive: true })
+  fs.mkdirSync(source)
+
+  const controlNames = [
+    'Button',
+    'CheckBox',
+    'ColumnDefinition',
+    'Grid',
+    'MicaBackdrop',
+    'RowDefinition',
+    'StackPanel',
+    'TextBlock',
+    'UnusedPicker',
+  ]
+  fs.writeFileSync(
+    path.join(bindings, 'index.js'),
+    [
+      "const __exportLazy = (name, load) => { let mod; Object.defineProperty(exports, name, { enumerable: true, configurable: true, get() { return (mod ??= load())[name]; } }); };",
+      ...controlNames.map(
+        (name) =>
+          `__exportLazy(${JSON.stringify(name)}, () => require(${JSON.stringify(`./microsoft/ui/xaml/${name}.js`)}));`,
+      ),
+      "__exportLazy('Application', () => require('./microsoft/ui/xaml/Application.js'));",
+      "__exportLazy('Window', () => require('./microsoft/ui/xaml/Window.js'));",
+      "__exportLazy('createProjectedLifetimeScope', () => require('./lifetime.js'));",
+      "__exportLazy('releaseProjected', () => require('./lifetime.js'));",
+      '',
+    ].join('\n'),
+  )
+  for (const name of [...controlNames, 'Application', 'Window']) {
+    fs.writeFileSync(
+      path.join(xamlDir, `${name}.js`),
+      `exports.${name} = class ${name} {};\n`,
+    )
+  }
+  fs.writeFileSync(
+    path.join(bindings, 'lifetime.js'),
+    [
+      'exports.createProjectedLifetimeScope = () => ({ disposed: false, dispose() {} });',
+      'exports.releaseProjected = () => {};',
+      '',
+    ].join('\n'),
+  )
+
+  // Same-file createWinUIControls + <LocalUI.Button /> with custom override and NO WinUIBindings.Button reference
+  fs.writeFileSync(
+    path.join(source, 'local-button.tsx'),
+    [
+      "import { createWinUIControls } from 'dynwinrt-jsx'",
+      "import * as WinUIBindings from '#winapp/bindings'",
+      'const LocalUI = createWinUIControls(WinUIBindings, {',
+      '  overrides: { CustomBadge: () => null },',
+      '})',
+      'export const LocalButton = () => (',
+      '  <>',
+      '    <LocalUI.Button content="Direct" />',
+      '    <LocalUI.CustomBadge />',
+      '  </>',
+      ')',
+      '',
+    ].join('\n'),
+  )
+  // Shared UI module exporting createWinUIControls(WinUIBindings) with NO direct StackPanel/Grid imports
+  fs.writeFileSync(
+    path.join(source, 'ui.ts'),
+    [
+      "import { createWinUIControls } from 'dynwinrt-jsx'",
+      "import * as WinUIBindings from '#winapp/bindings'",
+      'export const UI = createWinUIControls(WinUIBindings)',
+      '',
+    ].join('\n'),
+  )
+  // Screen using cross-file <UI.Grid /> / destructured StackPanel / runApp ({ ui }) => <ui.CheckBox />
+  fs.writeFileSync(
+    path.join(source, 'app.tsx'),
+    [
+      "import { runApp } from 'dynwinrt-jsx'",
+      "import * as WinUIBindings from '#winapp/bindings'",
+      "import { UI } from './ui'",
+      "import { LocalButton } from './local-button'",
+      'const { StackPanel } = UI',
+      'export function App() {',
+      '  return (',
+      '    <StackPanel>',
+      '      <UI.Grid>',
+      '        <LocalButton />',
+      '      </UI.Grid>',
+      '    </StackPanel>',
+      '  )',
+      '}',
+      'void runApp({',
+      '  bindings: WinUIBindings,',
+      '  root: ({ ui }) => <ui.CheckBox />,',
+      '})',
+      '',
+    ].join('\n'),
+  )
+
+  const result = spawnSync(
+    process.execPath,
+    [
+      path.join(
+        __dirname,
+        '..',
+        'examples',
+        'dashboard',
+        'scripts',
+        'prune-winrt-bindings.js',
+      ),
+      bindings,
+      output,
+      source,
+      report,
+    ],
+    { encoding: 'utf8' },
+  )
+  assert.equal(result.status, 0, result.stderr)
+
+  const summary = JSON.parse(fs.readFileSync(report, 'utf8'))
+  assert.equal(summary.mode, 'cjs-pruned')
+  const loaded = require(path.join(output, 'index.js'))
+  assert.equal(typeof loaded.Button, 'function')
+  assert.equal(typeof loaded.StackPanel, 'function')
+  assert.equal(typeof loaded.Grid, 'function')
+  assert.equal(typeof loaded.RowDefinition, 'function')
+  assert.equal(typeof loaded.ColumnDefinition, 'function')
+  assert.equal(typeof loaded.CheckBox, 'function')
+  assert.equal(typeof loaded.MicaBackdrop, 'function')
+  assert.equal(loaded.UnusedPicker, undefined)
+  assert.equal(
+    fs.existsSync(
+      path.join(output, 'microsoft', 'ui', 'xaml', 'UnusedPicker.js'),
+    ),
+    false,
+  )
+})
+
+test('binding pruner skips manual regex pruning for native ESM bindings', (t) => {
+  const root = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'dynwinrt-binding-prune-esm-'),
+  )
+  t.after(() => {
+    fs.rmSync(root, { recursive: true, force: true })
+  })
+  const bindings = path.join(root, 'bindings')
+  const source = path.join(root, 'src')
+  const output = path.join(root, 'runtime')
+  const report = path.join(root, 'report.json')
+  fs.mkdirSync(bindings)
+  fs.mkdirSync(source)
+
+  fs.writeFileSync(
+    path.join(bindings, 'package.json'),
+    JSON.stringify({ type: 'module', sideEffects: false }),
+  )
+  fs.writeFileSync(
+    path.join(bindings, 'index.js'),
+    [
+      "export { Button } from './Button.js';",
+      "export { UnusedControl } from './UnusedControl.js';",
+      '',
+    ].join('\n'),
+  )
+  fs.writeFileSync(
+    path.join(bindings, '_runtime_classes.js'),
+    'export const resolveClass = () => null;\n',
+  )
+  fs.writeFileSync(
+    path.join(bindings, 'Button.js'),
+    'export class Button {}\n',
+  )
+  fs.writeFileSync(
+    path.join(bindings, 'UnusedControl.js'),
+    'export class UnusedControl {}\n',
+  )
+  fs.writeFileSync(
+    path.join(bindings, 'index.d.ts'),
+    'export declare class Button {}\nexport declare class UnusedControl {}\n',
+  )
+  fs.writeFileSync(
+    path.join(source, 'app.tsx'),
+    [
+      "import { createWinUIControls } from 'dynwinrt-jsx'",
+      "import * as WinUIBindings from '#winapp/bindings'",
+      'const UI = createWinUIControls(WinUIBindings)',
+      'export const view = () => <UI.Button />',
+      '',
+    ].join('\n'),
+  )
+
+  const result = spawnSync(
+    process.execPath,
+    [
+      path.join(
+        __dirname,
+        '..',
+        'examples',
+        'dashboard',
+        'scripts',
+        'prune-winrt-bindings.js',
+      ),
+      bindings,
+      output,
+      source,
+      report,
+    ],
+    { encoding: 'utf8' },
+  )
+  assert.equal(result.status, 0, result.stderr)
+
+  const summary = JSON.parse(fs.readFileSync(report, 'utf8'))
+  assert.equal(summary.mode, 'native-esm-passthrough')
+  assert.deepEqual(summary.selectedExports, [
+    'Button',
+    'UnusedControl',
+  ])
+  assert.equal(
+    fs.existsSync(path.join(output, 'package.json')),
+    true,
+  )
+  assert.equal(
+    fs.existsSync(path.join(output, '_runtime_classes.js')),
+    true,
+  )
+  assert.equal(
+    fs.existsSync(path.join(output, 'Button.js')),
+    true,
+  )
+  assert.equal(
+    fs.existsSync(path.join(output, 'index.d.ts')),
+    false,
+  )
+})

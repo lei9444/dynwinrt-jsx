@@ -17,8 +17,10 @@ const {
   untrack,
 } = require('../dist')
 const {
-  flushScopeMounts,
   inspectReactiveScopes,
+} = require('../dist/diagnostics')
+const {
+  flushScopeMounts,
   setScopeErrorHandler,
 } = require('../dist/core/reactive')
 

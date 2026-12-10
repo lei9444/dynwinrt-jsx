@@ -9,10 +9,10 @@ import {
   tokens,
   type Child,
   type MaybeSignal,
-  type ProjectedOwnership,
   type RefObject,
   type ReadonlySignal,
 } from 'dynwinrt-jsx'
+import type { ProjectedOwnership } from 'dynwinrt-jsx/native'
 import {
   Clipboard,
   DataPackage,

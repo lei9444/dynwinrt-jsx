@@ -3,11 +3,11 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
 
+const { createRoot } = require('../dist')
 const {
   createCompositionOwner,
   createNativeResourceOwner,
-  createRoot,
-} = require('../dist')
+} = require('../dist/native')
 
 test('native resource owners release in reverse order', () => {
   const order = []

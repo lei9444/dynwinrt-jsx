@@ -10,10 +10,10 @@ const {
   createFocusTarget,
   createListViewControl,
   createListViewScrollTarget,
-  createRenderer,
   For,
   signal,
 } = require('../dist/index.js')
+const { createRenderer } = require('../dist/native.js')
 class FakeItemCollection {
   values = []
   failAppendAt = null

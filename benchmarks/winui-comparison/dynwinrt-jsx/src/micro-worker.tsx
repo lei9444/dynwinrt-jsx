@@ -3,11 +3,9 @@ import {
   createControls,
   signal,
   type Child,
-} from 'dynwinrt-jsx'
-import {
-  createWinUIWorkerRuntime,
   defineWinUIApp,
-} from 'dynwinrt-jsx/worker'
+} from 'dynwinrt-jsx'
+import { createWinUIWorkerRuntime } from 'dynwinrt-jsx/host'
 import { enterRoApartment } from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {
