@@ -421,6 +421,21 @@ export function useProjected<Value extends object>(
         'useProjected() factory must return an object value.',
       )
     }
+    if (
+      !childScope.disposed &&
+      typeof childScope.track === 'function'
+    ) {
+      const tracked = childScope.track(value)
+      return (tracked ?? value) as Value
+    }
+    if (typeof runtime.releaseProjected === 'function') {
+      return ownProjectedValue(
+        value,
+        runtime.releaseProjected as unknown as (
+          current: Value,
+        ) => void,
+      )
+    }
     return value
   }
   if (
@@ -432,7 +447,16 @@ export function useProjected<Value extends object>(
     )
   }
   const value = factory()
-  if (childScope && typeof childScope.track === 'function') {
+  if (typeof value !== 'object' || value === null) {
+    throw new TypeError(
+      'useProjected() factory must return an object value.',
+    )
+  }
+  if (
+    childScope &&
+    !childScope.disposed &&
+    typeof childScope.track === 'function'
+  ) {
     const tracked = childScope.track(value)
     return (tracked ?? value) as Value
   }

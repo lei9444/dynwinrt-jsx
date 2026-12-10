@@ -201,7 +201,9 @@ test('ownProjected and useProjected feature-detect ProjectedLifetimeScope.create
         }
       },
       track(value) {
-        tracked.push(value)
+        if (!tracked.includes(value)) {
+          tracked.push(value)
+        }
         return value
       },
       dispose() {
@@ -215,6 +217,7 @@ test('ownProjected and useProjected feature-detect ProjectedLifetimeScope.create
 
   const rootProjectionScope = createMockProjectionScope('root')
   let createdByUse
+  let untrackedByFactory
   let createdByOwn
 
   createRoot((dispose) => {
@@ -233,9 +236,12 @@ test('ownProjected and useProjected feature-detect ProjectedLifetimeScope.create
       activeScope?.track(created)
       return created
     })
+    // Factory does not manually call track() — useProjected must still track the returned object.
+    untrackedByFactory = useProjected(() => ({ comPtr: 77 }))
     createdByOwn = ownProjected({ comPtr: 42 })
 
     assert.equal(sameProjectedObject(createdByUse, createdByOwn), true)
+    assert.equal(sameProjectedObject(createdByUse, untrackedByFactory), false)
     assert.equal(sameProjectedObject(createdByUse, { comPtr: 99 }), false)
     assert.equal(disposedScopes.length, 0)
 
@@ -245,8 +251,56 @@ test('ownProjected and useProjected feature-detect ProjectedLifetimeScope.create
   assert.deepEqual(disposedScopes, ['root.child'])
   assert.deepEqual(trackedInScopes.get('root.child'), [
     createdByUse,
+    untrackedByFactory,
     createdByOwn,
   ])
   assert.deepEqual(fallbackReleased, [])
+})
+
+test('useProjected falls back to releaseProjected when childScope exposes run() without track()', () => {
+  const {
+    createRoot,
+    provideProjectedScope,
+    useProjected,
+  } = require('../dist/index.js')
+
+  const released = []
+  let childDisposed = false
+  let runCalls = 0
+  const rootScope = {
+    disposed: false,
+    dispose() {},
+    createChildScope() {
+      const child = {
+        disposed: false,
+        run(callback) {
+          runCalls += 1
+          return callback()
+        },
+        dispose() {
+          child.disposed = true
+          childDisposed = true
+        },
+      }
+      return child
+    },
+  }
+
+  let returned
+  createRoot((dispose) => {
+    provideProjectedScope({
+      releaseProjected(value) {
+        released.push(value)
+      },
+      projectionScope: rootScope,
+    })
+
+    returned = useProjected(() => ({ id: 'run-only' }))
+    dispose()
+  })
+
+  assert.equal(runCalls, 1)
+  assert.equal(childDisposed, true)
+  assert.deepEqual(released, [returned])
 })
 
