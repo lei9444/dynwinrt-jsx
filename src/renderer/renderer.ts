@@ -1155,20 +1155,16 @@ export class Renderer {
         ),
       )
       untrack(() => flushScopeMounts(scope))
+      if (scope.disposed) {
+        record.dispose()
+      }
     } catch (error) {
       let cleanupError: unknown
       try {
-        child?.dispose()
-        child = undefined
+        record.dispose()
       }
       catch (failure) {
         cleanupError = failure
-      }
-      try {
-        scope.dispose()
-      }
-      catch (failure) {
-        cleanupError ??= failure
       }
       this.handleError(
         cleanupError === undefined
@@ -1259,6 +1255,9 @@ export class Renderer {
         ),
       )
       untrack(() => flushScopeMounts(scope))
+      if (scope.disposed) {
+        record.dispose()
+      }
     } catch (error) {
       let cleanupError: unknown
       try {

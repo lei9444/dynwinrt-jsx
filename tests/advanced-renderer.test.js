@@ -1040,6 +1040,141 @@ test('Switch and Match select first truthy branch, short-circuit, memoize same b
   )
 })
 
+test('Show and Switch clear disposed nodes and retry mount cleanly when a branch throws', () => {
+  // 1. Rethrowing error on non-keyed Show branch transition + retry on same branch
+  const throwingRenderer = renderer()
+  const showWindow = new FakeWindow()
+  const payload = signal(null)
+  const showHandle = throwingRenderer.render(
+    jsx(Show, {
+      when: payload,
+      fallback: jsx(UI.TextBlock, { text: 'Fallback' }),
+      children: (value) => {
+        if (value.peek().broken) {
+          throw new Error('branch mount failed')
+        }
+        return jsx(UI.TextBlock, {
+          text: computed(() => value.value.label),
+        })
+      },
+    }),
+    showWindow,
+  )
+  assert.equal(showWindow.content.text, 'Fallback')
+
+  assert.throws(() => {
+    payload.value = { broken: true, label: 'Bad' }
+  }, /branch mount failed/)
+  assert.equal(showWindow.content, null)
+  assert.deepEqual(showHandle.roots, [])
+  assert.equal(throwingRenderer.diagnostics.activeNative, 0)
+
+  // Staying on the truthy branch with a healthy value must mount instead of skipping
+  payload.value = { broken: false, label: 'Recovered' }
+  assert.equal(showWindow.content.text, 'Recovered')
+  assert.equal(throwingRenderer.diagnostics.activeNative, 1)
+  showHandle.dispose()
+  assert.equal(throwingRenderer.diagnostics.activeNative, 0)
+
+  // 2. Non-throwing onError handler on keyed Switch/Match + retry with exact same branch/value
+  const capturedErrors = []
+  const loggingRenderer = createRenderer({
+    onError(error) {
+      capturedErrors.push(error.message)
+    },
+  })
+  const switchWindow = new FakeWindow()
+  const firstBranch = signal('ok')
+  const secondBranch = signal(null)
+  let shouldFail = true
+  const switchHandle = loggingRenderer.render(
+    jsx(Switch, {
+      fallback: jsx(UI.TextBlock, { text: 'None' }),
+      children: [
+        jsx(Match, {
+          when: firstBranch,
+          children: jsx(UI.TextBlock, { text: 'Initial' }),
+        }),
+        jsx(Match, {
+          when: secondBranch,
+          keyed: true,
+          children: (val) => {
+            if (shouldFail) {
+              throw new Error('keyed branch failed')
+            }
+            return jsx(UI.TextBlock, { text: `Mounted:${val}` })
+          },
+        }),
+      ],
+    }),
+    switchWindow,
+  )
+  assert.equal(switchWindow.content.text, 'Initial')
+
+  firstBranch.value = null
+  secondBranch.value = 'boom'
+  assert.deepEqual(capturedErrors, ['keyed branch failed'])
+  assert.equal(switchWindow.content, null)
+  assert.deepEqual(switchHandle.roots, [])
+  assert.equal(loggingRenderer.diagnostics.activeNative, 0)
+
+  // Re-evaluating Switch while still matching the exact same keyed branch & value ('boom') must retry mount
+  shouldFail = false
+  firstBranch.value = false
+  assert.equal(switchWindow.content.text, 'Mounted:boom')
+  assert.equal(loggingRenderer.diagnostics.activeNative, 1)
+  switchHandle.dispose()
+  assert.equal(loggingRenderer.diagnostics.activeNative, 0)
+
+  // 3. Outer ErrorBoundary catching a throwing Switch branch and recovering on reset
+  const boundaryRenderer = renderer()
+  const boundaryWindow = new FakeWindow()
+  const mode = signal('safe')
+  const reset = signal(0)
+  let failUnsafe = true
+  function UnsafeBranch() {
+    onMount(() => {
+      if (failUnsafe) {
+        throw new Error('unsafe mount failed')
+      }
+    })
+    return jsx(UI.TextBlock, { text: 'Unsafe' })
+  }
+  const boundaryHandle = boundaryRenderer.render(
+    jsx(ErrorBoundary, {
+      reset,
+      fallback: (error) =>
+        jsx(UI.TextBlock, { text: `Boundary:${error.message}` }),
+      children: jsx(Switch, {
+        children: [
+          jsx(Match, {
+            when: computed(() => mode.value === 'safe'),
+            children: jsx(UI.TextBlock, { text: 'Safe' }),
+          }),
+          jsx(Match, {
+            when: computed(() => mode.value === 'unsafe'),
+            children: () => jsx(UnsafeBranch, {}),
+          }),
+        ],
+      }),
+    }),
+    boundaryWindow,
+  )
+  assert.equal(boundaryWindow.content.text, 'Safe')
+
+  mode.value = 'unsafe'
+  assert.equal(boundaryWindow.content.text, 'Boundary:unsafe mount failed')
+  assert.equal(boundaryRenderer.diagnostics.activeNative, 1)
+
+  failUnsafe = false
+  reset.value += 1
+  assert.equal(boundaryWindow.content.text, 'Unsafe')
+  assert.equal(boundaryRenderer.diagnostics.activeNative, 1)
+
+  boundaryHandle.dispose()
+  assert.equal(boundaryRenderer.diagnostics.activeNative, 0)
+})
+
 test('VirtualFor mutates spacer size signals in place with zero spacer recreations and single window evaluation', () => {
   const nativeRenderer = renderer()
   const panel = new FakePanel()

@@ -144,15 +144,60 @@ export class RendererControlFlowService {
     let activeKeyedValue: unknown
     let activeValueSignal: Signal<unknown> | undefined
 
+    const disposeCurrent = () => {
+      if (!current) {
+        return
+      }
+      current.dispose()
+      current = undefined
+      activeBranchIndex = undefined
+      activeKeyedValue = undefined
+      activeValueSignal = undefined
+    }
+
+    const mountBranch = (
+      nextBranchIndex: number,
+      nextKeyedValue: unknown,
+      nextValueSignal: Signal<unknown> | undefined,
+      createBranch: () => Child,
+    ) => {
+      activeBranchIndex = undefined
+      activeKeyedValue = undefined
+      activeValueSignal = undefined
+      let mounted: MountedRecord
+      try {
+        mounted = untrack(() =>
+          this.host.mountOwned(
+            createBranch,
+            (nodes) => record.setNodes(nodes),
+            scope,
+          ),
+        )
+      }
+      catch (error) {
+        record.setNodes([])
+        throw error
+      }
+      if (mounted.disposed || scope.disposed) {
+        if (!mounted.disposed) {
+          mounted.dispose()
+        }
+        current = undefined
+        record.setNodes([])
+        return
+      }
+      current = mounted
+      activeBranchIndex = nextBranchIndex
+      activeKeyedValue = nextKeyedValue
+      activeValueSignal = nextValueSignal
+    }
+
     const record = new RecordState(
       onNodesChanged,
       () => {
         let firstError: unknown
         try {
-          current?.dispose()
-          current = undefined
-          activeValueSignal = undefined
-          activeKeyedValue = undefined
+          disposeCurrent()
         }
         catch (error) {
           firstError = error
@@ -203,8 +248,7 @@ export class RendererControlFlowService {
               return
             }
             try {
-              current?.dispose()
-              current = undefined
+              disposeCurrent()
             }
             catch (error) {
               this.host.handleError(
@@ -214,17 +258,15 @@ export class RendererControlFlowService {
               )
               return
             }
-            activeKeyedValue = matchedValue
             const render = branch.children
-            current = untrack(() =>
-              this.host.mountOwned(
-                () =>
-                  typeof render === 'function'
-                    ? (render as (value: unknown) => Child)(matchedValue)
-                    : render,
-                (nodes) => record.setNodes(nodes),
-                scope,
-              ),
+            mountBranch(
+              matchedIndex,
+              matchedValue,
+              undefined,
+              () =>
+                typeof render === 'function'
+                  ? (render as (value: unknown) => Child)(matchedValue)
+                  : render,
             )
             return
           }
@@ -250,8 +292,7 @@ export class RendererControlFlowService {
         }
 
         try {
-          current?.dispose()
-          current = undefined
+          disposeCurrent()
         }
         catch (error) {
           this.host.handleError(
@@ -262,22 +303,18 @@ export class RendererControlFlowService {
           return
         }
 
-        activeBranchIndex = matchedIndex
-        activeKeyedValue = undefined
-        activeValueSignal = undefined
-
         if (matchedIndex === -1) {
           if (switchNode.fallback != null) {
             const fallback = switchNode.fallback
-            current = untrack(() =>
-              this.host.mountOwned(
-                () => fallback,
-                (nodes) => record.setNodes(nodes),
-                scope,
-              ),
+            mountBranch(
+              -1,
+              undefined,
+              undefined,
+              () => fallback,
             )
           }
           else {
+            activeBranchIndex = -1
             record.setNodes([])
           }
           return
@@ -286,39 +323,34 @@ export class RendererControlFlowService {
         const branch = switchNode.branches[matchedIndex]!
         const render = branch.children
         if (branch.keyed) {
-          activeKeyedValue = matchedValue
-          current = untrack(() =>
-            this.host.mountOwned(
-              () =>
-                typeof render === 'function'
-                  ? (render as (value: unknown) => Child)(matchedValue)
-                  : render,
-              (nodes) => record.setNodes(nodes),
-              scope,
-            ),
+          mountBranch(
+            matchedIndex,
+            matchedValue,
+            undefined,
+            () =>
+              typeof render === 'function'
+                ? (render as (value: unknown) => Child)(matchedValue)
+                : render,
           )
         }
         else if (typeof render === 'function') {
           const valueSignal = signal<unknown>(matchedValue)
-          activeValueSignal = valueSignal
-          current = untrack(() =>
-            this.host.mountOwned(
-              () =>
-                (render as (value: Signal<unknown>) => Child)(
-                  valueSignal,
-                ),
-              (nodes) => record.setNodes(nodes),
-              scope,
-            ),
+          mountBranch(
+            matchedIndex,
+            undefined,
+            valueSignal,
+            () =>
+              (render as (value: Signal<unknown>) => Child)(
+                valueSignal,
+              ),
           )
         }
         else {
-          current = untrack(() =>
-            this.host.mountOwned(
-              () => render,
-              (nodes) => record.setNodes(nodes),
-              scope,
-            ),
+          mountBranch(
+            matchedIndex,
+            undefined,
+            undefined,
+            () => render,
           )
         }
       })
