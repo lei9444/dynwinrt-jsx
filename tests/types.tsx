@@ -130,6 +130,7 @@ import {
   createWinUIWorkerRuntime,
   defineWinUIApp,
   getWindowHandle,
+  runWinUIWorkerApp,
   type DefinedWinUIAppContext,
   type WinUIAppBindingNamespace,
   type WinUIWorkerStage,
@@ -1902,3 +1903,72 @@ const dualRefTree: Child = (
   </>
 )
 void dualRefTree
+
+declare const wave6Router: ReturnType<typeof createRouter>
+createRouterNavigationViewShell({
+  router: wave6Router,
+  bindings: {
+    NavigationViewItem: TypeNavigationItem,
+    TextBlock: TypeTextBlock,
+  },
+  items: [{ routeId: 'home', label: 'Home' }],
+  enqueue: () => true,
+  releaseProjected: releaseWave6Variadic,
+})
+createRouterNavigationViewShell({
+  router: wave6Router,
+  bindings: {
+    NavigationViewItem: TypeNavigationItem,
+    TextBlock: TypeTextBlock,
+  },
+  items: [{ routeId: 'home', label: 'Home' }],
+  enqueue: () => true,
+  releaseProjected(value) {
+    void value.constructor
+  },
+})
+createRouterNavigationViewShell({
+  router: wave6Router,
+  bindings: {
+    NavigationViewItem: TypeNavigationItem,
+    TextBlock: TypeTextBlock,
+  },
+  items: [{ routeId: 'home', label: 'Home' }],
+  enqueue: () => true,
+  // @ts-expect-error Null-only callbacks are rejected by createRouterNavigationViewShell.
+  releaseProjected: (_value: null | undefined) => {},
+})
+
+declare const wave6WorkerApplication: {
+  readonly current: { exit(): void }
+  startScheduled(callback: () => void): Promise<void>
+  create(callback: () => void): void
+}
+declare const wave6WorkerWindow: TypeSecondaryWindow
+void runWinUIWorkerApp({
+  application: wave6WorkerApplication,
+  createRenderer: () => layeredCreateRenderer(),
+  createWindow: () => wave6WorkerWindow,
+  releaseProjectedValue: releaseWave6Variadic,
+  mount: () => ({ child: null }),
+  onError() {},
+})
+void runWinUIWorkerApp({
+  application: wave6WorkerApplication,
+  createRenderer: () => layeredCreateRenderer(),
+  createWindow: () => wave6WorkerWindow,
+  releaseProjectedValue(value) {
+    void value.constructor
+  },
+  mount: () => ({ child: null }),
+  onError() {},
+})
+void runWinUIWorkerApp({
+  application: wave6WorkerApplication,
+  createRenderer: () => layeredCreateRenderer(),
+  createWindow: () => wave6WorkerWindow,
+  // @ts-expect-error Null-only callbacks are rejected by runWinUIWorkerApp.
+  releaseProjectedValue: (_value: null | undefined) => {},
+  mount: () => ({ child: null }),
+  onError() {},
+})

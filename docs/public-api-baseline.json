@@ -443,7 +443,7 @@
         {
           "name": "createRouterNavigationViewShell",
           "kind": "function",
-          "signature": "<RouteId extends string, State = unknown, Handle = unknown, Item extends RouterNavigationItemInstance = RouterNavigationItemInstance, Text extends RouterNavigationTextInstance = RouterNavigationTextInstance, ReleaseResult = void>(options: import(\"<repo>/src/winui/router\").RouterNavigationViewShellOptions<RouteId, State, Handle, Item, Text, ReleaseResult>): import(\"<repo>/src/winui/router\").RouterNavigationViewShell<RouteId, Item>"
+          "signature": "<RouteId extends string, State = unknown, Handle = unknown, Item extends RouterNavigationItemInstance = RouterNavigationItemInstance, Text extends RouterNavigationTextInstance = RouterNavigationTextInstance, ReleaseResult = void, ReleaseValue = object>(options: import(\"<repo>/src/winui/router\").RouterNavigationViewShellOptions<RouteId, State, Handle, Item, Text, ReleaseResult, ReleaseValue>): import(\"<repo>/src/winui/router\").RouterNavigationViewShell<RouteId, Item>"
         },
         {
           "name": "createScope",
@@ -1528,7 +1528,7 @@
         {
           "name": "RouterNavigationViewShellOptions",
           "kind": "interface",
-          "signature": "import(\"<repo>/src/winui/router\").RouterNavigationViewShellOptions<RouteId, State, Handle, Item, Text, ReleaseResult>"
+          "signature": "import(\"<repo>/src/winui/router\").RouterNavigationViewShellOptions<RouteId, State, Handle, Item, Text, ReleaseResult, ReleaseValue>"
         },
         {
           "name": "RouterOptions",
@@ -2698,7 +2698,7 @@
         {
           "name": "createRouterNavigationViewShell",
           "kind": "function",
-          "signature": "<RouteId extends string, State = unknown, Handle = unknown, Item extends RouterNavigationItemInstance = RouterNavigationItemInstance, Text extends RouterNavigationTextInstance = RouterNavigationTextInstance, ReleaseResult = void>(options: import(\"<repo>/src/winui/router\").RouterNavigationViewShellOptions<RouteId, State, Handle, Item, Text, ReleaseResult>): import(\"<repo>/src/winui/router\").RouterNavigationViewShell<RouteId, Item>"
+          "signature": "<RouteId extends string, State = unknown, Handle = unknown, Item extends RouterNavigationItemInstance = RouterNavigationItemInstance, Text extends RouterNavigationTextInstance = RouterNavigationTextInstance, ReleaseResult = void, ReleaseValue = object>(options: import(\"<repo>/src/winui/router\").RouterNavigationViewShellOptions<RouteId, State, Handle, Item, Text, ReleaseResult, ReleaseValue>): import(\"<repo>/src/winui/router\").RouterNavigationViewShell<RouteId, Item>"
         },
         {
           "name": "createScrollViewerController",
@@ -3023,7 +3023,7 @@
         {
           "name": "RouterNavigationViewShellOptions",
           "kind": "interface",
-          "signature": "import(\"<repo>/src/winui/router\").RouterNavigationViewShellOptions<RouteId, State, Handle, Item, Text, ReleaseResult>"
+          "signature": "import(\"<repo>/src/winui/router\").RouterNavigationViewShellOptions<RouteId, State, Handle, Item, Text, ReleaseResult, ReleaseValue>"
         },
         {
           "name": "ScrollViewerController",
@@ -5118,12 +5118,12 @@
         {
           "name": "runWinUIWorkerApp",
           "kind": "function",
-          "signature": "<Window extends WinUIWorkerActivatableWindow<AppWindow>, AppWindow extends WinUIWorkerAppWindow, ProjectionScope extends { readonly disposed?: boolean; dispose(): void; disposeAsync?(timeoutMs?: number): Promise<void>; }>(options: RunWinUIWorkerAppOptions<Window, AppWindow, ProjectionScope>): Promise<number>"
+          "signature": "<Window extends WinUIWorkerActivatableWindow<AppWindow>, AppWindow extends WinUIWorkerAppWindow, ProjectionScope extends { readonly disposed?: boolean; dispose(): void; disposeAsync?(timeoutMs?: number): Promise<void>; }, ReleaseValue = object>(options: RunWinUIWorkerAppOptions<Window, AppWindow, ProjectionScope, ReleaseValue>): Promise<number>"
         },
         {
           "name": "RunWinUIWorkerAppOptions",
           "kind": "interface",
-          "signature": "RunWinUIWorkerAppOptions<Window, AppWindow, ProjectionScope>"
+          "signature": "RunWinUIWorkerAppOptions<Window, AppWindow, ProjectionScope, ReleaseValue>"
         },
         {
           "name": "summarizeDiagnosticProtocolRecord",
@@ -5564,7 +5564,7 @@
     },
     {
       "file": "winui/router.d.ts",
-      "sha256": "24693f4fc8ebb4072215a16f5c11da67629c4b477d49a0bf1a76616954d7e343"
+      "sha256": "0c82acc0c3a83b8385963b9521ef3a67d71e4a774d9abbe633ae5dee44fe8221"
     },
     {
       "file": "winui/scroll-viewer.d.ts",
@@ -5608,7 +5608,7 @@
     },
     {
       "file": "worker.d.ts",
-      "sha256": "e507228c01906293a23f02645b6574dc0dfeb3a9c9359ec9341914e285d18b49"
+      "sha256": "f4ac689c3ff68205b64f5fe2bbe6e829310d6ef81811101354bf1ef4fafcb714"
     }
   ]
 }

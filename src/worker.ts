@@ -265,11 +265,13 @@ export interface RunWinUIWorkerAppOptions<
     dispose(): void
     disposeAsync?(timeoutMs?: number): Promise<void>
   },
+  ReleaseValue = object | null | undefined,
 > {
   readonly application: WinUIWorkerApplicationHost
   readonly createRenderer: () => Renderer
   readonly createWindow: () => Window
-  readonly releaseProjectedValue?: ProjectedReleaseCallback
+  readonly releaseProjectedValue?:
+    ProjectedReleaseCallback<ReleaseValue>
   readonly configureWindow?: (
     context: WinUIWorkerAppContext<
       Window,
@@ -908,11 +910,13 @@ export async function runWinUIWorkerApp<
     dispose(): void
     disposeAsync?(timeoutMs?: number): Promise<void>
   },
+  ReleaseValue = object,
 >(
   options: RunWinUIWorkerAppOptions<
     Window,
     AppWindow,
-    ProjectionScope
+    ProjectionScope,
+    ReleaseValue
   >,
 ): Promise<number> {
   let renderer: Renderer
@@ -998,6 +1002,11 @@ export async function runWinUIWorkerApp<
     options.onError(error)
   }
 
+  const releaseProjectedValue =
+    options.releaseProjectedValue as
+      | ((value: object) => void)
+      | undefined
+
   const releaseApplicationCurrent = () => {
     if (
       applicationCurrentReleased ||
@@ -1005,7 +1014,7 @@ export async function runWinUIWorkerApp<
     ) {
       return
     }
-    options.releaseProjectedValue?.(
+    releaseProjectedValue?.(
       applicationCurrent as object,
     )
     applicationCurrentReleased = true
@@ -1015,7 +1024,7 @@ export async function runWinUIWorkerApp<
     if (appWindowReleased || !appWindow) {
       return
     }
-    options.releaseProjectedValue?.(appWindow as object)
+    releaseProjectedValue?.(appWindow as object)
     appWindowReleased = true
   }
 
@@ -1023,7 +1032,7 @@ export async function runWinUIWorkerApp<
     if (windowReleased || !window) {
       return
     }
-    options.releaseProjectedValue?.(window as object)
+    releaseProjectedValue?.(window as object)
     windowReleased = true
   }
 
@@ -1047,7 +1056,7 @@ export async function runWinUIWorkerApp<
     }
     else {
       attempt(() => {
-        options.releaseProjectedValue?.(current as object)
+        releaseProjectedValue?.(current as object)
       })
     }
     if (firstError !== undefined) {
