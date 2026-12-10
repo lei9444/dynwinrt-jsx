@@ -1,6 +1,6 @@
 import {
-  createFontFamily,
   gridLength,
+  onBeforeCleanup,
   onCleanup,
   showContentDialog,
   signal,
@@ -19,7 +19,6 @@ import {
   ContentDialogButton,
   ContentDialogResult,
   ContentControl,
-  FontFamily,
   HorizontalAlignment,
   releaseProjected,
   ScrollBarVisibility,
@@ -72,10 +71,6 @@ export function ScratchPadPage(context: AppContext) {
   const status = signal('')
   const dialogOpen = signal(false)
   let loadedContent: WinRtObject | DynWinRtValue | null = null
-  const codeFont = createFontFamily(
-    FontFamily,
-    'Cascadia Code, Consolas',
-  )
   const requireEditor = () => {
     const current = editor.current
     if (!current) {
@@ -170,26 +165,14 @@ export function ScratchPadPage(context: AppContext) {
       status.value = `Reset dialog failed: ${String(error)}`
     })
   }
+  onBeforeCleanup(() => {
+    if (previewHost.current) {
+      previewHost.current.content = null
+    }
+  })
   onCleanup(() => {
-    let firstError: unknown
-    try {
-      if (previewHost.current) {
-        previewHost.current.content = null
-      }
-    }
-    catch (error: unknown) {
-      firstError = error
-    }
-    try {
-      releaseProjected(loadedContent)
-      loadedContent = null
-    }
-    catch (error: unknown) {
-      firstError ??= error
-    }
-    if (firstError !== undefined) {
-      throw firstError
-    }
+    releaseProjected(loadedContent)
+    loadedContent = null
   })
 
   return (
@@ -249,7 +232,7 @@ export function ScratchPadPage(context: AppContext) {
             automationId="GalleryScratchPadEditor"
             automationName="XAML markup textbox"
             acceptsReturn
-            fontFamily={codeFont}
+            fontFamily="Cascadia Code, Consolas"
             fontSize={12}
             isSpellCheckEnabled={false}
             text={markup}

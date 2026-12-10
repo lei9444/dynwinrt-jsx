@@ -2131,6 +2131,67 @@ const wave6AutoBoxTree = (
     <Wave6AutoBoxUI.Button commandParameter={42} />
     {/* @ts-expect-error Concrete WinRT object properties must not widen to strings. */}
     <Wave6AutoBoxUI.Button foreground="red" />
+    <Wave6AutoBoxUI.Button foreground={color(0, 120, 212)} />
   </>
 )
 void wave6AutoBoxTree
+
+// v2 PR 3: onBeforeCleanup, scope-bound ownProjected/useProjected, and declarative converters.
+import {
+  fontIcon,
+  onBeforeCleanup,
+  ownProjected,
+  provideProjectedScope,
+  sameProjectedObject,
+  symbolIcon,
+  useProjected,
+} from 'dynwinrt-jsx'
+
+onBeforeCleanup(() => {})
+const ownedTextBlock: TypeTextBlock = ownProjected(new TypeTextBlock())
+const createdTextBlock: TypeTextBlock = useProjected(() => new TypeTextBlock())
+void ownedTextBlock
+void createdTextBlock
+ownProjected(
+  new TypeTextBlock(),
+  // @ts-expect-error ownProjected release callback must be synchronous.
+  async () => {},
+)
+useProjected(
+  () => new TypeTextBlock(),
+  // @ts-expect-error useProjected release callback must be synchronous.
+  async () => {},
+)
+provideProjectedScope({
+  releaseProjected: releaseWave6Variadic,
+})
+const sameCheck: boolean = sameProjectedObject(ownedTextBlock, createdTextBlock)
+void sameCheck
+
+declare class DeclarativePropControl {
+  background: TypeSolidColorBrush | null
+  foreground: TypeSolidColorBrush | null
+  borderBrush: TypeSolidColorBrush | null
+  fontFamily: TypeFontFamily | null
+  icon: TypeSymbolIcon | null
+  queryIcon: TypeSymbolIcon | null
+}
+const DeclarativeUI = createControls({
+  Control: DeclarativePropControl,
+})
+const declarativeTree: Child = (
+  <>
+    <DeclarativeUI.Control
+      background={color(0, 120, 212)}
+      foreground={signal(color(255, 255, 255))}
+      borderBrush={new TypeSolidColorBrush(color(0, 0, 0))}
+      fontFamily="Cascadia Code"
+      icon={symbolIcon(1)}
+      queryIcon={fontIcon('\uE73E', { fontFamily: 'Segoe Fluent Icons', fontSize: 16 })}
+    />
+    {/* @ts-expect-error Icon properties still reject raw strings. */}
+    <DeclarativeUI.Control icon="invalid" />
+  </>
+)
+void declarativeTree
+

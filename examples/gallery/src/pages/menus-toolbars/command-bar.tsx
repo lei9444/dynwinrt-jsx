@@ -1,13 +1,12 @@
 import {
   computed,
-  createSymbolIcon,
   signal,
+  symbolIcon,
   type RefObject,
 } from 'dynwinrt-jsx'
 import {
   CommandBarDefaultLabelPosition,
   Symbol,
-  SymbolIcon,
 } from '#winapp/bindings'
 import {
   type AppContext,
@@ -29,7 +28,7 @@ export function CommandBarPage(context: AppContext) {
     <UI.AppBarButton
       key="settings"
       label="Settings"
-      icon={createSymbolIcon(SymbolIcon, Symbol.Setting)}
+      icon={symbolIcon(Symbol.Setting)}
     />,
     ...(extraSecondary.value
       ? [
@@ -37,7 +36,7 @@ export function CommandBarPage(context: AppContext) {
           <UI.AppBarButton
             key="about"
             label="About"
-            icon={createSymbolIcon(SymbolIcon, Symbol.Help)}
+            icon={symbolIcon(Symbol.Help)}
           />,
         ]
       : []),
@@ -129,11 +128,11 @@ export function CommandBarPage(context: AppContext) {
             <UI.AppBarButton
               automationId="GalleryCommandBarAdd"
               label="Add"
-              icon={createSymbolIcon(SymbolIcon, Symbol.Add)}
+              icon={symbolIcon(Symbol.Add)}
             />
             <UI.AppBarButton
               label="Edit"
-              icon={createSymbolIcon(SymbolIcon, Symbol.Edit)}
+              icon={symbolIcon(Symbol.Edit)}
             />
           </GalleryCommandBar>
           <UI.Button

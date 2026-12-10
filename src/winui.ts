@@ -14,6 +14,32 @@ export {
 } from './winui/winui'
 
 export {
+  createFontIcon,
+  createSymbolIcon,
+  fontIcon,
+  symbolIcon,
+  type FontIconDescriptor,
+  type FontIconDescriptorOptions,
+  type FontIconOptions,
+  type SymbolIconDescriptor,
+  type WinUIIconDescriptor,
+} from './winui/icons'
+
+export {
+  createProjectedOwnership,
+  createProjectedValueOwner,
+  ownProjected,
+  ownProjectedValue,
+  provideProjectedScope,
+  sameProjectedObject,
+  useProjected,
+  type ProjectedLifetimeScopeLike,
+  type ProjectedOwnership,
+  type ProjectedScopeRuntime,
+  type ProjectedValueOwner,
+} from './runtime/projected-owner'
+
+export {
   boxNullable,
   createBitmapIcon,
   createBitmapImage,

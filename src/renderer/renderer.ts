@@ -8,6 +8,7 @@ import {
 import {
   captureScopeError,
   createScope,
+  flushScopeBeforeCleanups,
   flushScopeMounts,
   getReactiveScopeInspectionId,
   isSignal,
@@ -19,7 +20,11 @@ import {
 import {
   type ResourceReference,
 } from '../winui/resource'
-import type { ProjectedReleaseCallback } from '../runtime/projected-owner'
+import {
+  provideProjectedScope,
+  type ProjectedLifetimeScopeLike,
+  type ProjectedReleaseCallback,
+} from '../runtime/projected-owner'
 import {
   Fragment,
   isDynamicNode,
@@ -71,6 +76,11 @@ export {
 export type {
   NativeCollection,
 } from './renderer-children'
+export {
+  isOwnedPropertyValue,
+  ownedPropertyValue,
+  type OwnedPropertyValue,
+} from './renderer-properties'
 
 export interface RendererErrorContext {
   phase:
@@ -93,10 +103,17 @@ export type NativePropertySetter = (
   scope: ReactiveScope,
 ) => void
 
+export interface NativePropertyConversionContext {
+  readonly previousOwned?: unknown
+  readonly releaseProjected?: (value: object) => void
+  readonly scope: ReactiveScope
+}
+
 export type NativePropertyConverter = (
   target: object,
   value: unknown,
   property: string,
+  context?: NativePropertyConversionContext,
 ) => unknown
 
 export interface RendererOptions<
@@ -104,6 +121,14 @@ export interface RendererOptions<
 > {
   inspector?: RendererInspectorOptions
   releaseNative?: ProjectedReleaseCallback<ReleaseValue>
+  releaseProjected?: ProjectedReleaseCallback<ReleaseValue>
+  projectionScope?:
+    | ProjectedLifetimeScopeLike
+    | (() => ProjectedLifetimeScopeLike | undefined)
+  sameWinrtObject?: (
+    left: unknown,
+    right: unknown,
+  ) => boolean
   asCollection?: (
     value: unknown,
     owner: object,
@@ -665,6 +690,12 @@ export class Renderer {
           this.counters.activeNative -= 1
           this.inspection.releaseNode(id)
         },
+        releaseProjected: (value) => {
+          const release =
+            this.options.releaseProjected ??
+            this.options.releaseNative
+          release?.(value as never)
+        },
       })
   }
 
@@ -697,6 +728,32 @@ export class Renderer {
       kind: 'root',
       label: containerLabel,
     })
+    const releaseProjected =
+      this.options.releaseProjected ??
+      this.options.releaseNative
+    const projectionScope =
+      typeof this.options.projectionScope === 'function'
+        ? this.options.projectionScope()
+        : this.options.projectionScope
+    if (
+      releaseProjected !== undefined ||
+      projectionScope !== undefined ||
+      this.options.sameWinrtObject !== undefined
+    ) {
+      runInScope(scope, () => {
+        provideProjectedScope({
+          ...(releaseProjected !== undefined
+            ? { releaseProjected }
+            : {}),
+          ...(projectionScope !== undefined
+            ? { projectionScope }
+            : {}),
+          ...(this.options.sameWinrtObject !== undefined
+            ? { sameWinrtObject: this.options.sameWinrtObject }
+            : {}),
+        })
+      })
+    }
     this.rootScopes.add(scope)
     const inspectionNode = this.inspection.registerNode(
       'root',
@@ -764,10 +821,16 @@ export class Renderer {
 
         let firstError: unknown
         try {
-          controller.dispose()
+          flushScopeBeforeCleanups(scope)
         }
         catch (error) {
           firstError = error
+        }
+        try {
+          controller.dispose()
+        }
+        catch (error) {
+          firstError ??= error
         }
         if (!controller.isDisposed) {
           disposeFailed = true
@@ -1127,11 +1190,17 @@ export class Renderer {
       () => {
         let firstError: unknown
         try {
+          flushScopeBeforeCleanups(scope)
+        }
+        catch (error) {
+          firstError = error
+        }
+        try {
           child?.dispose()
           child = undefined
         }
         catch (error) {
-          firstError = error
+          firstError ??= error
         }
         try {
           scope.dispose()
@@ -1219,11 +1288,17 @@ export class Renderer {
       () => {
         let firstError: unknown
         try {
+          flushScopeBeforeCleanups(scope)
+        }
+        catch (error) {
+          firstError = error
+        }
+        try {
           child?.dispose()
           child = undefined
         }
         catch (error) {
-          firstError = error
+          firstError ??= error
         }
         try {
           scope.dispose()
@@ -1261,11 +1336,17 @@ export class Renderer {
     } catch (error) {
       let cleanupError: unknown
       try {
+        flushScopeBeforeCleanups(scope)
+      }
+      catch (failure) {
+        cleanupError = failure
+      }
+      try {
         child?.dispose()
         child = undefined
       }
       catch (failure) {
-        cleanupError = failure
+        cleanupError ??= failure
       }
       try {
         scope.dispose()

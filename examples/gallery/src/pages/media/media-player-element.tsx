@@ -1,4 +1,5 @@
 import {
+  onBeforeCleanup,
   onCleanup,
   signal,
   type RefObject,
@@ -19,8 +20,6 @@ export function MediaPlayerElementPage(context: AppContext) {
   const player1: RefObject<MediaPlayerElement> = { current: null }
   const player2: RefObject<MediaPlayerElement> = { current: null }
   const status = signal('Bundled media sources are ready.')
-  let mountedPlayer1: MediaPlayerElement | null = null
-  let mountedPlayer2: MediaPlayerElement | null = null
   let disposed = false
   let firstSource = MediaSource.createFromUri(
     createGalleryAssetUri('SampleMedia/ladybug.wmv'),
@@ -29,6 +28,7 @@ export function MediaPlayerElementPage(context: AppContext) {
     createGalleryAssetUri('SampleMedia/fishes.wmv'),
   )
   const openFile = async () => {
+    const mountedPlayer1 = player1.current
     if (!mountedPlayer1) {
       throw new Error('The media player is not mounted.')
     }
@@ -50,7 +50,7 @@ export function MediaPlayerElementPage(context: AppContext) {
       const nextSource = MediaSource.createFromStorageFile(
         file.as(IStorageFile),
       )
-      if (disposed) {
+      if (disposed || player1.current !== mountedPlayer1) {
         nextSource.close()
         return
       }
@@ -73,8 +73,10 @@ export function MediaPlayerElementPage(context: AppContext) {
       }
     }
   }
-  onCleanup(() => {
+  onBeforeCleanup(() => {
     disposed = true
+    const mountedPlayer1 = player1.current
+    const mountedPlayer2 = player2.current
     let firstError: unknown
     let firstDetached = mountedPlayer1 === null
     let secondDetached = mountedPlayer2 === null
@@ -130,6 +132,9 @@ export function MediaPlayerElementPage(context: AppContext) {
       throw firstError
     }
   })
+  onCleanup(() => {
+    disposed = true
+  })
 
   return (
     <Page
@@ -166,12 +171,7 @@ export function MediaPlayerElementPage(context: AppContext) {
         }
       >
         <UI.MediaPlayerElement
-          ref={(value) => {
-            player1.current = value
-            if (value) {
-              mountedPlayer1 = value
-            }
-          }}
+          ref={player1}
           automationId="GalleryMediaPlayerTransport"
           maxWidth={400}
           areTransportControlsEnabled
@@ -190,12 +190,7 @@ export function MediaPlayerElementPage(context: AppContext) {
 />`}
       >
         <UI.MediaPlayerElement
-          ref={(value) => {
-            player2.current = value
-            if (value) {
-              mountedPlayer2 = value
-            }
-          }}
+          ref={player2}
           automationId="GalleryMediaPlayerAutoplay"
           maxWidth={400}
           autoPlay

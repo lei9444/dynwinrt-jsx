@@ -10,7 +10,9 @@ import {
   effect,
   gridLength,
   onCleanup,
+  ownProjected,
   styles,
+  symbolIcon,
   theme,
   thickness,
   type RefObject,
@@ -57,10 +59,12 @@ export function Shell(context: AppContext) {
   const titleBar: RefObject<TitleBarInstance> = {
     current: null,
   }
-  const appIcon = context.createProjected(
-    () => new ImageIconSource(),
+  const appIcon = ownProjected(new ImageIconSource())
+  appIcon.imageSource = loadGalleryBitmap(
+    'GalleryAppIcon.png',
+    20,
+    ownProjected,
   )
-  appIcon.imageSource = loadGalleryBitmap('GalleryAppIcon.png', 20)
   const themeController = createWinUIThemeController({
     isDark: context.model.darkTheme,
     setDark: context.model.setDarkTheme,
@@ -127,11 +131,11 @@ export function Shell(context: AppContext) {
         context.createProjectedOwner,
     })
   onCleanup(navigationShell.dispose)
-  const controlsHeader = context.createProjected(
-    () => new NavigationViewItem(),
+  const controlsHeader = ownProjected(
+    new NavigationViewItem(),
   )
-  const controlsHeaderText = context.createProjected(
-    () => new TextBlock(),
+  const controlsHeaderText = ownProjected(
+    new TextBlock(),
   )
   controlsHeaderText.text = 'Controls'
   controlsHeader.content = controlsHeaderText
@@ -217,7 +221,7 @@ export function Shell(context: AppContext) {
           <UI.AutoSuggestBox
             automationId="GallerySearchBox"
             placeholderText="Search controls and samples..."
-            queryIcon={createSymbolIcon(SymbolIcon, Symbol.Find)}
+            queryIcon={symbolIcon(Symbol.Find)}
             text={context.model.searchQuery}
             onTextChanged={(sender) => {
               context.model.setSearchQuery(sender.text)

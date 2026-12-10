@@ -2,16 +2,16 @@ import {
   color,
   computed,
   createCompositionOwner,
-  createNativeResourceOwner,
-  createSolidColorBrush,
   gridLength,
   onCleanup,
+  ownProjected,
   signal,
   styles,
   theme,
   thickness,
   type RefObject,
   type ReadonlySignal,
+  type WinUIColor,
 } from 'dynwinrt-jsx'
 import {
   XamlMediaCompositionTarget as CompositionTarget,
@@ -23,7 +23,6 @@ import {
   releaseProjected,
   ScrollBarVisibility,
   ScrollViewer,
-  SolidColorBrush,
   StackLayout,
   TextBox,
   TextWrapping,
@@ -271,9 +270,6 @@ function BarVisual(props: {
 }
 
 export function ItemsRepeaterPage(context: AppContext) {
-  const nativeResources = createNativeResourceOwner({
-    releaseProjected,
-  })
   const recipeFilterBox:
     RefObject<InstanceType<typeof TextBox>> = {
       current: null,
@@ -285,13 +281,13 @@ export function ItemsRepeaterPage(context: AppContext) {
     createBar(3, 175),
   ])
   const layoutIndex = signal(0)
-  const verticalLayout = nativeResources.ownProjected(
+  const verticalLayout = ownProjected(
     createStackLayout(Orientation.Vertical, 8),
   )
-  const horizontalLayout = nativeResources.ownProjected(
+  const horizontalLayout = ownProjected(
     createStackLayout(Orientation.Horizontal, 8),
   )
-  const uniformLayout = nativeResources.ownProjected(
+  const uniformLayout = ownProjected(
     new UniformGridLayout(),
   )
   uniformLayout.minRowSpacing = 8
@@ -306,14 +302,14 @@ export function ItemsRepeaterPage(context: AppContext) {
     Array.from({ length: 500 }, (_, value) => value),
   )
   const virtualLayoutIndex = signal(1)
-  const virtualUniformLayout = nativeResources.ownProjected(
+  const virtualUniformLayout = ownProjected(
     new UniformGridLayout(),
   )
   virtualUniformLayout.minItemWidth = 108
   virtualUniformLayout.minItemHeight = 108
   virtualUniformLayout.minRowSpacing = 12
   virtualUniformLayout.minColumnSpacing = 12
-  const virtualStackLayout = nativeResources.ownProjected(
+  const virtualStackLayout = ownProjected(
     createStackLayout(Orientation.Vertical, 12),
   )
   const virtualLayouts = [
@@ -321,7 +317,7 @@ export function ItemsRepeaterPage(context: AppContext) {
     virtualStackLayout,
   ] as const
 
-  const mixedLayout = nativeResources.ownProjected(
+  const mixedLayout = ownProjected(
     new UniformGridLayout(),
   )
   mixedLayout.minItemWidth = 200
@@ -329,7 +325,7 @@ export function ItemsRepeaterPage(context: AppContext) {
   mixedLayout.minRowSpacing = 8
   mixedLayout.minColumnSpacing = 8
 
-  const categoryLayout = nativeResources.ownProjected(
+  const categoryLayout = ownProjected(
     createStackLayout(Orientation.Vertical, 12),
   )
   const categories = [
@@ -337,7 +333,7 @@ export function ItemsRepeaterPage(context: AppContext) {
       id: 'fruits',
       title: 'Fruits',
       items: fruits,
-      layout: nativeResources.ownProjected(
+      layout: ownProjected(
         createStackLayout(Orientation.Horizontal, 0),
       ),
     },
@@ -345,7 +341,7 @@ export function ItemsRepeaterPage(context: AppContext) {
       id: 'vegetables',
       title: 'Vegetables',
       items: vegetables,
-      layout: nativeResources.ownProjected(
+      layout: ownProjected(
         createStackLayout(Orientation.Horizontal, 0),
       ),
     },
@@ -353,7 +349,7 @@ export function ItemsRepeaterPage(context: AppContext) {
       id: 'grains',
       title: 'Grains',
       items: grains,
-      layout: nativeResources.ownProjected(
+      layout: ownProjected(
         createStackLayout(Orientation.Horizontal, 0),
       ),
     },
@@ -361,41 +357,28 @@ export function ItemsRepeaterPage(context: AppContext) {
       id: 'proteins',
       title: 'Proteins',
       items: proteins,
-      layout: nativeResources.ownProjected(
+      layout: ownProjected(
         createStackLayout(Orientation.Horizontal, 0),
       ),
     },
   ] as const
 
-  const blackTextBrush = nativeResources.ownProjected(
-    createSolidColorBrush(
-      SolidColorBrush,
-      color(0, 0, 0),
-    ),
-  )
-  const whiteTextBrush = nativeResources.ownProjected(
-    createSolidColorBrush(
-      SolidColorBrush,
-      color(255, 255, 255),
-    ),
-  )
+  const blackTextColor = color(0, 0, 0)
+  const whiteTextColor = color(255, 255, 255)
   const swatches = colorDefinitions.map(
     ([name, red, green, blue]) => ({
       name,
-      brush: nativeResources.ownProjected(
-        createSolidColorBrush(
-          SolidColorBrush,
-          color(red, green, blue),
-        ),
-      ),
+      background: color(red, green, blue),
       foreground: prefersDarkText(red, green, blue)
-        ? blackTextBrush
-        : whiteTextBrush,
+        ? blackTextColor
+        : whiteTextColor,
     }),
   )
   const selectedColorName = signal(swatches[0]!.name)
-  const selectedColorBrush = signal(swatches[0]!.brush)
-  const animatedLayout = nativeResources.ownProjected(
+  const selectedColor = signal<WinUIColor>(
+    swatches[0]!.background,
+  )
+  const animatedLayout = ownProjected(
     createStackLayout(Orientation.Vertical, 0),
   )
   const animatedScrollViewer:
@@ -539,7 +522,7 @@ export function ItemsRepeaterPage(context: AppContext) {
       return sortDescending.value ? -difference : difference
     })
   })
-  const recipeLayout = nativeResources.ownProjected(
+  const recipeLayout = ownProjected(
     new UniformGridLayout(),
   )
   recipeLayout.minItemWidth = 200
@@ -860,9 +843,12 @@ export function ItemsRepeaterPage(context: AppContext) {
         description="The original focusable color list, center-weighted composition scaling, and linked preview are preserved."
         code={`
 <GalleryItemsRepeater each={colors} layout={stackLayout}>
-  {(color) => (
-    <UI.Button onClick={() => selected.value = color.peek().brush}>
-      {computed(() => color.value.name)}
+  {(swatch) => (
+    <UI.Button
+      background={computed(() => swatch.value.background)}
+      onClick={() => selected.value = swatch.peek().background}
+    >
+      {computed(() => swatch.value.name)}
     </UI.Button>
   )}
 </GalleryItemsRepeater>
@@ -899,12 +885,12 @@ export function ItemsRepeaterPage(context: AppContext) {
                       ? `${swatch.value.name}, selected`
                       : swatch.value.name,
                   )}
-                  background={computed(() => swatch.value.brush)}
+                  background={computed(() => swatch.value.background)}
                   foreground={computed(() => swatch.value.foreground)}
                   onClick={() => {
                     const current = swatch.peek()
                     selectedColorName.value = current.name
-                    selectedColorBrush.value = current.brush
+                    selectedColor.value = current.background
                     context.model.recordInteraction()
                   }}
                 >
@@ -919,7 +905,7 @@ export function ItemsRepeaterPage(context: AppContext) {
             height={150}
             margin={thickness(10, 0, 0, 0)}
             automationName="ColorRectangle"
-            fill={selectedColorBrush}
+            fill={selectedColor}
             stroke={theme.primaryText}
             strokeThickness={1}
           />
@@ -1008,7 +994,9 @@ const filtered = computed(() =>
                     height={75}
                     margin={thickness(8)}
                     background={computed(
-                      () => swatches[recipe.value.id % swatches.length]!.brush,
+                      () =>
+                        swatches[recipe.value.id % swatches.length]!
+                          .background,
                     )}
                     opacity={0.8}
                   >

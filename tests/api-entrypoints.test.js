@@ -13,6 +13,7 @@ test('progressive API entrypoints expose the recommended layers', () => {
   }
 
   assert.equal(typeof entrypoints.core.signal, 'function')
+  assert.equal(typeof entrypoints.core.onBeforeCleanup, 'function')
   assert.equal(typeof entrypoints.core.For, 'function')
   assert.equal(typeof entrypoints.core.Index, 'function')
   assert.equal(typeof entrypoints.core.Show, 'function')
@@ -20,6 +21,14 @@ test('progressive API entrypoints expose the recommended layers', () => {
   assert.equal(typeof entrypoints.core.Match, 'function')
   assert.equal(
     typeof entrypoints.controls.createControls,
+    'function',
+  )
+  assert.equal(
+    typeof entrypoints.controls.symbolIcon,
+    'function',
+  )
+  assert.equal(
+    typeof entrypoints.controls.fontIcon,
     'function',
   )
   assert.equal(
@@ -31,8 +40,15 @@ test('progressive API entrypoints expose the recommended layers', () => {
     'function',
   )
   assert.equal(typeof entrypoints.winui.thickness, 'function')
+  assert.equal(typeof entrypoints.winui.ownProjected, 'function')
+  assert.equal(typeof entrypoints.winui.useProjected, 'function')
+  assert.equal(typeof entrypoints.winui.symbolIcon, 'function')
+  assert.equal(typeof entrypoints.winui.fontIcon, 'function')
   assert.equal(typeof entrypoints.winui.styles, 'object')
   assert.equal(typeof entrypoints.native.createRenderer, 'function')
+  assert.equal(typeof entrypoints.native.ownedPropertyValue, 'function')
+  assert.equal(typeof entrypoints.native.ownProjected, 'function')
+  assert.equal(typeof entrypoints.native.useProjected, 'function')
   assert.equal(typeof entrypoints.native.adapter, 'object')
   assert.equal(
     typeof entrypoints.diagnostics.createDiagnosticChannel,

@@ -224,11 +224,47 @@ export function createVirtualizedItemsControl<
             resolved.int32Type,
           )
         },
-        readItemsSourceKey: (value) => {
+        readItemsSourceKey: (value, releaseProjected) => {
           if (bindings.PropertyValue && bindings.IReference_Int32) {
-            return String(
-              bindings.IReference_Int32.from(value).value,
-            )
+            const ref = bindings.IReference_Int32.from(value)
+            let key: string
+            let readError: unknown
+            let hasReadError = false
+            try {
+              key = String(ref.value)
+            }
+            catch (error) {
+              readError = error
+              hasReadError = true
+              key = ''
+            }
+            let releaseError: unknown
+            if (
+              releaseProjected &&
+              typeof ref === 'object' &&
+              ref !== null &&
+              !Object.is(ref, value)
+            ) {
+              try {
+                releaseProjected(ref)
+              }
+              catch (error) {
+                releaseError = error
+              }
+            }
+            if (hasReadError) {
+              if (releaseError !== undefined) {
+                throw new AggregateError(
+                  [readError, releaseError],
+                  'ItemsRepeater key unboxing and reference release failed.',
+                )
+              }
+              throw readError
+            }
+            if (releaseError !== undefined) {
+              throw releaseError
+            }
+            return key
           }
           const resolved = getBoxing()
           return String(resolved.unboxObject(value))

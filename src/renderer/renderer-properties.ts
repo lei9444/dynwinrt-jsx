@@ -30,6 +30,37 @@ import {
   type RendererInspectorRuntime,
 } from './inspector'
 
+const ownedPropertyValueBrand = Symbol.for(
+  'dynwinrt-jsx.owned-property-value',
+)
+
+export interface OwnedPropertyValue<Value = unknown> {
+  readonly [ownedPropertyValueBrand]: true
+  readonly value: Value
+  readonly release?: () => void
+}
+
+export function ownedPropertyValue<Value>(
+  value: Value,
+  release?: () => void,
+): OwnedPropertyValue<Value> {
+  return {
+    [ownedPropertyValueBrand]: true,
+    value,
+    ...(release ? { release } : {}),
+  }
+}
+
+export function isOwnedPropertyValue(
+  value: unknown,
+): value is OwnedPropertyValue {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    ownedPropertyValueBrand in value
+  )
+}
+
 type ComponentPropertySetter = (
   instance: object,
   property: string,
@@ -153,11 +184,112 @@ function isEventProperty(
 }
 
 export class RendererPropertyService {
+  private readonly ownedProperties = new WeakMap<
+    object,
+    Map<string, OwnedPropertyValue>
+  >()
+  private readonly ownedCollections = new WeakMap<
+    object,
+    Map<string, OwnedPropertyValue[]>
+  >()
+
   constructor(
     private readonly options: RendererOptions,
     private readonly handleError: RendererErrorHandler,
     private readonly inspector: RendererInspectorRuntime,
   ) {}
+
+  private getReleaseProjected():
+    | ((value: object) => void)
+    | undefined {
+    const release =
+      this.options.releaseProjected ??
+      this.options.releaseNative
+    return typeof release === 'function'
+      ? (release as unknown as (value: object) => void)
+      : undefined
+  }
+
+  private releaseOwnedEntry(
+    owned: OwnedPropertyValue,
+  ): void {
+    if (owned.release) {
+      owned.release()
+      return
+    }
+    const release = this.getReleaseProjected()
+    if (
+      release &&
+      typeof owned.value === 'object' &&
+      owned.value !== null
+    ) {
+      release(owned.value)
+    }
+  }
+
+  private getOwnedPropertyMap(
+    target: object,
+    scope: ReactiveScope,
+  ): Map<string, OwnedPropertyValue> {
+    let map = this.ownedProperties.get(target)
+    if (!map) {
+      map = new Map()
+      this.ownedProperties.set(target, map)
+      runInScope(scope, () => {
+        onCleanup(() => {
+          const entries = [...map!.values()].reverse()
+          map!.clear()
+          this.ownedProperties.delete(target)
+          let firstError: unknown
+          for (const entry of entries) {
+            try {
+              this.releaseOwnedEntry(entry)
+            }
+            catch (error) {
+              firstError ??= error
+            }
+          }
+          if (firstError !== undefined) {
+            throw firstError
+          }
+        })
+      })
+    }
+    return map
+  }
+
+  private getOwnedCollectionMap(
+    target: object,
+    scope: ReactiveScope,
+  ): Map<string, OwnedPropertyValue[]> {
+    let map = this.ownedCollections.get(target)
+    if (!map) {
+      map = new Map()
+      this.ownedCollections.set(target, map)
+      runInScope(scope, () => {
+        onCleanup(() => {
+          const groups = [...map!.values()].reverse()
+          map!.clear()
+          this.ownedCollections.delete(target)
+          let firstError: unknown
+          for (const group of groups) {
+            for (const entry of [...group].reverse()) {
+              try {
+                this.releaseOwnedEntry(entry)
+              }
+              catch (error) {
+                firstError ??= error
+              }
+            }
+          }
+          if (firstError !== undefined) {
+            throw firstError
+          }
+        })
+      })
+    }
+    return map
+  }
 
   applyProperties(
     target: object,
@@ -519,7 +651,7 @@ export class RendererPropertyService {
     )
   }
 
-  private assignProperty(
+  private assignPropertyCore(
     target: object,
     property: string,
     value: unknown,
@@ -528,94 +660,156 @@ export class RendererPropertyService {
     controlledBinding: ControlledPropertyBinding | undefined,
     scope: ReactiveScope,
   ): void {
-    try {
-      if (adapter?.kind === 'collection') {
-        const values = requireNativeArray(value, property)
-        const mapped = adapter.map
-          ? values.map((item, index) =>
-              adapter.map!(item, index, target),
+    if (adapter?.kind === 'collection') {
+      const values = requireNativeArray(value, property)
+      const mappedValues: unknown[] = []
+      const newOwned: OwnedPropertyValue[] = []
+      const releaseList = (
+        entries: readonly OwnedPropertyValue[],
+      ): unknown => {
+        let firstError: unknown
+        for (const entry of [...entries].reverse()) {
+          try {
+            this.releaseOwnedEntry(entry)
+          }
+          catch (failure) {
+            firstError ??= failure
+          }
+        }
+        return firstError
+      }
+      try {
+        if (adapter.map) {
+          for (let index = 0; index < values.length; index += 1) {
+            const converted = adapter.map(
+              values[index],
+              index,
+              target,
             )
-          : values
+            if (isOwnedPropertyValue(converted)) {
+              newOwned.push(converted)
+              mappedValues.push(converted.value)
+            }
+            else {
+              mappedValues.push(converted)
+            }
+          }
+        }
+        else {
+          mappedValues.push(...values)
+        }
         replaceNativeCollection(
           adapter.get(target),
-          mapped,
+          mappedValues,
           adapter.label ??
             `${target.constructor.name}.${property}`,
         )
-        return
       }
-
-      if (adapter?.kind === 'property') {
-        if (adapter.coerce) {
-          value = adapter.coerce(value, target)
-        }
-        if (adapter.controlled) {
-          if (controlledBinding) {
-            controlledBinding.desiredValue = value
-            controlledBinding.hasDesiredValue = true
-            controlledBinding.revision += 1
-          }
-          this.writeControlledProperty(
-            target,
-            property,
-            value,
-            adapter.controlled,
-            controlledBinding?.suppressor,
+      catch (error) {
+        const rollbackError = releaseList(newOwned)
+        if (rollbackError !== undefined) {
+          throw new AggregateError(
+            [error, rollbackError],
+            `${target.constructor.name}.${property} collection update and owned value rollback failed.`,
           )
-          return
         }
-        if (adapter.set) {
-          adapter.set(target, value)
-          return
+        throw error
+      }
+
+      const previousOwned =
+        this.ownedCollections.get(target)?.get(property) ?? []
+      if (scope.disposed) {
+        const disposeError = releaseList(newOwned)
+        if (disposeError !== undefined) {
+          throw disposeError
         }
-      }
-
-      if (componentSetter?.(target, property, value)) {
         return
       }
-
-      const namedSetter =
-        this.options.propertySetters?.[property]
-      if (namedSetter) {
-        namedSetter(target, value, scope)
-        return
-      }
-
-      if (
-        this.options.setProperty?.(
-          target,
+      if (newOwned.length > 0) {
+        this.getOwnedCollectionMap(target, scope).set(
           property,
-          value,
+          newOwned,
         )
-      ) {
-        return
       }
-
-      if (property in target) {
-        ;(target as Record<string, unknown>)[property] = value
-        return
+      else {
+        this.ownedCollections.get(target)?.delete(property)
       }
-
-      if (this.options.onUnknownProperty) {
-        this.options.onUnknownProperty(
-          target,
-          property,
-          value,
-        )
-        return
-      }
-
-      throw new Error(
-        `Unknown JSX property ${target.constructor.name}.${property}.`,
+      const retained = new Set(
+        newOwned.map((entry) => entry.value),
       )
+      const toRelease = previousOwned.filter(
+        (entry) => !retained.has(entry.value),
+      )
+      const releaseError = releaseList(toRelease)
+      if (releaseError !== undefined) {
+        throw releaseError
+      }
+      return
     }
-    catch (error) {
-      this.handleError(error, {
-        phase: 'property',
+
+    if (adapter?.kind === 'property') {
+      if (adapter.coerce) {
+        value = adapter.coerce(value, target)
+      }
+      if (adapter.controlled) {
+        if (controlledBinding) {
+          controlledBinding.desiredValue = value
+          controlledBinding.hasDesiredValue = true
+          controlledBinding.revision += 1
+        }
+        this.writeControlledProperty(
+          target,
+          property,
+          value,
+          adapter.controlled,
+          controlledBinding?.suppressor,
+        )
+        return
+      }
+      if (adapter.set) {
+        adapter.set(target, value)
+        return
+      }
+    }
+
+    if (componentSetter?.(target, property, value)) {
+      return
+    }
+
+    const namedSetter =
+      this.options.propertySetters?.[property]
+    if (namedSetter) {
+      namedSetter(target, value, scope)
+      return
+    }
+
+    if (
+      this.options.setProperty?.(
         target,
         property,
-      }, scope)
+        value,
+      )
+    ) {
+      return
     }
+
+    if (property in target) {
+      ;(target as Record<string, unknown>)[property] = value
+      return
+    }
+
+    if (this.options.onUnknownProperty) {
+      this.options.onUnknownProperty(
+        target,
+        property,
+        value,
+      )
+      return
+    }
+
+    throw new Error(
+      `Unknown JSX property ${target.constructor.name}.${property}.`,
+    )
   }
 
   private resolveAndAssignProperty(
@@ -634,13 +828,19 @@ export class RendererPropertyService {
       property,
       name: phase,
     })
-    let value: unknown
+    const previousOwned =
+      this.ownedProperties.get(target)?.get(property)
+    let resolved: {
+      readonly value: unknown
+      readonly owned: OwnedPropertyValue | undefined
+    }
     try {
-      value = this.resolvePropertyValue(
+      resolved = this.resolvePropertyValue(
         target,
         property,
         source,
         scope,
+        previousOwned,
       )
     }
     catch (error) {
@@ -651,15 +851,100 @@ export class RendererPropertyService {
       }, scope)
       return
     }
-    this.assignProperty(
-      target,
-      property,
-      value,
-      componentSetter,
-      adapter,
-      controlledBinding,
-      scope,
-    )
+    try {
+      this.assignPropertyCore(
+        target,
+        property,
+        resolved.value,
+        componentSetter,
+        adapter,
+        controlledBinding,
+        scope,
+      )
+    }
+    catch (error) {
+      let releaseError: unknown
+      if (
+        resolved.owned &&
+        !Object.is(resolved.owned.value, previousOwned?.value)
+      ) {
+        try {
+          this.releaseOwnedEntry(resolved.owned)
+        }
+        catch (failure) {
+          releaseError = failure
+        }
+      }
+      this.handleError(
+        releaseError === undefined
+          ? error
+          : new AggregateError(
+              [error, releaseError],
+              `${target.constructor.name}.${property} assignment and owned value rollback failed.`,
+            ),
+        {
+          phase: 'property',
+          target,
+          property,
+        },
+        scope,
+      )
+      return
+    }
+
+    if (scope.disposed) {
+      if (
+        resolved.owned &&
+        !Object.is(resolved.owned.value, previousOwned?.value)
+      ) {
+        try {
+          this.releaseOwnedEntry(resolved.owned)
+        }
+        catch (releaseError) {
+          this.handleError(releaseError, {
+            phase: 'property',
+            target,
+            property,
+          }, scope)
+        }
+      }
+      return
+    }
+
+    if (resolved.owned) {
+      this.getOwnedPropertyMap(target, scope).set(
+        property,
+        resolved.owned,
+      )
+      if (
+        previousOwned &&
+        !Object.is(previousOwned.value, resolved.owned.value)
+      ) {
+        try {
+          this.releaseOwnedEntry(previousOwned)
+        }
+        catch (releaseError) {
+          this.handleError(releaseError, {
+            phase: 'property',
+            target,
+            property,
+          }, scope)
+        }
+      }
+    }
+    else if (previousOwned) {
+      this.ownedProperties.get(target)?.delete(property)
+      try {
+        this.releaseOwnedEntry(previousOwned)
+      }
+      catch (releaseError) {
+        this.handleError(releaseError, {
+          phase: 'property',
+          target,
+          property,
+        }, scope)
+      }
+    }
   }
 
   private writeControlledProperty(
@@ -715,7 +1000,11 @@ export class RendererPropertyService {
     property: string,
     source: unknown,
     scope: ReactiveScope,
-  ): unknown {
+    previousOwned: OwnedPropertyValue | undefined,
+  ): {
+    readonly value: unknown
+    readonly owned: OwnedPropertyValue | undefined
+  } {
     let value = source
 
     if (isResourceReference(value)) {
@@ -745,21 +1034,93 @@ export class RendererPropertyService {
       }
     }
 
+    const conversionContext = {
+      previousOwned: previousOwned?.value,
+      releaseProjected: this.getReleaseProjected(),
+      scope,
+    }
+    let owned: OwnedPropertyValue | undefined
+
     const namedConverter =
       this.options.propertyConverters?.[property]
     if (namedConverter) {
-      value = namedConverter(target, value, property)
-    }
-
-    if (this.options.convertProperty) {
-      value = this.options.convertProperty(
+      const converted = namedConverter(
         target,
         value,
         property,
+        conversionContext,
       )
+      if (isOwnedPropertyValue(converted)) {
+        owned = converted
+        value = converted.value
+      }
+      else {
+        value = converted
+      }
     }
 
-    return value
+    if (this.options.convertProperty) {
+      const intermediateOwned = owned
+      let converted: unknown
+      try {
+        converted = this.options.convertProperty(
+          target,
+          value,
+          property,
+          conversionContext,
+        )
+      }
+      catch (error) {
+        if (
+          intermediateOwned &&
+          !Object.is(intermediateOwned.value, previousOwned?.value)
+        ) {
+          let releaseError: unknown
+          try {
+            this.releaseOwnedEntry(intermediateOwned)
+          }
+          catch (failure) {
+            releaseError = failure
+          }
+          if (releaseError !== undefined) {
+            throw new AggregateError(
+              [error, releaseError],
+              `${target.constructor.name}.${property} conversion and owned value rollback failed.`,
+            )
+          }
+        }
+        throw error
+      }
+      if (isOwnedPropertyValue(converted)) {
+        if (
+          intermediateOwned &&
+          !Object.is(intermediateOwned.value, converted.value) &&
+          !Object.is(intermediateOwned.value, previousOwned?.value)
+        ) {
+          this.releaseOwnedEntry(intermediateOwned)
+        }
+        owned = converted
+        value = converted.value
+      }
+      else {
+        if (
+          intermediateOwned &&
+          !Object.is(converted, intermediateOwned.value) &&
+          !Object.is(intermediateOwned.value, previousOwned?.value)
+        ) {
+          this.releaseOwnedEntry(intermediateOwned)
+        }
+        if (
+          intermediateOwned &&
+          !Object.is(converted, intermediateOwned.value)
+        ) {
+          owned = undefined
+        }
+        value = converted
+      }
+    }
+
+    return { value, owned }
   }
 
   private bindControlledProperties(

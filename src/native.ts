@@ -29,10 +29,14 @@ export {
 
 export {
   createRenderer,
+  isOwnedPropertyValue,
+  ownedPropertyValue,
   Renderer,
   type NativeCollection,
+  type NativePropertyConversionContext,
   type NativePropertyConverter,
   type NativePropertySetter,
+  type OwnedPropertyValue,
   type RenderHandle,
   type RendererErrorContext,
   type RendererDiagnostics,
@@ -59,8 +63,14 @@ export {
 export {
   createProjectedOwnership,
   createProjectedValueOwner,
+  ownProjected,
   ownProjectedValue,
+  provideProjectedScope,
+  sameProjectedObject,
+  useProjected,
+  type ProjectedLifetimeScopeLike,
   type ProjectedOwnership,
+  type ProjectedScopeRuntime,
   type ProjectedValueOwner,
 } from './runtime/projected-owner'
 

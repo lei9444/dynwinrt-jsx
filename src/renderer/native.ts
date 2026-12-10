@@ -1,5 +1,7 @@
 import type { MaybeSignal } from '../core/reactive'
+import type { WinUIIconDescriptor } from '../winui/icons'
 import type { ResourceReference } from '../winui/resource'
+import type { WinUIColor } from '../winui/winui'
 import type { WinUIResourceOverrides } from '../winui/winui-resources'
 import { createVNode, type Child, type Key, type VNode } from '../core/vnode'
 import type {
@@ -130,6 +132,22 @@ type PrimitiveTextPropertyKey =
   | 'onContent'
   | 'offContent'
 
+type BrushPropertyKey =
+  | 'background'
+  | 'foreground'
+  | 'borderBrush'
+  | 'fill'
+  | 'stroke'
+
+type IconPropertyKey =
+  | 'icon'
+  | 'queryIcon'
+
+type AcceptsObjectValue<Value> =
+  [Extract<NonNullable<Value>, object>] extends [never]
+    ? false
+    : true
+
 export type NativeValueForProperty<
   Key extends string,
   Value,
@@ -140,6 +158,27 @@ export type NativeValueForProperty<
   | (
       Key extends PrimitiveTextPropertyKey
         ? string | number | bigint
+        : never
+    )
+  | (
+      Key extends BrushPropertyKey
+        ? AcceptsObjectValue<Value> extends true
+          ? WinUIColor
+          : never
+        : never
+    )
+  | (
+      Key extends 'fontFamily'
+        ? AcceptsObjectValue<Value> extends true
+          ? string
+          : never
+        : never
+    )
+  | (
+      Key extends IconPropertyKey
+        ? AcceptsObjectValue<Value> extends true
+          ? WinUIIconDescriptor
+          : never
         : never
     )
 

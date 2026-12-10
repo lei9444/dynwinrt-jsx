@@ -3,11 +3,12 @@ import {
   Show,
   computed,
   cornerRadius,
-  createSymbolIcon,
   gridLength,
   onCleanup,
+  ownProjected,
   signal,
   styles,
+  symbolIcon,
   theme,
   thickness,
   type RefObject,
@@ -23,7 +24,6 @@ import {
   Orientation,
   releaseProjected,
   Symbol,
-  SymbolIcon,
   TextTrimming,
   TextWrapping,
   UniformGridLayout,
@@ -213,17 +213,12 @@ export function IconographyPage(context: AppContext) {
         ? '1 icon found.'
         : `${count} icons found.`
   })
-  const layout = context.createProjected(
-    () => new UniformGridLayout(),
-  )
+  const layout = ownProjected(new UniformGridLayout())
   layout.minItemWidth = 96
   layout.minItemHeight = 96
   layout.minColumnSpacing = 8
   layout.minRowSpacing = 8
   layout.orientation = Orientation.Horizontal
-  const queryIcon = context.createProjected(
-    () => createSymbolIcon(SymbolIcon, Symbol.Find),
-  )
   let loadQueued = false
   const loadIcons = () => {
     if (iconsLoaded.value || loadQueued) {
@@ -271,7 +266,7 @@ export function IconographyPage(context: AppContext) {
           margin={thickness(0, 16, 0, 0)}
           horizontalAlignment={HorizontalAlignment.Left}
           placeholderText="Search icons by name, code, or tags"
-          queryIcon={queryIcon}
+          queryIcon={symbolIcon(Symbol.Find)}
           text={search}
           onTextChanged={(sender) => {
             search.value = sender.text

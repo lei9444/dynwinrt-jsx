@@ -5,6 +5,7 @@ export {
   createScope,
   effect,
   isSignal,
+  onBeforeCleanup,
   onCleanup,
   onMount,
   readSignal,
@@ -207,7 +208,13 @@ export {
 export {
   createFontIcon,
   createSymbolIcon,
+  fontIcon,
+  symbolIcon,
+  type FontIconDescriptor,
+  type FontIconDescriptorOptions,
   type FontIconOptions,
+  type SymbolIconDescriptor,
+  type WinUIIconDescriptor,
 } from './winui/icons'
 
 export {
@@ -360,8 +367,14 @@ export {
 export {
   createProjectedOwnership,
   createProjectedValueOwner,
+  ownProjected,
   ownProjectedValue,
+  provideProjectedScope,
+  sameProjectedObject,
+  useProjected,
+  type ProjectedLifetimeScopeLike,
   type ProjectedOwnership,
+  type ProjectedScopeRuntime,
   type ProjectedValueOwner,
 } from './runtime/projected-owner'
 
@@ -373,10 +386,14 @@ export {
 
 export {
   createRenderer,
+  isOwnedPropertyValue,
+  ownedPropertyValue,
   Renderer,
   type NativeCollection,
+  type NativePropertyConversionContext,
   type NativePropertyConverter,
   type NativePropertySetter,
+  type OwnedPropertyValue,
   type RenderHandle,
   type RendererErrorContext,
   type RendererDiagnostics,
