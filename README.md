@@ -358,7 +358,7 @@ an independently consumable framework.
 - Standard TypeScript automatic JSX runtime and fragments
 - Typed native properties and events inferred from generated dynwinrt classes
 - Deterministic signals, computed values, effects, batching, roots, and scoped cleanup
-- Function components, refs, `onMount()`, and `onCleanup()`
+- Function components, refs, `onMount()`, `onBeforeCleanup()`, and `onCleanup()`
 - Context providers scoped to native subtrees
 - Signal-native nested routing with owned outlets and in-memory history
 - `Show`, `Switch`/`Match`, signal-first keyed `For`, positional `Index`,
@@ -545,10 +545,19 @@ const accent = createSolidColorBrush(
 )
 
 <UI.Image source={logo} />
-<UI.TextBlock foreground={accent} fontFamily={
-  createFontFamily(FontFamily, 'Segoe UI Variable Text')
-} />
+<UI.TextBlock
+  foreground={color(0, 120, 212)}
+  fontFamily="Segoe UI Variable Text"
+/>
+<UI.AppBarButton icon={symbolIcon(Symbol.Add)} label="Add" />
 ```
+
+Brush properties (`background`, `foreground`, `borderBrush`, `fill`, `stroke`)
+accept `color(...)`, `fontFamily` accepts a string, and `icon` / `queryIcon`
+accept `symbolIcon(...)` or `fontIcon(...)`. The WinUI renderer converts those
+declarative values into native WinRT objects and automatically releases previous
+converted instances on reactive updates and unmount, while leaving user-passed
+native objects untouched.
 
 `BitmapImage` is the constructible `ImageSource` implementation.
 `createBitmapIcon()` accepts the same generated `Uri` object. For other
@@ -1058,36 +1067,32 @@ false and a later `dispose()` retries the same resource. Cleanup must be
 synchronous; Promise-returning callbacks are rejected.
 
 For a projected object that is already available, use
-`createProjectedValueOwner()` directly. `ownProjectedValue()` additionally
-registers disposal with the current component scope:
+`ownProjected()` or `useProjected()` directly inside any component or
+control-flow branch rendered by `defineWinUIApp()` or a renderer configured
+with `releaseProjected` / `releaseNative`:
 
-```ts
-const brush = ownProjectedValue(
-  new SolidColorBrush(),
-  releaseProjected,
-)
-```
-
-Manual projected owners are idempotent after success and remain retryable when
-release throws. Release callbacks must be synchronous.
-
-`defineWinUIApp()` binds these operations to the generated
-`releaseProjected()` function. Pass `createProjectedOwner`, `ownProjected`, and
-`createProjected` from its context into application components:
-
-```ts
-function Page(context: AppContext) {
-  const brush = context.createProjected(
-    () => new SolidColorBrush(),
-  )
-  return <UI.Border background={brush} />
+```tsx
+function Page() {
+  const layout = ownProjected(new UniformGridLayout())
+  const backdrop = useProjected(() => {
+    const mica = new MicaBackdrop()
+    mica.kind = MicaKind.Base
+    return mica
+  })
+  return <UI.SystemBackdropElement systemBackdrop={backdrop} />
 }
 ```
 
-`ownProjected()` and `createProjected()` register with the current component
-or effect scope. Calling them outside a reactive scope releases the new value
-before reporting the scope error. Use `createProjectedOwner()` for manual,
-retryable ordering.
+Both helpers bind automatically to the active reactive scope and release on
+unmount (and automatically use `ProjectedLifetimeScope.createChildScope()` when
+the runtime provides tree-scoped lifetime scopes). Use `onBeforeCleanup()` when
+teardown must detach native state while child refs are still live and attached
+(before `ref(null)` and `releaseNative()`). For explicit manual owners outside
+a renderer scope, `createProjectedValueOwner()`, `ownProjectedValue()`, and
+`provideProjectedScope()` remain available.
+
+Manual projected owners are idempotent after success and remain retryable when
+release throws. Release callbacks must be synchronous.
 
 Use `createListViewControl()` when JSX children should populate native
 `items`, with owned `header` and `footer` slots:

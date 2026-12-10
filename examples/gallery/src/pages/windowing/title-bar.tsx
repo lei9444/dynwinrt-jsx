@@ -1,10 +1,11 @@
 import {
   Show,
   computed,
-  createSymbolIcon,
   gridLength,
+  ownProjected,
   signal,
   styles,
+  symbolIcon,
   theme,
   thickness,
   tokens,
@@ -19,7 +20,6 @@ import {
   ImageIconSource,
   Orientation,
   Symbol,
-  SymbolIcon,
   TextAlignment,
   TextWrapping,
   TitleBar,
@@ -49,8 +49,12 @@ import {
 } from './shared'
 
 function createTitleBarIcon() {
-  const icon = new ImageIconSource()
-  icon.imageSource = loadGalleryBitmap('GalleryAppIcon.png', 20)
+  const icon = ownProjected(new ImageIconSource())
+  icon.imageSource = loadGalleryBitmap(
+    'GalleryAppIcon.png',
+    20,
+    ownProjected,
+  )
   return icon
 }
 
@@ -156,10 +160,7 @@ export function TitleBarPage(context: AppContext) {
                   horizontalAlignment={HorizontalAlignment.Stretch}
                   verticalAlignment={VerticalAlignment.Center}
                   placeholderText="Search..."
-                  queryIcon={createSymbolIcon(
-                    SymbolIcon,
-                    Symbol.Find,
-                  )}
+                  queryIcon={symbolIcon(Symbol.Find)}
                 />
                 <UI.StackPanel
                   gridColumn={1}

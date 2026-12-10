@@ -609,3 +609,163 @@ test('event callbacks return undefined to native delegates and route rejected th
   assert.equal(errors[0].context.property, 'onClick')
   handle.dispose()
 })
+
+test('onBeforeCleanup executes while native refs are still alive and before ref(null), releaseNative, and onCleanup', () => {
+  const { onBeforeCleanup, onMount } = require('../dist')
+  const events = []
+  const released = new Set()
+
+  const renderer = createRenderer({
+    releaseNative(value) {
+      released.add(value)
+      events.push(`release:${value.constructor.name}`)
+    },
+  })
+
+  function Inner() {
+    const buttonRef = { current: null }
+    onBeforeCleanup(() => {
+      events.push([
+        'inner-before-1',
+        buttonRef.current !== null,
+        released.has(buttonRef.current),
+      ])
+    })
+    onBeforeCleanup(() => {
+      events.push([
+        'inner-before-2',
+        buttonRef.current !== null,
+        released.has(buttonRef.current),
+      ])
+    })
+    onMount(() => {
+      onBeforeCleanup(() => {
+        events.push([
+          'inner-mount-before',
+          buttonRef.current !== null,
+          released.has(buttonRef.current),
+        ])
+      })
+    })
+    onCleanup(() => {
+      events.push('inner-cleanup')
+    })
+    return jsx(Controls.Button, {
+      ref(value) {
+        buttonRef.current = value
+        events.push(`ref:${value ? 'set' : 'null'}`)
+      },
+    })
+  }
+
+  function Outer() {
+    onBeforeCleanup(() => {
+      events.push('outer-before')
+    })
+    onCleanup(() => {
+      events.push('outer-cleanup')
+    })
+    return jsx(Controls.Panel, {
+      children: jsx(Inner, {}),
+    })
+  }
+
+  const window = new FakeWindow()
+  const handle = renderer.render(jsx(Outer, {}), window)
+  events.length = 0
+
+  handle.dispose()
+
+  const outerBeforeIdx = events.indexOf('outer-before')
+  const innerMountBeforeIdx = events.findIndex(
+    (entry) => Array.isArray(entry) && entry[0] === 'inner-mount-before',
+  )
+  const innerBefore2Idx = events.findIndex(
+    (entry) => Array.isArray(entry) && entry[0] === 'inner-before-2',
+  )
+  const innerBefore1Idx = events.findIndex(
+    (entry) => Array.isArray(entry) && entry[0] === 'inner-before-1',
+  )
+  const refNullIdx = events.indexOf('ref:null')
+  const releaseButtonIdx = events.indexOf('release:FakeButton')
+  const innerCleanupIdx = events.indexOf('inner-cleanup')
+  const outerCleanupIdx = events.indexOf('outer-cleanup')
+
+  // Every onBeforeCleanup observed a live, non-released ref!
+  assert.deepEqual(events[innerMountBeforeIdx], ['inner-mount-before', true, false])
+  assert.deepEqual(events[innerBefore2Idx], ['inner-before-2', true, false])
+  assert.deepEqual(events[innerBefore1Idx], ['inner-before-1', true, false])
+
+  // Strict ordering: outer before -> inner before (LIFO) -> ref(null) -> releaseNative, and onCleanup stays bottom-up.
+  assert.ok(outerBeforeIdx < innerMountBeforeIdx)
+  assert.ok(innerMountBeforeIdx < innerBefore2Idx)
+  assert.ok(innerBefore2Idx < innerBefore1Idx)
+  assert.ok(innerBefore1Idx < refNullIdx)
+  assert.ok(refNullIdx < releaseButtonIdx)
+  assert.ok(innerBefore1Idx < innerCleanupIdx)
+  assert.ok(innerCleanupIdx < outerCleanupIdx)
+})
+
+test('onBeforeCleanup runs with live refs inside Show and For branch disposal', () => {
+  const { onBeforeCleanup } = require('../dist')
+  const visible = signal(true)
+  const items = signal([{ id: 1 }])
+  const observed = []
+  const released = new Set()
+
+  const renderer = createRenderer({
+    releaseNative(value) {
+      released.add(value)
+    },
+  })
+
+  function ShowChild() {
+    const ref = { current: null }
+    onBeforeCleanup(() => {
+      observed.push([
+        'show',
+        ref.current !== null,
+        released.has(ref.current),
+      ])
+    })
+    return jsx(Controls.TextBlock, { ref, text: 'Shown' })
+  }
+
+  const window = new FakeWindow()
+  const handle = renderer.render(
+    jsxs(Controls.Panel, {
+      children: [
+        jsx(Show, {
+          when: visible,
+          children: () => jsx(ShowChild, {}),
+        }),
+        jsx(For, {
+          each: items,
+          key: (item) => item.id,
+          children: () => {
+            const ref = { current: null }
+            onBeforeCleanup(() => {
+              observed.push([
+                'for',
+                ref.current !== null,
+                released.has(ref.current),
+              ])
+            })
+            return jsx(Controls.TextBlock, { ref, text: 'Item' })
+          },
+        }),
+      ],
+    }),
+    window,
+  )
+
+  visible.value = false
+  items.value = []
+
+  assert.deepEqual(observed, [
+    ['show', true, false],
+    ['for', true, false],
+  ])
+  handle.dispose()
+})
+

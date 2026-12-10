@@ -155,7 +155,10 @@ export interface NativeItemsRepeaterAdapter<Instance> {
     factory: NativeItemsRepeaterFactory,
   ) => unknown
   readonly createItemsSourceValue: (key: string) => unknown
-  readonly readItemsSourceKey: (value: unknown) => string
+  readonly readItemsSourceKey: (
+    value: unknown,
+    releaseProjected?: (value: object) => void,
+  ) => string
   readonly createItemsSource: (
     values: readonly unknown[],
   ) => NativeCollection & object

@@ -786,6 +786,21 @@
           "signature": "import(\"<repo>/src/winui/values\").FontFamilyConstructor<Instance>"
         },
         {
+          "name": "fontIcon",
+          "kind": "function",
+          "signature": "(glyph: string, options?: import(\"<repo>/src/winui/icons\").FontIconDescriptorOptions): import(\"<repo>/src/winui/icons\").FontIconDescriptor"
+        },
+        {
+          "name": "FontIconDescriptor",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/icons\").FontIconDescriptor"
+        },
+        {
+          "name": "FontIconDescriptorOptions",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/icons\").FontIconDescriptorOptions"
+        },
+        {
           "name": "FontIconOptions",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/icons\").FontIconOptions<FontFamily>"
@@ -894,6 +909,11 @@
           "name": "isDiagnosticProtocolRecord",
           "kind": "function",
           "signature": "(value: unknown): value is import(\"<repo>/src/runtime/diagnostics\").DiagnosticProtocolRecord"
+        },
+        {
+          "name": "isOwnedPropertyValue",
+          "kind": "function",
+          "signature": "(value: unknown): value is import(\"<repo>/src/renderer/renderer-properties\").OwnedPropertyValue"
         },
         {
           "name": "isSignal",
@@ -1121,9 +1141,14 @@
           "signature": "import(\"<repo>/src/renderer/adapters\").NativePropertyAdapter<Instance>"
         },
         {
+          "name": "NativePropertyConversionContext",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/renderer\").NativePropertyConversionContext"
+        },
+        {
           "name": "NativePropertyConverter",
           "kind": "type",
-          "signature": "(target: object, value: unknown, property: string): unknown"
+          "signature": "(target: object, value: unknown, property: string, context?: import(\"<repo>/src/renderer/renderer\").NativePropertyConversionContext): unknown"
         },
         {
           "name": "NativePropertyMode",
@@ -1206,6 +1231,11 @@
           "signature": "import(\"<repo>/src/winui/navigation\").NavigationViewControlBindings<NavigationView>"
         },
         {
+          "name": "onBeforeCleanup",
+          "kind": "function",
+          "signature": "(cleanup: import(\"<repo>/src/core/reactive\").Cleanup): import(\"<repo>/src/core/reactive\").Cleanup"
+        },
+        {
           "name": "onCleanup",
           "kind": "function",
           "signature": "(cleanup: import(\"<repo>/src/core/reactive\").Cleanup): import(\"<repo>/src/core/reactive\").Cleanup"
@@ -1239,6 +1269,21 @@
           "name": "OutletProps",
           "kind": "interface",
           "signature": "import(\"<repo>/src/core/router\").OutletProps"
+        },
+        {
+          "name": "ownedPropertyValue",
+          "kind": "function",
+          "signature": "<Value>(value: Value, release?: () => void): import(\"<repo>/src/renderer/renderer-properties\").OwnedPropertyValue<Value>"
+        },
+        {
+          "name": "OwnedPropertyValue",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/renderer-properties\").OwnedPropertyValue<Value>"
+        },
+        {
+          "name": "ownProjected",
+          "kind": "function",
+          "signature": "<Value extends object>(value: Value): Value | <Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value"
         },
         {
           "name": "ownProjectedValue",
@@ -1301,14 +1346,29 @@
           "signature": "import(\"<repo>/src/core/vnode\").PrimitiveChild"
         },
         {
+          "name": "ProjectedLifetimeScopeLike",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/projected-owner\").ProjectedLifetimeScopeLike"
+        },
+        {
           "name": "ProjectedOwnership",
           "kind": "interface",
           "signature": "import(\"<repo>/src/runtime/projected-owner\").ProjectedOwnership"
         },
         {
+          "name": "ProjectedScopeRuntime",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/projected-owner\").ProjectedScopeRuntime<ReleaseValue>"
+        },
+        {
           "name": "ProjectedValueOwner",
           "kind": "interface",
           "signature": "import(\"<repo>/src/runtime/projected-owner\").ProjectedValueOwner<Value>"
+        },
+        {
+          "name": "provideProjectedScope",
+          "kind": "function",
+          "signature": "(runtime: import(\"<repo>/src/runtime/projected-owner\").ProjectedScopeRuntime): void"
         },
         {
           "name": "ReactiveDependencyInspection",
@@ -1631,6 +1691,11 @@
           "signature": "<T>(scope: import(\"<repo>/src/core/reactive\").ReactiveScope, callback: () => T): T"
         },
         {
+          "name": "sameProjectedObject",
+          "kind": "function",
+          "signature": "(left: unknown, right: unknown, compare?: (left: unknown, right: unknown) => boolean): boolean"
+        },
+        {
           "name": "ScrollViewerController",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/scroll-viewer\").ScrollViewerController<Instance>"
@@ -1911,6 +1976,16 @@
           "signature": "import(\"<repo>/src/core/control-flow\").SwitchProps"
         },
         {
+          "name": "symbolIcon",
+          "kind": "function",
+          "signature": "(symbol: number): import(\"<repo>/src/winui/icons\").SymbolIconDescriptor"
+        },
+        {
+          "name": "SymbolIconDescriptor",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/icons\").SymbolIconDescriptor"
+        },
+        {
           "name": "TeachingTipController",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/overlays\").TeachingTipController<Native>"
@@ -1979,6 +2054,11 @@
           "name": "useContext",
           "kind": "function",
           "signature": "<Value>(context: import(\"<repo>/src/core/context\").Context<Value>): Value"
+        },
+        {
+          "name": "useProjected",
+          "kind": "function",
+          "signature": "<Value extends object>(factory: () => Value): Value | <Value extends object, Result = void>(factory: () => Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value"
         },
         {
           "name": "useRoute",
@@ -2089,6 +2169,11 @@
           "name": "WinUIGridUnitType",
           "kind": "type",
           "signature": "import(\"<repo>/src/winui/grid\").WinUIGridUnitType"
+        },
+        {
+          "name": "WinUIIconDescriptor",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/winui/icons\").WinUIIconDescriptor"
         },
         {
           "name": "WinUIRendererCapabilities",
@@ -2439,6 +2524,11 @@
           "name": "MaybeSignal",
           "kind": "type",
           "signature": "import(\"<repo>/src/core/reactive\").MaybeSignal<T>"
+        },
+        {
+          "name": "onBeforeCleanup",
+          "kind": "function",
+          "signature": "(cleanup: import(\"<repo>/src/core/reactive\").Cleanup): import(\"<repo>/src/core/reactive\").Cleanup"
         },
         {
           "name": "onCleanup",
@@ -2916,6 +3006,21 @@
           "signature": "import(\"<repo>/src/winui/focus\").FocusTarget<Value>"
         },
         {
+          "name": "fontIcon",
+          "kind": "function",
+          "signature": "(glyph: string, options?: import(\"<repo>/src/winui/icons\").FontIconDescriptorOptions): import(\"<repo>/src/winui/icons\").FontIconDescriptor"
+        },
+        {
+          "name": "FontIconDescriptor",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/icons\").FontIconDescriptor"
+        },
+        {
+          "name": "FontIconDescriptorOptions",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/icons\").FontIconDescriptorOptions"
+        },
+        {
           "name": "FontIconOptions",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/icons\").FontIconOptions<FontFamily>"
@@ -3286,6 +3391,16 @@
           "signature": "<Native extends import(\"<repo>/src/winui/overlays\").PopupLike<ClosedArgs>, ClosedArgs = unknown>(renderer: import(\"<repo>/src/index\").Renderer, popup: Native, content: import(\"<repo>/src/core\").Child, options?: import(\"<repo>/src/winui/overlays\").PopupOptions<ClosedArgs>): import(\"<repo>/src/winui/overlays\").PopupController<Native>"
         },
         {
+          "name": "symbolIcon",
+          "kind": "function",
+          "signature": "(symbol: number): import(\"<repo>/src/winui/icons\").SymbolIconDescriptor"
+        },
+        {
+          "name": "SymbolIconDescriptor",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/icons\").SymbolIconDescriptor"
+        },
+        {
           "name": "TeachingTipController",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/overlays\").TeachingTipController<Native>"
@@ -3344,6 +3459,11 @@
           "name": "WinUIGridUnitType",
           "kind": "type",
           "signature": "import(\"<repo>/src/winui/grid\").WinUIGridUnitType"
+        },
+        {
+          "name": "WinUIIconDescriptor",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/winui/icons\").WinUIIconDescriptor"
         }
       ]
     },
@@ -3401,6 +3521,21 @@
           "signature": "<Instance>(constructorType: import(\"<repo>/src/winui/values\").FontFamilyConstructor<Instance>, familyName: string): Instance"
         },
         {
+          "name": "createFontIcon",
+          "kind": "function",
+          "signature": "<Icon extends FontIconInstance<FontFamily>, FontFamily>(constructorType: import(\"<repo>/src/controls\").NativeConstructor<Icon>, glyph: string, options?: import(\"<repo>/src/winui/icons\").FontIconOptions<FontFamily>): Icon"
+        },
+        {
+          "name": "createProjectedOwnership",
+          "kind": "function",
+          "signature": "<ReleaseValue = object, Result = void>(release: Extract<Result, PromiseLike<unknown>> extends never ? import(\"<repo>/src/runtime/projected-owner\").ProjectedReleaseCallback<ReleaseValue, Result> : never): import(\"<repo>/src/runtime/projected-owner\").ProjectedOwnership"
+        },
+        {
+          "name": "createProjectedValueOwner",
+          "kind": "function",
+          "signature": "<Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): import(\"<repo>/src/runtime/projected-owner\").ProjectedValueOwner<Value>"
+        },
+        {
           "name": "createReferenceBoxing",
           "kind": "function",
           "signature": "<Value, Boxed>(box: (value: Value) => unknown, referenceType: import(\"<repo>/src/winui/values\").ReferenceType<Boxed>): import(\"<repo>/src/winui/values\").ReferenceBoxing<Value, Boxed>"
@@ -3419,6 +3554,11 @@
           "name": "createStyleRecipe",
           "kind": "function",
           "signature": "<Props extends object>(definition: { readonly base: import(\"<repo>/src/winui/style\").StyleValues<Props>; readonly variants?: undefined; readonly defaultVariants?: undefined; }): import(\"<repo>/src/winui/style\").BaseStyleRecipe<Props> | <Props extends object, Variants extends import(\"<repo>/src/winui/style\").StyleVariantDefinitions<Props>>(definition: import(\"<repo>/src/winui/style\").StyleRecipeDefinition<Props, Variants> & { readonly variants: Variants; }): import(\"<repo>/src/winui/style\").StyleRecipe<Props, Variants>"
+        },
+        {
+          "name": "createSymbolIcon",
+          "kind": "function",
+          "signature": "<Icon>(constructorType: new (symbol: number) => Icon, symbol: number): Icon"
         },
         {
           "name": "createUri",
@@ -3441,6 +3581,26 @@
           "signature": "import(\"<repo>/src/winui/values\").FontFamilyConstructor<Instance>"
         },
         {
+          "name": "fontIcon",
+          "kind": "function",
+          "signature": "(glyph: string, options?: import(\"<repo>/src/winui/icons\").FontIconDescriptorOptions): import(\"<repo>/src/winui/icons\").FontIconDescriptor"
+        },
+        {
+          "name": "FontIconDescriptor",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/icons\").FontIconDescriptor"
+        },
+        {
+          "name": "FontIconDescriptorOptions",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/icons\").FontIconDescriptorOptions"
+        },
+        {
+          "name": "FontIconOptions",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/icons\").FontIconOptions<FontFamily>"
+        },
+        {
           "name": "getWindowHandle",
           "kind": "function",
           "signature": "(target: import(\"<repo>/src/winui/windowing\").WinUIWindowLike | import(\"<repo>/src/winui/windowing\").WinUIWindowId, interop?: Pick<import(\"<repo>/src/winui/windowing\").WinUIWindowInterop, \"getWindowFromWindowId\">): bigint"
@@ -3449,6 +3609,41 @@
           "name": "isThemeResourceReference",
           "kind": "function",
           "signature": "(value: unknown): value is import(\"<repo>/src/winui/resource\").ThemeResourceReference"
+        },
+        {
+          "name": "ownProjected",
+          "kind": "function",
+          "signature": "<Value extends object>(value: Value): Value | <Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value"
+        },
+        {
+          "name": "ownProjectedValue",
+          "kind": "function",
+          "signature": "<Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value"
+        },
+        {
+          "name": "ProjectedLifetimeScopeLike",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/projected-owner\").ProjectedLifetimeScopeLike"
+        },
+        {
+          "name": "ProjectedOwnership",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/projected-owner\").ProjectedOwnership"
+        },
+        {
+          "name": "ProjectedScopeRuntime",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/projected-owner\").ProjectedScopeRuntime<ReleaseValue>"
+        },
+        {
+          "name": "ProjectedValueOwner",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/projected-owner\").ProjectedValueOwner<Value>"
+        },
+        {
+          "name": "provideProjectedScope",
+          "kind": "function",
+          "signature": "(runtime: import(\"<repo>/src/runtime/projected-owner\").ProjectedScopeRuntime): void"
         },
         {
           "name": "ReferenceBoxing",
@@ -3474,6 +3669,11 @@
           "name": "ResourceReference",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/resource\").ResourceReference<Value>"
+        },
+        {
+          "name": "sameProjectedObject",
+          "kind": "function",
+          "signature": "(left: unknown, right: unknown, compare?: (left: unknown, right: unknown) => boolean): boolean"
         },
         {
           "name": "SolidColorBrushConstructor",
@@ -3516,6 +3716,16 @@
           "signature": "import(\"<repo>/src/winui/style\").StyleVariantSelection<Variants>"
         },
         {
+          "name": "symbolIcon",
+          "kind": "function",
+          "signature": "(symbol: number): import(\"<repo>/src/winui/icons\").SymbolIconDescriptor"
+        },
+        {
+          "name": "SymbolIconDescriptor",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/winui/icons\").SymbolIconDescriptor"
+        },
+        {
           "name": "theme",
           "kind": "value",
           "signature": "Readonly<{ accent: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; accentSecondary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; accentTertiary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; accentDisabled: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; primaryText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; secondaryText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; tertiaryText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; disabledText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; accentText: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; textOnAccent: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; solidBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; cardBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; smokeFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; subtleFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; layerFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlFill: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlFillSecondary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlFillTertiary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlFillDisabled: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlFillInputActive: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; cardStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; surfaceStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; dividerStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlStroke: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; controlStrokeSecondary: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemAttention: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemSuccess: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemCaution: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemCritical: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemNeutral: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemSolidNeutral: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemAttentionBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemSuccessBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemCautionBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemCriticalBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemNeutralBackground: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; systemSolidAttention: import(\"<repo>/src/winui/resource\").ThemeResourceReference<unknown>; ref: <Value = unknown>(key: string, fallback?: Value) => import(\"<repo>/src/winui/resource\").ThemeResourceReference<Value>; }>"
@@ -3551,6 +3761,11 @@
           "signature": "import(\"<repo>/src/winui/values\").UriConstructor<Instance>"
         },
         {
+          "name": "useProjected",
+          "kind": "function",
+          "signature": "<Value extends object>(factory: () => Value): Value | <Value extends object, Result = void>(factory: () => Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value"
+        },
+        {
           "name": "WinUIBindings",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/winui\").WinUIBindings"
@@ -3569,6 +3784,11 @@
           "name": "WinUIElevation",
           "kind": "interface",
           "signature": "import(\"<repo>/src/winui/style\").WinUIElevation"
+        },
+        {
+          "name": "WinUIIconDescriptor",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/winui/icons\").WinUIIconDescriptor"
         },
         {
           "name": "WinUIRendererCapabilities",
@@ -3786,6 +4006,11 @@
           "signature": "import(\"<repo>/src/renderer/hot\").HotRoot"
         },
         {
+          "name": "isOwnedPropertyValue",
+          "kind": "function",
+          "signature": "(value: unknown): value is import(\"<repo>/src/renderer/renderer-properties\").OwnedPropertyValue"
+        },
+        {
           "name": "mapCapability",
           "kind": "function",
           "signature": "<Value, Result, Details>(capability: import(\"<repo>/src/runtime/capability\").Capability<Value, Details>, map: (value: Value) => Result): import(\"<repo>/src/runtime/capability\").Capability<Result, Details>"
@@ -3861,9 +4086,14 @@
           "signature": "import(\"<repo>/src/renderer/adapters\").NativePropertyAdapter<Instance>"
         },
         {
+          "name": "NativePropertyConversionContext",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/renderer\").NativePropertyConversionContext"
+        },
+        {
           "name": "NativePropertyConverter",
           "kind": "type",
-          "signature": "(target: object, value: unknown, property: string): unknown"
+          "signature": "(target: object, value: unknown, property: string, context?: import(\"<repo>/src/renderer/renderer\").NativePropertyConversionContext): unknown"
         },
         {
           "name": "NativePropertyMode",
@@ -3916,9 +4146,29 @@
           "signature": "import(\"<repo>/src/renderer/native\").NativeValueForProperty<Key, Value>"
         },
         {
+          "name": "ownedPropertyValue",
+          "kind": "function",
+          "signature": "<Value>(value: Value, release?: () => void): import(\"<repo>/src/renderer/renderer-properties\").OwnedPropertyValue<Value>"
+        },
+        {
+          "name": "OwnedPropertyValue",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/renderer-properties\").OwnedPropertyValue<Value>"
+        },
+        {
+          "name": "ownProjected",
+          "kind": "function",
+          "signature": "<Value extends object>(value: Value): Value | <Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value"
+        },
+        {
           "name": "ownProjectedValue",
           "kind": "function",
           "signature": "<Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value"
+        },
+        {
+          "name": "ProjectedLifetimeScopeLike",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/projected-owner\").ProjectedLifetimeScopeLike"
         },
         {
           "name": "ProjectedOwnership",
@@ -3926,9 +4176,19 @@
           "signature": "import(\"<repo>/src/runtime/projected-owner\").ProjectedOwnership"
         },
         {
+          "name": "ProjectedScopeRuntime",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/projected-owner\").ProjectedScopeRuntime<ReleaseValue>"
+        },
+        {
           "name": "ProjectedValueOwner",
           "kind": "interface",
           "signature": "import(\"<repo>/src/runtime/projected-owner\").ProjectedValueOwner<Value>"
+        },
+        {
+          "name": "provideProjectedScope",
+          "kind": "function",
+          "signature": "(runtime: import(\"<repo>/src/runtime/projected-owner\").ProjectedScopeRuntime): void"
         },
         {
           "name": "Ref",
@@ -3966,9 +4226,19 @@
           "signature": "import(\"<repo>/src/renderer/renderer\").RenderHandle"
         },
         {
+          "name": "sameProjectedObject",
+          "kind": "function",
+          "signature": "(left: unknown, right: unknown, compare?: (left: unknown, right: unknown) => boolean): boolean"
+        },
+        {
           "name": "UnavailableCapability",
           "kind": "interface",
           "signature": "import(\"<repo>/src/runtime/capability\").UnavailableCapability<Details>"
+        },
+        {
+          "name": "useProjected",
+          "kind": "function",
+          "signature": "<Value extends object>(factory: () => Value): Value | <Value extends object, Result = void>(factory: () => Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value"
         },
         {
           "name": "XamlAnimationTarget",
@@ -5216,9 +5486,19 @@
           "signature": "(value: unknown): value is import(\"<repo>/src/runtime/diagnostics\").DiagnosticProtocolRecord"
         },
         {
+          "name": "ownProjected",
+          "kind": "function",
+          "signature": "<Value extends object>(value: Value): Value | <Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value"
+        },
+        {
           "name": "ownProjectedValue",
           "kind": "function",
           "signature": "<Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value"
+        },
+        {
+          "name": "ProjectedLifetimeScopeLike",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/projected-owner\").ProjectedLifetimeScopeLike"
         },
         {
           "name": "ProjectedOwnership",
@@ -5226,9 +5506,19 @@
           "signature": "ProjectedOwnership"
         },
         {
+          "name": "ProjectedScopeRuntime",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/projected-owner\").ProjectedScopeRuntime<ReleaseValue>"
+        },
+        {
           "name": "ProjectedValueOwner",
           "kind": "interface",
           "signature": "import(\"<repo>/src/runtime/projected-owner\").ProjectedValueOwner<Value>"
+        },
+        {
+          "name": "provideProjectedScope",
+          "kind": "function",
+          "signature": "(runtime: import(\"<repo>/src/runtime/projected-owner\").ProjectedScopeRuntime): void"
         },
         {
           "name": "RendererHeartbeat",
@@ -5276,6 +5566,11 @@
           "signature": "RunWinUIWorkerAppOptions<Window, AppWindow, ProjectionScope, ReleaseValue>"
         },
         {
+          "name": "sameProjectedObject",
+          "kind": "function",
+          "signature": "(left: unknown, right: unknown, compare?: (left: unknown, right: unknown) => boolean): boolean"
+        },
+        {
           "name": "summarizeDiagnosticProtocolRecord",
           "kind": "function",
           "signature": "(record: import(\"<repo>/src/runtime/diagnostics\").DiagnosticProtocolRecord): import(\"<repo>/src/runtime/diagnostic-evidence\").DiagnosticProtocolRecordSummary"
@@ -5284,6 +5579,11 @@
           "name": "summarizeRendererInspectionIdle",
           "kind": "function",
           "signature": "(snapshot: RendererInspectionSnapshot): import(\"<repo>/src/runtime/diagnostic-evidence\").RendererInspectionIdleSummary"
+        },
+        {
+          "name": "useProjected",
+          "kind": "function",
+          "signature": "<Value extends object>(factory: () => Value): Value | <Value extends object, Result = void>(factory: () => Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value"
         },
         {
           "name": "WinUIAppBindingNamespace",
@@ -5506,11 +5806,11 @@
   "declarations": [
     {
       "file": "controls.d.ts",
-      "sha256": "a9afaebf3c5e6502300a2e626bf5ff17a2f542be5705b3c3bbcda9990186f6c5"
+      "sha256": "239acf472d79c87feb3f0c5e66c8a2a211eaa5a900e08de4929c599276ca7a8e"
     },
     {
       "file": "core.d.ts",
-      "sha256": "9e2118c13376252068a33eebdff3f0a8378f8bd47709b749f741305ffd84bd42"
+      "sha256": "f6077bdd9ed792c2b78ed3c1314892794b621cae82c1c0f6db030a0fc715b6d1"
     },
     {
       "file": "core/async.d.ts",
@@ -5538,7 +5838,7 @@
     },
     {
       "file": "core/reactive.d.ts",
-      "sha256": "6dd73316385955fca68123f28d9c5f0bea93c09844ccf7c8015ac30ec1ef6603"
+      "sha256": "0207efeff2713201508ad0d227646106a0ae8e7df766ab5f3e105037d31889ac"
     },
     {
       "file": "core/router-path.d.ts",
@@ -5566,7 +5866,7 @@
     },
     {
       "file": "index.d.ts",
-      "sha256": "1a4f3e1f685b99aa1936e7ff42b0f544248c15065749fc951d843721774c6bac"
+      "sha256": "516b317ce0967dc42526c9909698dbbac8a91275e36d97304dff8087c55fc285"
     },
     {
       "file": "jsx-dev-runtime.d.ts",
@@ -5578,11 +5878,11 @@
     },
     {
       "file": "native.d.ts",
-      "sha256": "09d59894bf16be932eddd3fd2e630ac6840bec29ddeef71ad257fced04bd6513"
+      "sha256": "4e56dd04caf8eea8b40552ff04b6e078e8d8057521af1c6f409f145807e518be"
     },
     {
       "file": "renderer/adapters.d.ts",
-      "sha256": "9578ca0345e84d63a9d190c3f22c1457bbf5e177fc0f629120872acf5c79116c"
+      "sha256": "ed0c6b0a5c75bd6328720892c253c93e2978a2d304adcdc3ea6fd3f8046b6918"
     },
     {
       "file": "renderer/hot.d.ts",
@@ -5594,7 +5894,7 @@
     },
     {
       "file": "renderer/native.d.ts",
-      "sha256": "7ef1919ba6a09639c7e993315ed344fd40375be4c525f598c269b6c852fdd5eb"
+      "sha256": "2443b70e5ec19770f524830a14ac1439553221667993eb186ca47313c00b619a"
     },
     {
       "file": "renderer/renderer-children.d.ts",
@@ -5605,8 +5905,12 @@
       "sha256": "7fabcf0aac9b9b81aff4510d463657a5539d63fcb9aa04576759a6cb4ea47be6"
     },
     {
+      "file": "renderer/renderer-properties.d.ts",
+      "sha256": "c061aa46759002a49110bef14784e345323773f6c7726f34873dca344241f67e"
+    },
+    {
       "file": "renderer/renderer.d.ts",
-      "sha256": "fede8d8403ee9e5d4bac484e6340f9f742508bccecacd7ccf35df360ee8b4ca3"
+      "sha256": "817f42743a2f3cbeba3a50b1d441b0845bb7d57f3b540afb2b7dd458ccb3923c"
     },
     {
       "file": "runtime/bridge.d.ts",
@@ -5650,7 +5954,7 @@
     },
     {
       "file": "runtime/projected-owner.d.ts",
-      "sha256": "55813b985797a9025ba36b1cf476b0f371778ab2fbfd444236d6e858217dd89d"
+      "sha256": "4c14bc232c3301046fb18bde1f287ed564ae97671fd593ede44b7c6fb4b88a27"
     },
     {
       "file": "runtime/worker-session.d.ts",
@@ -5658,7 +5962,7 @@
     },
     {
       "file": "winui.d.ts",
-      "sha256": "d137c78d8f89f1ec41677afb82e00210e5a27e51eb4bd57492cbca4af712c86e"
+      "sha256": "5b62b45f4ab7a7fa62566cf6ede5e303b682f987e7a534e862f9f721a0befde7"
     },
     {
       "file": "winui/combo-box.d.ts",
@@ -5682,11 +5986,11 @@
     },
     {
       "file": "winui/grid.d.ts",
-      "sha256": "2d583c090b60341ff6c8b9d903eb015c54a7b44fb090d09e4317146f69a72a67"
+      "sha256": "155e2037973c37c00ab492135a5f2e502f684c283bdeb256ce3cb65c64aed2a9"
     },
     {
       "file": "winui/icons.d.ts",
-      "sha256": "964334249958a8cf5353e0894d11fe97284395c6122caba632e1c148db3b5bdd"
+      "sha256": "961fb147b57ce5c297accd66f91947ee20ac133b311f4f2b1eb874e4b705dbb4"
     },
     {
       "file": "winui/items-repeater.d.ts",
@@ -5750,15 +6054,15 @@
     },
     {
       "file": "winui/winui-resources.d.ts",
-      "sha256": "ed37686010cecca6a61c32cf30e135640e8357c75d42e6b5f81858687ef060c7"
+      "sha256": "e911ffa419f471ed185b5efaf5f4e97ac30b21b844a1918d2f57ab91c99b5614"
     },
     {
       "file": "winui/winui.d.ts",
-      "sha256": "5ac3fcecbf10dee8ba52a8b1ed08c39a021c6dfc1e6c9504d033eda40061dfab"
+      "sha256": "200091014c6ee4fd8c73b4dff8a4bb579648a16b72ff8c94fe472234ffc7f6d2"
     },
     {
       "file": "worker.d.ts",
-      "sha256": "f4ac689c3ff68205b64f5fe2bbe6e829310d6ef81811101354bf1ef4fafcb714"
+      "sha256": "c68bdb349f18a155f06b5e260f5fdb625da0e1bf9b17ea01b27e784514991f03"
     }
   ]
 }

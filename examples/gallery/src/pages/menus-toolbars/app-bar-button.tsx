@@ -1,8 +1,8 @@
 import {
-  createSymbolIcon,
   signal,
+  symbolIcon,
 } from 'dynwinrt-jsx'
-import { Symbol, SymbolIcon } from '#winapp/bindings'
+import { Symbol } from '#winapp/bindings'
 import {
   type AppContext,
   GalleryAppBarButton,
@@ -27,7 +27,7 @@ export function AppBarButtonPage(context: AppContext) {
         description="Use native app bar command presentation with a generated icon and attached tooltip."
         code={`
 <UI.AppBarButton
-  icon={createSymbolIcon(SymbolIcon, Symbol.Add)}
+  icon={symbolIcon(Symbol.Add)}
   label="Add"
   toolTip="Add an item"
 />
@@ -36,7 +36,7 @@ export function AppBarButtonPage(context: AppContext) {
       >
         <UI.AppBarButton
           automationId="GalleryAppBarButtonBasic"
-          icon={createSymbolIcon(SymbolIcon, Symbol.Add)}
+          icon={symbolIcon(Symbol.Add)}
           label="Add"
           toolTip="Add an item"
         />
@@ -56,7 +56,7 @@ export function AppBarButtonPage(context: AppContext) {
       >
         <GalleryAppBarButton
           automationId="GalleryAppBarButtonFlyout"
-          icon={createSymbolIcon(SymbolIcon, Symbol.Share)}
+          icon={symbolIcon(Symbol.Share)}
           label="Share"
         >
           <UI.MenuFlyout>

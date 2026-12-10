@@ -6,6 +6,7 @@ import {
   batch,
   createScope,
   effect,
+  flushScopeBeforeCleanups,
   flushScopeMounts,
   runInScope,
   setReactiveScopeInspection,
@@ -67,6 +68,7 @@ export interface RendererItemsRepeaterHost {
     id: number,
     owned: boolean,
   ): void
+  releaseProjected?(value: object): void
 }
 
 export interface RendererItemsRepeaterController {
@@ -92,6 +94,7 @@ export class RendererItemsRepeaterService {
     const preservedKeys = new Set<string>()
     const tokenByKey = new Map<Key, string>()
     const sourceValueByToken = new Map<string, unknown>()
+    const releasedProjected = new Set<object>()
     let descriptors = new Map<string, ItemDescriptor>()
     let source: NativeCollection | undefined
     let sourceValues: unknown[] = []
@@ -99,6 +102,42 @@ export class RendererItemsRepeaterService {
     let nextToken = 1
     let disposed = false
     let updatingSource = false
+
+    const releaseProjectedValue = (
+      value: unknown,
+    ): unknown => {
+      if (
+        !this.host.releaseProjected ||
+        typeof value !== 'object' ||
+        value === null ||
+        releasedProjected.has(value)
+      ) {
+        return undefined
+      }
+      releasedProjected.add(value)
+      try {
+        this.host.releaseProjected(value)
+        return undefined
+      }
+      catch (error) {
+        return error
+      }
+    }
+
+    const releaseSourceValues = (
+      values: Iterable<unknown>,
+      activeValues?: ReadonlySet<unknown>,
+    ): unknown => {
+      let firstError: unknown
+      for (const value of values) {
+        if (activeValues?.has(value)) {
+          continue
+        }
+        const error = releaseProjectedValue(value)
+        firstError ??= error
+      }
+      return firstError
+    }
 
     const updateEntry = (
       entry: ItemsRepeaterEntry,
@@ -169,10 +208,16 @@ export class RendererItemsRepeaterService {
     ): unknown => {
       let firstError: unknown
       try {
-        entry.controller.dispose()
+        flushScopeBeforeCleanups(entry.scope)
       }
       catch (error) {
         firstError = error
+      }
+      try {
+        entry.controller.dispose()
+      }
+      catch (error) {
+        firstError ??= error
       }
       try {
         entry.scope.dispose()
@@ -281,7 +326,10 @@ export class RendererItemsRepeaterService {
         )
       }
 
-      const token = adapter.readItemsSourceKey(args.data)
+      const token = adapter.readItemsSourceKey(
+        args.data,
+        this.host.releaseProjected,
+      )
       const descriptor = descriptors.get(token)
       if (!descriptor) {
         throw new Error(
@@ -384,10 +432,13 @@ export class RendererItemsRepeaterService {
       pool.push(entry)
     }
 
-    const buildDescriptors = (): {
+    const buildDescriptors = (
+      previousActiveValues: ReadonlySet<unknown>,
+    ): {
       readonly descriptors: Map<string, ItemDescriptor>
       readonly keys: Set<Key>
       readonly sourceValues: readonly unknown[]
+      readonly createdSourceValues: readonly unknown[]
     } => {
       const items = data.readItems()
       const seen = new Set<Key>()
@@ -395,44 +446,62 @@ export class RendererItemsRepeaterService {
         new Map<string, ItemDescriptor>()
       const keys = new Set<Key>()
       const sourceValues: unknown[] = []
+      const createdSourceValues: unknown[] = []
 
-      items.forEach((item, index) => {
-        const key = data.getKey(item, index)
-        if (seen.has(key)) {
-          throw new Error(
-            `Duplicate ItemsRepeater key: ${String(key)}`,
+      try {
+        items.forEach((item, index) => {
+          const key = data.getKey(item, index)
+          if (seen.has(key)) {
+            throw new Error(
+              `Duplicate ItemsRepeater key: ${String(key)}`,
+            )
+          }
+          seen.add(key)
+          keys.add(key)
+
+          let token = tokenByKey.get(key)
+          if (!token) {
+            token = String(nextToken)
+            nextToken += 1
+            tokenByKey.set(key, token)
+          }
+          let sourceValue = sourceValueByToken.get(token)
+          if (!sourceValue) {
+            sourceValue =
+              adapter.createItemsSourceValue(token)
+            sourceValueByToken.set(token, sourceValue)
+            createdSourceValues.push(sourceValue)
+          }
+
+          nextDescriptors.set(token, {
+            key,
+            token,
+            item,
+            index,
+            sourceValue,
+          })
+          sourceValues.push(sourceValue)
+        })
+      }
+      catch (error) {
+        const releaseError = releaseSourceValues(
+          createdSourceValues,
+          previousActiveValues,
+        )
+        if (releaseError !== undefined) {
+          throw new AggregateError(
+            [error, releaseError],
+            'ItemsRepeater descriptor build and value cleanup failed.',
           )
         }
-        seen.add(key)
-        keys.add(key)
-
-        let token = tokenByKey.get(key)
-        if (!token) {
-          token = String(nextToken)
-          nextToken += 1
-          tokenByKey.set(key, token)
-        }
-        let sourceValue = sourceValueByToken.get(token)
-        if (!sourceValue) {
-          sourceValue =
-            adapter.createItemsSourceValue(token)
-          sourceValueByToken.set(token, sourceValue)
-        }
-
-        nextDescriptors.set(token, {
-          key,
-          token,
-          item,
-          index,
-          sourceValue,
-        })
-        sourceValues.push(sourceValue)
-      })
+        throw error
+      }
 
       return {
         descriptors: nextDescriptors,
         keys,
         sourceValues,
+        createdSourceValues,
       }
     }
 
@@ -474,9 +543,12 @@ export class RendererItemsRepeaterService {
       const previousTokens = new Map(tokenByKey)
       const previousSourceValueCache =
         new Map(sourceValueByToken)
+      const previousActiveValues = new Set(
+        previousSourceValueCache.values(),
+      )
       let next: ReturnType<typeof buildDescriptors>
       try {
-        next = buildDescriptors()
+        next = buildDescriptors(previousActiveValues)
       }
       catch (error) {
         tokenByKey.clear()
@@ -491,9 +563,35 @@ export class RendererItemsRepeaterService {
         }
         throw error
       }
-      const initialSource = source
-        ? undefined
-        : adapter.createItemsSource(next.sourceValues)
+      let initialSource: (NativeCollection & object) | undefined
+      try {
+        initialSource = source
+          ? undefined
+          : adapter.createItemsSource(next.sourceValues)
+      }
+      catch (error) {
+        tokenByKey.clear()
+        sourceValueByToken.clear()
+        for (const [key, token] of previousTokens) {
+          tokenByKey.set(key, token)
+        }
+        for (
+          const [token, value] of previousSourceValueCache
+        ) {
+          sourceValueByToken.set(token, value)
+        }
+        const releaseError = releaseSourceValues(
+          next.createdSourceValues,
+          new Set(previousSourceValueCache.values()),
+        )
+        if (releaseError !== undefined) {
+          throw new AggregateError(
+            [error, releaseError],
+            'ItemsRepeater source creation and value cleanup failed.',
+          )
+        }
+        throw error
+      }
       const previousDescriptors = descriptors
       const previousSourceValues = [...sourceValues]
       const previousPreservedKeys =
@@ -506,6 +604,7 @@ export class RendererItemsRepeaterService {
         reserved: entry.reserved,
       }))
       let assignedInitialSource = false
+      const removedSourceValues: unknown[] = []
 
       descriptors = next.descriptors
       try {
@@ -594,7 +693,12 @@ export class RendererItemsRepeaterService {
         for (const [key, token] of tokenByKey) {
           if (!next.keys.has(key)) {
             tokenByKey.delete(key)
+            const removedValue =
+              sourceValueByToken.get(token)
             sourceValueByToken.delete(token)
+            if (removedValue !== undefined) {
+              removedSourceValues.push(removedValue)
+            }
           }
         }
       }
@@ -636,6 +740,16 @@ export class RendererItemsRepeaterService {
         catch (rollbackFailure) {
           rollbackError = rollbackFailure
         }
+        if (initialSource !== undefined) {
+          const sourceReleaseError =
+            releaseProjectedValue(initialSource)
+          rollbackError ??= sourceReleaseError
+        }
+        const valueReleaseError = releaseSourceValues(
+          next.createdSourceValues,
+          new Set(previousSourceValueCache.values()),
+        )
+        rollbackError ??= valueReleaseError
 
         if (rollbackError !== undefined) {
           throw new AggregateError(
@@ -646,9 +760,14 @@ export class RendererItemsRepeaterService {
         throw error
       }
 
+      const releaseRemovedError = releaseSourceValues(
+        removedSourceValues,
+        new Set(sourceValueByToken.values()),
+      )
       const trimError = trimOrphanedPool()
-      if (trimError !== undefined) {
-        throw trimError
+      const finalizeError = trimError ?? releaseRemovedError
+      if (finalizeError !== undefined) {
+        throw finalizeError
       }
     }
 
@@ -707,6 +826,8 @@ export class RendererItemsRepeaterService {
         const entryError = disposeEntry(entry)
         cleanupError ??= entryError
       }
+      const remainingSource = source
+      const remainingValues = [...sourceValueByToken.values()]
       entries.clear()
       entryByHost.clear()
       activeByKey.clear()
@@ -719,6 +840,12 @@ export class RendererItemsRepeaterService {
       source = undefined
       sourceValues = []
       factory = undefined
+      if (remainingSource !== undefined) {
+        const sourceError = releaseProjectedValue(remainingSource)
+        cleanupError ??= sourceError
+      }
+      const valuesError = releaseSourceValues(remainingValues)
+      cleanupError ??= valuesError
       if (cleanupError !== undefined) {
         throw new AggregateError(
           [error, cleanupError],
@@ -755,6 +882,8 @@ export class RendererItemsRepeaterService {
           const entryError = disposeEntry(entry)
           firstError ??= entryError
         }
+        const remainingSource = source
+        const remainingValues = [...sourceValueByToken.values()]
         entries.clear()
         entryByHost.clear()
         activeByKey.clear()
@@ -767,6 +896,13 @@ export class RendererItemsRepeaterService {
         source = undefined
         sourceValues = []
         factory = undefined
+
+        if (remainingSource !== undefined) {
+          const sourceError = releaseProjectedValue(remainingSource)
+          firstError ??= sourceError
+        }
+        const valuesError = releaseSourceValues(remainingValues)
+        firstError ??= valuesError
 
         if (firstError !== undefined) {
           throw firstError

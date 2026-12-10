@@ -129,6 +129,7 @@ class ScopeImpl {
   readonly inspectionId = nextScopeInspectionId++
   readonly depth: number
   children: Set<ScopeImpl> | undefined
+  beforeCleanups: Set<Cleanup> | undefined
   cleanups: Set<Cleanup> | undefined
   values: Map<symbol, unknown> | undefined
   mounts: MountCallback[] | undefined
@@ -139,6 +140,7 @@ class ScopeImpl {
   inspectionLabel: string | undefined
   errorHandler: ScopeErrorHandler | undefined
   mountsFlushed = false
+  beforeCleanupsFlushed = false
   disposed = false
 
   constructor(readonly parent: ScopeImpl | null) {
@@ -196,15 +198,66 @@ class ScopeImpl {
     return dispose
   }
 
+  addBeforeCleanup(cleanup: Cleanup): Cleanup {
+    if (this.disposed || this.beforeCleanupsFlushed) {
+      cleanup()
+      return () => {}
+    }
+
+    let active = true
+    const dispose = () => {
+      if (!active) {
+        return
+      }
+
+      active = false
+      this.beforeCleanups?.delete(dispose)
+      if (this.beforeCleanups?.size === 0) {
+        this.beforeCleanups = undefined
+      }
+      cleanup()
+    }
+
+    ;(this.beforeCleanups ??= new Set()).add(dispose)
+    return dispose
+  }
+
+  flushBeforeCleanups(): void {
+    if (this.beforeCleanupsFlushed) {
+      return
+    }
+
+    this.beforeCleanupsFlushed = true
+    const callbacks = [...(this.beforeCleanups ?? [])].reverse()
+    this.beforeCleanups = undefined
+    let firstError: unknown
+    for (const cleanup of callbacks) {
+      try {
+        untrack(cleanup)
+      } catch (error) {
+        firstError ??= error
+      }
+    }
+    if (firstError !== undefined) {
+      throw firstError
+    }
+  }
+
   addMount(callback: MountCallback): void {
     if (this.disposed) {
       return
     }
 
     if (this.mountsFlushed) {
-      const cleanup = callback()
-      if (typeof cleanup === 'function') {
-        this.add(cleanup)
+      const previousScope = currentScope
+      currentScope = this
+      try {
+        const cleanup = callback()
+        if (typeof cleanup === 'function') {
+          this.add(cleanup)
+        }
+      } finally {
+        currentScope = previousScope
       }
       return
     }
@@ -249,7 +302,12 @@ class ScopeImpl {
     this.mountsFlushed = true
     const callbacks = this.mounts ?? []
     this.mounts = undefined
+    const previousScope = currentScope
     for (const callback of callbacks) {
+      if (this.disposed) {
+        break
+      }
+      currentScope = this
       try {
         const cleanup = callback()
         if (typeof cleanup === 'function') {
@@ -259,6 +317,8 @@ class ScopeImpl {
         if (!reportScopeError(this, error)) {
           throw error
         }
+      } finally {
+        currentScope = previousScope
       }
     }
   }
@@ -271,6 +331,12 @@ class ScopeImpl {
     this.disposed = true
 
     let firstError: unknown
+
+    try {
+      this.flushBeforeCleanups()
+    } catch (error) {
+      firstError = error
+    }
 
     for (const child of [...(this.children ?? [])]) {
       try {
@@ -1448,7 +1514,9 @@ export function inspectReactiveScopes(
           )
           .map((dependency) => dependency.inspectionId)
           .sort((left, right) => left - right),
-        cleanupCount: scope.cleanups?.size ?? 0,
+        cleanupCount:
+          (scope.cleanups?.size ?? 0) +
+          (scope.beforeCleanups?.size ?? 0),
         pendingMountCount:
           scope.mounts?.length ?? 0,
         handlesErrors: scope.errorHandler !== undefined,
@@ -1671,6 +1739,24 @@ export function onCleanup(cleanup: Cleanup): Cleanup {
   }
 
   return currentScope.add(cleanup)
+}
+
+export function onBeforeCleanup(cleanup: Cleanup): Cleanup {
+  if (!currentScope) {
+    throw new Error(
+      'onBeforeCleanup() must be called while mounting a component or running an effect.',
+    )
+  }
+
+  return currentScope.addBeforeCleanup(cleanup)
+}
+
+export function flushScopeBeforeCleanups(scope: ReactiveScope): void {
+  asScope(scope).flushBeforeCleanups()
+}
+
+export function getCurrentScope(): ReactiveScope | null {
+  return currentScope
 }
 
 export function registerScopedCleanup(

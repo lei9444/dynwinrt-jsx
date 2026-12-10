@@ -99,8 +99,14 @@ export {
 export {
   createProjectedOwnership,
   createProjectedValueOwner,
+  ownProjected,
   ownProjectedValue,
+  provideProjectedScope,
+  sameProjectedObject,
+  useProjected,
+  type ProjectedLifetimeScopeLike,
   type ProjectedOwnership,
+  type ProjectedScopeRuntime,
   type ProjectedValueOwner,
 } from './runtime/projected-owner'
 
@@ -308,6 +314,9 @@ export interface WinUIProjectedLifetimeScope {
   readonly disposed: boolean
   dispose(): void
   disposeAsync?(timeoutMs?: number): Promise<void>
+  createChildScope?(): WinUIProjectedLifetimeScope
+  run?<T>(callback: () => T): T
+  track?<T extends object>(value: T): T | void
 }
 
 export type WinUIWorkerRuntimeCleanup =
@@ -716,6 +725,11 @@ export function defineWinUIApp<
             renderer = rendererPreset.createRenderer({
               ...options.rendererOptions,
               releaseNative,
+              releaseProjected: releaseProjectedObject,
+              projectionScope: () => projectionScope,
+              ...(bindings.sameWinrtObject !== undefined
+                ? { sameWinrtObject: bindings.sameWinrtObject }
+                : {}),
             })
             return renderer
           },

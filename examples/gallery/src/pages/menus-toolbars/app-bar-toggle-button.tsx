@@ -1,10 +1,10 @@
 import {
   computed,
-  createSymbolIcon,
   signal,
+  symbolIcon,
   type RefObject,
 } from 'dynwinrt-jsx'
-import { Symbol, SymbolIcon } from '#winapp/bindings'
+import { Symbol } from '#winapp/bindings'
 import {
   type AppBarToggleButtonInstance,
   type AppContext,
@@ -32,7 +32,7 @@ export function AppBarToggleButtonPage(context: AppContext) {
         description="Read the native checked state after Click and keep application state synchronized."
         code={`
 <UI.AppBarToggleButton
-  icon={createSymbolIcon(SymbolIcon, Symbol.Pin)}
+  icon={symbolIcon(Symbol.Pin)}
   label="Pin"
   isChecked={pinned}
 />
@@ -49,7 +49,7 @@ export function AppBarToggleButtonPage(context: AppContext) {
         <UI.AppBarToggleButton
           ref={toggleRef}
           automationId="GalleryAppBarToggleButtonControl"
-          icon={createSymbolIcon(SymbolIcon, Symbol.Pin)}
+          icon={symbolIcon(Symbol.Pin)}
           label="Pin"
           toolTip="Pin this item"
           isChecked={pinned}

@@ -621,3 +621,146 @@ test('empty resource overrides do not wrap the element dictionary', () => {
   )
   handle.dispose()
 })
+
+test('winui-resources releases AccessibilitySettings, timer, override ResourceDictionary, and temporary keys', () => {
+  const allocated = new Set()
+  const released = []
+  const track = (value) => {
+    allocated.add(value)
+    return value
+  }
+
+  class BoxedKey {
+    constructor(text) {
+      this.text = text
+      track(this)
+    }
+  }
+
+  class KeyedResourceDictionary {
+    constructor(entries = []) {
+      this.values = new Map(entries)
+      this.mergedDictionaries = new TestVector()
+      this.themeDictionaries = {
+        values: new Map(),
+        hasKey(key) {
+          return this.values.has(key.text)
+        },
+        lookup(key) {
+          return this.values.get(key.text)
+        },
+        insert(key, value) {
+          this.values.set(key.text, value)
+          return false
+        },
+        remove(key) {
+          this.values.delete(key.text)
+        },
+      }
+    }
+    hasKey(key) {
+      return this.values.has(key.text)
+    }
+    lookup(key) {
+      return this.values.get(key.text)
+    }
+    insert(key, value) {
+      const existed = this.values.has(key.text)
+      this.values.set(key.text, value)
+      return existed
+    }
+    remove(key) {
+      this.values.delete(key.text)
+    }
+  }
+
+  class TrackedResourceDictionary extends KeyedResourceDictionary {
+    constructor(entries = []) {
+      super(entries)
+      track(this)
+    }
+  }
+
+  class TrackedAccessibilitySettings {
+    highContrast = false
+    constructor() {
+      track(this)
+    }
+  }
+
+  class TrackedTimer extends TestTimer {
+    constructor() {
+      super()
+      track(this)
+    }
+  }
+
+  class TrackedElement extends TestElement {
+    constructor() {
+      super()
+      this.resources = new KeyedResourceDictionary()
+      this.originalResources = this.resources
+      this.dispatcherQueue = {
+        createTimer() {
+          return new TrackedTimer()
+        },
+      }
+    }
+  }
+
+  const appResources = new KeyedResourceDictionary()
+  appResources.themeDictionaries.values.set(
+    'Default',
+    new KeyedResourceDictionary([['AccentFillColorDefaultBrush', 'dark-brush']]),
+  )
+
+  const overrides = signal({ CustomKey: 'v1', ExtraKey: 'e1' })
+  TestElement.parent = null
+  const UI = createControls({ Element: TrackedElement })
+  const renderer = createWinUIRenderer(
+    {
+      AccessibilitySettings: TrackedAccessibilitySettings,
+      Application: {
+        current: {
+          resources: appResources,
+          requestedTheme: 'Dark',
+        },
+      },
+      ApplicationTheme: { Dark: 'Dark', Light: 'Light' },
+      ElementTheme: { Dark: 'Dark', Light: 'Light' },
+      IMap_Object_Object: {},
+      PropertyValue: {
+        createString(value) {
+          return new BoxedKey(value)
+        },
+      },
+      ResourceDictionary: TrackedResourceDictionary,
+      releaseProjected(value) {
+        released.push(value)
+      },
+    },
+  )
+
+  const handle = renderer.render(
+    UI.Element({
+      foreground: theme.accent,
+      resourceOverrides: overrides,
+    }),
+    new TestWindow(),
+  )
+
+  // Update overrides (removes ExtraKey and updates CustomKey)
+  overrides.value = { CustomKey: 'v2' }
+
+  handle.dispose()
+
+  const releasedSet = new Set(released)
+  assert.equal(released.length, releasedSet.size)
+  for (const obj of allocated) {
+    assert.ok(
+      releasedSet.has(obj),
+      `Expected ${obj.constructor.name} to be released on unmount`,
+    )
+  }
+})
+

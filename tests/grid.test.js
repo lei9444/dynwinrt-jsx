@@ -214,3 +214,46 @@ test('Grid validates definitions before mutating native collections', () => {
 
   handle.dispose()
 })
+
+test('Grid releases framework-created RowDefinition/ColumnDefinition on update and unmount without releasing user instances', () => {
+  const Grid = createTestGrid()
+  const released = []
+  const userRow = new TestRowDefinition()
+  const rows = signal([gridLength.auto(), userRow])
+  const columns = signal([gridLength.star()])
+  const root = new TestPanel()
+  let grid
+
+  const handle = createRenderer({
+    asCollection(value) {
+      return value instanceof TestVector ? value : null
+    },
+    releaseNative(value) {
+      released.push(value)
+    },
+  }).render(
+    Grid({
+      ref(value) {
+        grid = value
+      },
+      rowDefinitions: rows,
+      columnDefinitions: columns,
+    }),
+    root,
+  )
+
+  const gridInstance = grid
+  const initialAutoRow = grid.rowVector.getAt(0)
+  const initialStarCol = grid.columnVector.getAt(0)
+
+  rows.value = [gridLength.pixel(40)]
+  const updatedPixelRow = grid.rowVector.getAt(0)
+  assert.ok(released.includes(initialAutoRow))
+  assert.equal(released.includes(userRow), false)
+
+  handle.dispose()
+  assert.ok(released.includes(updatedPixelRow))
+  assert.ok(released.includes(initialStarCol))
+  assert.ok(released.includes(gridInstance))
+  assert.equal(released.includes(userRow), false)
+})

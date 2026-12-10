@@ -1,9 +1,8 @@
 import {
-  createFontFamily,
   styles,
   theme,
 } from 'dynwinrt-jsx'
-import { FontFamily, TextWrapping } from '#winapp/bindings'
+import { TextWrapping } from '#winapp/bindings'
 import { type AppContext, UI } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
 import {
@@ -28,7 +27,7 @@ function ImplicitTextStyle(props: {
   return (
     <UI.TextBlock
       fontSize={16}
-      fontFamily={createFontFamily(FontFamily, 'Consolas')}
+      fontFamily="Consolas"
       fontWeight={{ weight: 700 }}
       text={props.text}
       textWrapping={TextWrapping.Wrap}
@@ -98,7 +97,7 @@ function ImplicitTextStyle(props) {
   return (
     <UI.TextBlock
       fontSize={16}
-      fontFamily={consolas}
+      fontFamily="Consolas"
       fontWeight={{ weight: 700 }}
     >
       {props.children}

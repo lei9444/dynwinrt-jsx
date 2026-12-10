@@ -5,11 +5,14 @@ import {
   cornerRadius,
   createSolidColorBrush,
   gridLength,
+  ownProjected,
   signal,
   styles,
   theme,
   thickness,
   tokens,
+  useProjected,
+  type WinUIColor,
 } from 'dynwinrt-jsx'
 import {
   Clipboard,
@@ -80,7 +83,7 @@ interface HighContrastEntry {
   readonly resource: string
   readonly usage: string
   readonly value: string
-  readonly background: SolidColorBrush
+  readonly background: WinUIColor
   readonly foreground: SolidColorBrush
 }
 
@@ -107,20 +110,20 @@ const colorSections = colorSectionsData as Record<
   readonly ThemeColorGroupData[]
 >
 
-function createBrush(
-  value: string,
-  createProjected: AppContext['createProjected'],
-): SolidColorBrush {
-  return createProjected(
-    () =>
-      createSolidColorBrush(
-        SolidColorBrush,
-        color(
-          Number.parseInt(value.slice(1, 3), 16),
-          Number.parseInt(value.slice(3, 5), 16),
-          Number.parseInt(value.slice(5, 7), 16),
-        ),
-      ),
+function parseHexColor(value: string): WinUIColor {
+  return color(
+    Number.parseInt(value.slice(1, 3), 16),
+    Number.parseInt(value.slice(3, 5), 16),
+    Number.parseInt(value.slice(5, 7), 16),
+  )
+}
+
+function createBrush(value: string): SolidColorBrush {
+  return ownProjected(
+    createSolidColorBrush(
+      SolidColorBrush,
+      parseHexColor(value),
+    ),
   )
 }
 
@@ -132,7 +135,6 @@ function createHighContrastTheme(
     value: string,
     foreground: string,
   ])[],
-  createProjected: AppContext['createProjected'],
 ): readonly HighContrastEntry[] {
   return entries.map(
     ([name, resource, usage, value, foreground]) => ({
@@ -140,11 +142,8 @@ function createHighContrastTheme(
       resource,
       usage,
       value,
-      background: createBrush(value, createProjected),
-      foreground: createBrush(
-        foreground,
-        createProjected,
-      ),
+      background: parseHexColor(value),
+      foreground: createBrush(foreground),
     }),
   )
 }
@@ -644,7 +643,6 @@ function ColorPreviewContent(props: {
   readonly micaBase: MicaBackdrop
   readonly micaAlt: MicaBackdrop
   readonly acrylic: DesktopAcrylicBackdrop
-  readonly ownProjected: AppContext['ownProjected']
 }) {
   switch (props.group.preview) {
     case 'text':
@@ -713,11 +711,7 @@ function ColorPreviewContent(props: {
         )
       }
       if (props.group.title === 'Control On Image Fill') {
-        return (
-          <ControlOnImagePreview
-            ownProjected={props.ownProjected}
-          />
-        )
+        return <ControlOnImagePreview />
       }
       if (props.group.title === 'Subtle Fill') {
         return (
@@ -749,13 +743,11 @@ function ColorPreviewContent(props: {
   }
 }
 
-function ControlOnImagePreview(props: {
-  readonly ownProjected: AppContext['ownProjected']
-}) {
+function ControlOnImagePreview() {
   const image = loadGalleryBitmap(
     'SampleMedia/valley.jpg',
     320,
-    props.ownProjected,
+    ownProjected,
   )
   return (
     <LayoutGrid
@@ -1052,7 +1044,6 @@ function ColorGroupPreview(props: {
   readonly micaBase: MicaBackdrop
   readonly micaAlt: MicaBackdrop
   readonly acrylic: DesktopAcrylicBackdrop
-  readonly ownProjected: AppContext['ownProjected']
 }) {
   const foreground = colorForeground(
     props.group.foreground,
@@ -1096,7 +1087,6 @@ function ColorGroupPreview(props: {
           micaBase={props.micaBase}
           micaAlt={props.micaAlt}
           acrylic={props.acrylic}
-          ownProjected={props.ownProjected}
         />
       </UI.Border>
     </LayoutGrid>
@@ -1109,7 +1099,6 @@ function ColorSectionContent(props: {
   readonly micaBase: MicaBackdrop
   readonly micaAlt: MicaBackdrop
   readonly acrylic: DesktopAcrylicBackdrop
-  readonly ownProjected: AppContext['ownProjected']
   readonly onCopy: (entry: ThemeColorEntry) => void
 }) {
   return (
@@ -1122,7 +1111,6 @@ function ColorSectionContent(props: {
             micaBase={props.micaBase}
             micaAlt={props.micaAlt}
             acrylic={props.acrylic}
-            ownProjected={props.ownProjected}
           />
           {group.grids.map((grid, index) => (
             <ThemeColorGrid
@@ -1265,16 +1253,12 @@ function HighContrastGrid(props: {
 }
 
 function HighContrastSection(props: {
-  readonly createProjected: AppContext['createProjected']
   readonly onCopy: (resource: string) => void
 }) {
   const themes = highContrastThemeDefinitions.map(
     (palette) => ({
       name: palette.name,
-      colors: createHighContrastTheme(
-        palette.colors,
-        props.createProjected,
-      ),
+      colors: createHighContrastTheme(palette.colors),
     }),
   )
   return (
@@ -1287,21 +1271,18 @@ function HighContrastSection(props: {
 
 export function ColorPage(context: AppContext) {
   const selectedSection = signal(0)
-  const blackBrush = createBrush(
-    '#000000',
-    context.createProjected,
-  )
-  const micaBase = context.createProjected(() => {
+  const blackBrush = createBrush('#000000')
+  const micaBase = useProjected(() => {
     const backdrop = new MicaBackdrop()
     backdrop.kind = MicaKind.Base
     return backdrop
   })
-  const micaAlt = context.createProjected(() => {
+  const micaAlt = useProjected(() => {
     const backdrop = new MicaBackdrop()
     backdrop.kind = MicaKind.BaseAlt
     return backdrop
   })
-  const acrylic = context.createProjected(
+  const acrylic = useProjected(
     () => new DesktopAcrylicBackdrop(),
   )
   const copyResource = (resource: string) => {
@@ -1362,7 +1343,6 @@ export function ColorPage(context: AppContext) {
             micaBase={micaBase}
             micaAlt={micaAlt}
             acrylic={acrylic}
-            ownProjected={context.ownProjected}
             onCopy={copyEntry}
           />
         </Show>
@@ -1372,10 +1352,7 @@ export function ColorPage(context: AppContext) {
           () => selectedSection.value === 5,
         )}
       >
-        <HighContrastSection
-          createProjected={context.createProjected}
-          onCopy={copyResource}
-        />
+        <HighContrastSection onCopy={copyResource} />
       </Show>
     </Page>
   )

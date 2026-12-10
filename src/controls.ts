@@ -126,7 +126,13 @@ export {
 export {
   createFontIcon,
   createSymbolIcon,
+  fontIcon,
+  symbolIcon,
+  type FontIconDescriptor,
+  type FontIconDescriptorOptions,
   type FontIconOptions,
+  type SymbolIconDescriptor,
+  type WinUIIconDescriptor,
 } from './winui/icons'
 
 export {
