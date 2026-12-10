@@ -960,3 +960,185 @@ test('re-entrant effect writes, dropped dependencies, infinite loop guard, and s
 
   scope.dispose()
 })
+
+test('downstream computed can catch or switch away from upstream cycles and recover', () => {
+  createRoot((dispose) => {
+    const flag = signal(false)
+    let b
+    const a = computed(() => (flag.value ? b.value : 1))
+    b = computed(() => (flag.value ? a.value : 2))
+    const caught = computed(() => {
+      try {
+        return a.value * 10
+      } catch {
+        return -1
+      }
+    })
+    const seen = []
+
+    effect(() => {
+      seen.push(caught.value)
+    })
+
+    assert.deepEqual(seen, [10])
+    flag.value = true
+    assert.deepEqual(seen, [10, -1])
+    flag.value = false
+    assert.deepEqual(seen, [10, -1, 10])
+
+    // Computed in CHECK state that switches away from a cyclic first dependency also recovers cleanly.
+    const useFallback = signal(false)
+    const fallbackReady = computed(() => useFallback.value)
+    let initialRead = true
+    const switched = computed(() => {
+      if (initialRead) {
+        initialRead = false
+        const val = a.value
+        return fallbackReady.value ? 99 : val
+      }
+      return fallbackReady.value ? 99 : a.value
+    })
+    const switchedSeen = []
+    effect(() => {
+      switchedSeen.push(switched.value)
+    })
+    assert.deepEqual(switchedSeen, [1])
+
+    batch(() => {
+      flag.value = true
+      useFallback.value = true
+    })
+    assert.deepEqual(switchedSeen, [1, 99])
+
+    dispose()
+  })
+})
+
+test('computed.subscribe routes throwing listeners to scope error handlers', () => {
+  const scope = createScope()
+  const captured = []
+  setScopeErrorHandler(scope, (error) => {
+    captured.push(error.message)
+    return true
+  })
+
+  const source = signal(1)
+  const doubled = computed(() => source.value * 2)
+
+  runInScope(scope, () => {
+    doubled.subscribe((value) => {
+      if (value === 4) {
+        throw new Error('listener boom')
+      }
+    })
+  })
+
+  source.value = 2
+  assert.deepEqual(captured, ['listener boom'])
+
+  source.value = 3
+  assert.deepEqual(captured, ['listener boom'])
+
+  scope.dispose()
+})
+
+test('computed deactivates cleanly if its tracking effect is disposed during initial activation', () => {
+  const ownerScope = createScope()
+  const effectScope = createScope()
+  const source = signal(1)
+  let runs = 0
+  let derived
+
+  runInScope(ownerScope, () => {
+    derived = computed(() => {
+      runs += 1
+      effectScope.dispose()
+      return source.value * 2
+    })
+  })
+
+  runInScope(effectScope, () => {
+    effect(() => {
+      derived.value
+    })
+  })
+
+  assert.equal(runs, 1)
+  assert.equal(effectScope.disposed, true)
+  assert.equal(
+    inspectReactiveScopes([ownerScope]).observers.some(
+      (observer) => observer.kind === 'computed',
+    ),
+    false,
+  )
+
+  source.value = 2
+  assert.equal(runs, 1)
+  assert.equal(derived.peek(), 4)
+  assert.equal(runs, 2)
+
+  ownerScope.dispose()
+})
+
+test('evaluateUnobserved clears cached value when evaluation throws', () => {
+  const fail = signal(false)
+  const payload = { secret: 'retained' }
+  const derived = computed(() => {
+    if (fail.value) {
+      throw new Error('unobserved boom')
+    }
+    return payload
+  })
+
+  assert.equal(derived.value, payload)
+  assert.equal(derived.hasValue, true)
+
+  fail.value = true
+  assert.throws(() => derived.value, /unobserved boom/)
+  assert.equal(derived.hasValue, false)
+  assert.equal(derived.currentValue, undefined)
+
+  fail.value = false
+  assert.equal(derived.value, payload)
+})
+
+test('scopes created inside nested effects stay deeper than their creating effect for later async effects', () => {
+  const rootScope = createScope()
+  const show = signal(true)
+  const user = signal({ name: 'Alice' })
+  const log = []
+  let childScope
+
+  runInScope(rootScope, () => {
+    effect(() => {
+      return effect(() => {
+        if (!show.value) {
+          log.push('hidden')
+          return
+        }
+        childScope = createScope(rootScope)
+        return () => childScope.dispose()
+      })
+    })
+  })
+
+  // Attach an effect inside childScope asynchronously after the creating effect has finished.
+  runInScope(childScope, () => {
+    effect(() => {
+      log.push(`async:${user.value.name}`)
+    })
+  })
+
+  assert.deepEqual(log, ['async:Alice'])
+  log.length = 0
+
+  // Mutate the async child effect's dependency BEFORE the parent effect's dependency.
+  batch(() => {
+    user.value = null
+    show.value = false
+  })
+
+  assert.deepEqual(log, ['hidden'])
+  assert.equal(childScope.disposed, true)
+  rootScope.dispose()
+})

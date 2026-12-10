@@ -142,7 +142,11 @@ class ScopeImpl {
   disposed = false
 
   constructor(readonly parent: ScopeImpl | null) {
-    this.depth = parent ? parent.depth + 1 : 0
+    const parentDepth = parent ? parent.depth + 1 : 0
+    const activeEffect = activeEffects[activeEffects.length - 1]
+    this.depth = activeEffect
+      ? Math.max(parentDepth, activeEffect.depth + 1)
+      : parentDepth
     parent?.addChild(this)
   }
 
@@ -765,7 +769,13 @@ class ComputedSubscription<T> implements PendingConsumer {
     const previous = this.lastValue
     this.lastValue = next
     this.hadError = false
-    this.listener(next, previous)
+    try {
+      this.listener(next, previous)
+    } catch (error) {
+      if (!this.reportError(error)) {
+        throw error
+      }
+    }
   }
 
   reportError(error: unknown): boolean {
@@ -850,20 +860,21 @@ class ComputedImpl<T>
 
     const tracker = currentTracker
     if (tracker !== null) {
-      const keepActiveOnCycle = tracker instanceof EffectNode
       try {
-        this.refreshForActiveRead(keepActiveOnCycle)
+        this.refreshForActiveRead()
       } catch (error) {
-        if (
-          error instanceof CycleError &&
-          keepActiveOnCycle &&
-          this.active
-        ) {
+        if (error instanceof CycleError && this.active) {
           tracker.track(this)
+          if (this.active && !this.hasConsumers()) {
+            this.deactivate()
+          }
         }
         throw error
       }
       tracker.track(this)
+      if (this.active && !this.hasConsumers()) {
+        this.deactivate()
+      }
     } else if (this.active) {
       this.refresh()
     } else {
@@ -1004,18 +1015,9 @@ class ComputedImpl<T>
       return
     }
     if (this.state === NodeState.CHECK) {
-      try {
-        if (!this.hasChangedDependencies()) {
-          this.state = NodeState.CLEAN
-          return
-        }
-      } catch (error) {
-        if (error instanceof CycleError) {
-          this.hadCycle = true
-          this.hasValue = false
-          this.version += 1
-        }
-        throw error
+      if (!this.hasChangedDependencies()) {
+        this.state = NodeState.CLEAN
+        return
       }
     }
     this.recompute()
@@ -1042,7 +1044,7 @@ class ComputedImpl<T>
     }
   }
 
-  private refreshForActiveRead(keepActiveOnCycle: boolean): void {
+  private refreshForActiveRead(): void {
     if (this.active) {
       this.refresh()
       return
@@ -1054,10 +1056,7 @@ class ComputedImpl<T>
       this.refresh()
     } catch (error) {
       this.activating = false
-      if (
-        !(keepActiveOnCycle && error instanceof CycleError) &&
-        !this.hasConsumers()
-      ) {
+      if (!(error instanceof CycleError) && !this.hasConsumers()) {
         this.deactivate()
       }
       throw error
@@ -1100,7 +1099,14 @@ class ComputedImpl<T>
   private hasChangedDependencies(): boolean {
     for (const [dependency, recordedVersion] of this.dependencies) {
       if (dependency instanceof ComputedImpl) {
-        dependency.refresh()
+        try {
+          dependency.refresh()
+        } catch (error) {
+          if (error instanceof CycleError) {
+            return true
+          }
+          throw error
+        }
       }
       if (
         this.state === NodeState.DIRTY ||
@@ -1207,6 +1213,8 @@ class ComputedImpl<T>
       this.unobservedEpoch =
         globalEpoch === startEpoch ? startEpoch : -1
     } catch (error) {
+      this.hasValue = false
+      this.currentValue = undefined as T
       this.unobservedEpoch = -1
       throw error
     } finally {
