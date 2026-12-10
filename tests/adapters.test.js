@@ -7,14 +7,16 @@ const {
   ErrorBoundary,
   For,
   Show,
-  adapter,
   computed,
   createControls,
-  createRenderer,
-  native,
   onMount,
   signal,
 } = require('../dist/index.js')
+const {
+  adapter,
+  createRenderer,
+  native,
+} = require('../dist/native.js')
 const { jsx } = require('../dist/jsx-runtime.js')
 
 class TestVector {
@@ -819,4 +821,105 @@ test('GetterCollectionAdapter performs incremental LIS updates without clear() w
 
   handle.dispose()
   assert.equal(vector.size, 0)
+})
+
+test('deferred property assignment queues are isolated per Renderer instance', () => {
+  const { batch } = require('../dist/index.js')
+  const order = []
+  let failRendererA = false
+
+  class IsolatedPhaseControl {
+    constructor(label) {
+      this.label = label
+    }
+    set afterChildren(value) {
+      order.push(`${this.label}:afterChildren:${value}`)
+      if (this.label === 'A' && failRendererA) {
+        throw new Error('renderer A afterChildren failed')
+      }
+    }
+    set afterMount(value) {
+      order.push(`${this.label}:afterMount:${value}`)
+    }
+  }
+
+  const createIsolatedControl = (label) =>
+    native(
+      class extends IsolatedPhaseControl {
+        constructor() {
+          super(label)
+        }
+      },
+      {
+        adapters: {
+          afterChildren: adapter.withPhase(
+            adapter.oneWay(),
+            'afterChildren',
+          ),
+          afterMount: adapter.withPhase(
+            adapter.oneWay(),
+            'afterMount',
+          ),
+        },
+      },
+    )
+
+  const ControlA = createIsolatedControl('A')
+  const ControlB = createIsolatedControl('B')
+  const rendererA = renderer()
+  const rendererB = renderer()
+  const rootA = new TestHost()
+  const rootB = new TestHost()
+  const value = signal(0)
+
+  const handleA = rendererA.render(
+    ControlA({ afterChildren: value, afterMount: value }),
+    rootA,
+  )
+  const handleB = rendererB.render(
+    ControlB({ afterChildren: value, afterMount: value }),
+    rootB,
+  )
+  order.length = 0
+
+  // Each renderer flushes its own afterChildren -> afterMount queue independently.
+  batch(() => {
+    value.value = 1
+  })
+  assert.deepEqual(order, [
+    'A:afterChildren:1',
+    'A:afterMount:1',
+    'B:afterChildren:1',
+    'B:afterMount:1',
+  ])
+
+  // A failure in renderer A must not block renderer B's deferred assignments or leave either queue stuck.
+  order.length = 0
+  failRendererA = true
+  assert.throws(() => {
+    batch(() => {
+      value.value = 2
+    })
+  }, /renderer A afterChildren failed/)
+  assert.deepEqual(order, [
+    'A:afterChildren:2',
+    'A:afterMount:2',
+    'B:afterChildren:2',
+    'B:afterMount:2',
+  ])
+
+  order.length = 0
+  failRendererA = false
+  batch(() => {
+    value.value = 3
+  })
+  assert.deepEqual(order, [
+    'A:afterChildren:3',
+    'A:afterMount:3',
+    'B:afterChildren:3',
+    'B:afterMount:3',
+  ])
+
+  handleA.dispose()
+  handleB.dispose()
 })

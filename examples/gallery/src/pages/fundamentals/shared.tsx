@@ -1,11 +1,11 @@
 import {
-  createNativeResourceOwner,
   styles,
   thickness,
   tokens,
   type Child,
   type RefObject,
 } from 'dynwinrt-jsx'
+import { createNativeResourceOwner } from 'dynwinrt-jsx/native'
 import type {
   DynWinRtValue,
   WinRtObject,

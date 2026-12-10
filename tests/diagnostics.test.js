@@ -10,7 +10,7 @@ const {
   diagnosticProtocolVersion,
   formatDiagnosticProtocolRecord,
   isDiagnosticProtocolRecord,
-} = require('../dist/index.js')
+} = require('../dist/diagnostics.js')
 
 const idleDiagnostics = {
   nativeCreated: 4,

@@ -1,9 +1,9 @@
 import {
-  ownProjected,
   signal,
   symbolIcon,
   type RefObject,
 } from 'dynwinrt-jsx'
+import { ownProjected } from 'dynwinrt-jsx/native'
 import {
   AutoSuggestBox,
   AutoSuggestionBoxTextChangeReason,

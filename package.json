@@ -31,20 +31,10 @@
       "require": "./dist/index.js",
       "default": "./dist/index.js"
     },
-    "./core": {
-      "types": "./dist/core.d.ts",
-      "require": "./dist/core.js",
-      "default": "./dist/core.js"
-    },
-    "./controls": {
-      "types": "./dist/controls.d.ts",
-      "require": "./dist/controls.js",
-      "default": "./dist/controls.js"
-    },
-    "./winui": {
-      "types": "./dist/winui.d.ts",
-      "require": "./dist/winui.js",
-      "default": "./dist/winui.js"
+    "./host": {
+      "types": "./dist/host.d.ts",
+      "require": "./dist/host.js",
+      "default": "./dist/host.js"
     },
     "./native": {
       "types": "./dist/native.d.ts",
@@ -55,16 +45,6 @@
       "types": "./dist/diagnostics.d.ts",
       "require": "./dist/diagnostics.js",
       "default": "./dist/diagnostics.js"
-    },
-    "./host": {
-      "types": "./dist/host.d.ts",
-      "require": "./dist/host.js",
-      "default": "./dist/host.js"
-    },
-    "./worker": {
-      "types": "./dist/worker.d.ts",
-      "require": "./dist/worker.js",
-      "default": "./dist/worker.js"
     },
     "./jsx-runtime": {
       "types": "./dist/jsx-runtime.d.ts",

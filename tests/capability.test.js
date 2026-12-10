@@ -8,7 +8,7 @@ const {
   capabilityUnavailable,
   createCapabilityOwner,
   mapCapability,
-} = require('../dist/index.js')
+} = require('../dist/native.js')
 
 test('capability values preserve explicit availability state', () => {
   const available = capabilityAvailable(

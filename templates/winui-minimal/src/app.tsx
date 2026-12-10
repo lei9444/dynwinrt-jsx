@@ -1,43 +1,43 @@
 import {
-  type Child,
-} from 'dynwinrt-jsx/core'
-import {
+  computed,
   createWinUIControls,
-} from 'dynwinrt-jsx/controls'
-import {
+  runApp,
+  signal,
   thickness,
-} from 'dynwinrt-jsx/winui'
+} from 'dynwinrt-jsx'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
-import type { AppModel } from './app-model'
 
 const UI = createWinUIControls(WinUIBindings, {
   runtime: WinUIRuntime,
 })
 
-export function renderApp(
-  model: AppModel,
-  close: () => void,
-): Child {
+function App(props: { readonly close: () => void }) {
+  const count = signal(0)
+  const countText = computed(() => `Count: ${count.value}`)
+
   return (
-    <UI.StackPanel
-      padding={thickness(24)}
-      spacing={12}
-    >
-      <UI.TextBlock
-        text={model.countText}
-        fontSize={28}
-      />
+    <UI.StackPanel padding={thickness(24)} spacing={12}>
+      <UI.TextBlock text={countText} fontSize={28} />
       <UI.Button
         automationId="IncrementButton"
         content="Increment"
-        onClick={model.increment}
+        onClick={() => {
+          count.value += 1
+        }}
       />
       <UI.Button
         automationId="Close"
         content="Close"
-        onClick={close}
+        onClick={props.close}
       />
     </UI.StackPanel>
   )
 }
+
+void runApp({
+  bindings: WinUIBindings,
+  runtime: WinUIRuntime,
+  title: 'dynwinrt-jsx minimal',
+  root: ({ close }) => <App close={close} />,
+})

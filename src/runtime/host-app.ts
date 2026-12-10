@@ -205,16 +205,16 @@ export interface WinUIHostHotReloadOptions {
   readonly debounceMs?: number
 }
 
-export interface WinUIHostWorkerContext<State> {
-  readonly statePort: MessageEndpoint
-  readonly initialState: State
+export interface WinUIHostWorkerContext<State = unknown> {
+  readonly statePort?: MessageEndpoint
+  readonly initialState?: State
   readonly hotReloadEnabled: boolean
   readonly evidencePaths: WinUIHostEvidencePaths | null
 }
 
 export interface DefineWinUIHostOptions<
-  State,
-  PersistedState,
+  State = unknown,
+  PersistedState = unknown,
   Patch = never,
   Command = never,
   Event = never,
@@ -224,7 +224,7 @@ export interface DefineWinUIHostOptions<
   readonly workerPath?: string
   readonly runtime?: DynWinRTRuntime
   readonly bootstrap?: false | WinUIHostBootstrapOptions
-  readonly state: WinUIHostStateOptions<
+  readonly state?: WinUIHostStateOptions<
     State,
     PersistedState,
     Patch,
@@ -248,7 +248,7 @@ export interface DefineWinUIHostOptions<
 }
 
 export interface DefinedWinUIHost<
-  State,
+  State = unknown,
   Patch = never,
   Command = never,
   Event = never,
@@ -398,8 +398,8 @@ function initializeWindowsAppSdk(
 }
 
 export function defineWinUIHost<
-  State,
-  PersistedState,
+  State = unknown,
+  PersistedState = unknown,
   Patch = never,
   Command = never,
   Event = never,
@@ -416,17 +416,26 @@ export function defineWinUIHost<
     typeof options !== 'object' ||
     options === null ||
     typeof options.rootDirectory !== 'string' ||
-    options.rootDirectory.length === 0 ||
-    typeof options.state !== 'object' ||
-    options.state === null ||
-    typeof options.state.defaultState !== 'function' ||
-    typeof options.state.validate !== 'function' ||
-    typeof options.state.validateState !== 'function' ||
-    typeof options.state.initialize !== 'function' ||
-    typeof options.state.persist !== 'function'
+    options.rootDirectory.length === 0
   ) {
     throw new TypeError(
-      'defineWinUIHost() requires rootDirectory and state options.',
+      'defineWinUIHost() requires rootDirectory.',
+    )
+  }
+  const stateOptions = options.state
+  if (
+    stateOptions !== undefined && (
+      typeof stateOptions !== 'object' ||
+      stateOptions === null ||
+      typeof stateOptions.defaultState !== 'function' ||
+      typeof stateOptions.validate !== 'function' ||
+      typeof stateOptions.validateState !== 'function' ||
+      typeof stateOptions.initialize !== 'function' ||
+      typeof stateOptions.persist !== 'function'
+    )
+  ) {
+    throw new TypeError(
+      'defineWinUIHost() state option requires defaultState, validate, validateState, initialize, and persist.',
     )
   }
   const runtime = loadHostRuntime()
@@ -435,7 +444,7 @@ export function defineWinUIHost<
     options.applicationName ??
     runtime.path.basename(options.rootDirectory)
   const statePath =
-    options.state.path ??
+    stateOptions?.path ??
     process.env.DYNWINRT_JSX_STATE_PATH ??
     runtime.path.join(
       process.env.LOCALAPPDATA ??
@@ -618,7 +627,7 @@ export function defineWinUIHost<
     return firstError
   }
 
-  const host: DefinedWinUIHost<State> = {
+  const host: DefinedWinUIHost<State, Patch, Command, Event> = {
     statePath,
     get bridge() {
       return bridge
@@ -657,72 +666,83 @@ export function defineWinUIHost<
           runtime,
           options.runtime,
         )
-        const stateStore = createJsonStateStore({
-          path: statePath,
-          defaultState: options.state.defaultState,
-          validate: options.state.validate,
-        })
-        const loadedState = stateStore.load()
-        const initialState =
-          options.state.initialize(loadedState)
-        if (!options.state.validateState(initialState)) {
-          throw new TypeError(
-            'Initialized WinUI Host state failed schema validation.',
-          )
-        }
-        if (loadedState.error) {
-          writeDiagnostic(
-            'warn',
-            diagnosticSource,
-            'state.recovered',
-            {
-              path: statePath,
-              error: loadedState.error,
-              corruptPath: loadedState.corruptPath,
-            },
-          )
-        }
+        let stateStore:
+          | ReturnType<typeof createJsonStateStore<PersistedState>>
+          | undefined
+        let loadedState:
+          | JsonStateLoadResult<PersistedState>
+          | undefined
+        let initialState: State | undefined
+        let workerPort: HostMessagePort | undefined
 
-        const {
-          port1,
-          port2,
-        } = new runtime.workerThreads.MessageChannel()
-        hostPort = port1
-        pendingWorkerPort = port2
-        bridge = createStateBridge(
-          createMessageTransport(port1),
-          {
-            role: 'host',
-            channel:
-              options.state.channel ?? 'app-state',
-            initial: initialState,
-            validate: options.state.validateState,
-            patch: options.state.patch,
-            commands: options.state.commands,
-            events: options.state.events,
-            onDiagnostic(diagnostic) {
-              writeDiagnostic(
-                diagnostic.severity === 'error'
-                  ? 'error'
-                  : 'warn',
-                diagnosticSource,
-                `state.bridge.${diagnostic.code}`,
-                {
-                  channel: diagnostic.channel,
-                  direction: diagnostic.direction,
-                  expectedRevision:
-                    diagnostic.expectedRevision,
-                  receivedRevision:
-                    diagnostic.receivedRevision,
-                  message: diagnostic.message,
-                },
-              )
-              if (diagnostic.severity === 'error') {
-                workerFailed = true
-              }
+        if (stateOptions !== undefined) {
+          stateStore = createJsonStateStore({
+            path: statePath,
+            defaultState: stateOptions.defaultState,
+            validate: stateOptions.validate,
+          })
+          loadedState = stateStore.load()
+          initialState = stateOptions.initialize(loadedState)
+          if (!stateOptions.validateState(initialState)) {
+            throw new TypeError(
+              'Initialized WinUI Host state failed schema validation.',
+            )
+          }
+          if (loadedState.error) {
+            writeDiagnostic(
+              'warn',
+              diagnosticSource,
+              'state.recovered',
+              {
+                path: statePath,
+                error: loadedState.error,
+                corruptPath: loadedState.corruptPath,
+              },
+            )
+          }
+
+          const {
+            port1,
+            port2,
+          } = new runtime.workerThreads.MessageChannel()
+          hostPort = port1
+          pendingWorkerPort = port2
+          workerPort = port2
+          bridge = createStateBridge(
+            createMessageTransport(port1),
+            {
+              role: 'host',
+              channel:
+                stateOptions.channel ?? 'app-state',
+              initial: initialState,
+              validate: stateOptions.validateState,
+              patch: stateOptions.patch,
+              commands: stateOptions.commands,
+              events: stateOptions.events,
+              onDiagnostic(diagnostic) {
+                writeDiagnostic(
+                  diagnostic.severity === 'error'
+                    ? 'error'
+                    : 'warn',
+                  diagnosticSource,
+                  `state.bridge.${diagnostic.code}`,
+                  {
+                    channel: diagnostic.channel,
+                    direction: diagnostic.direction,
+                    expectedRevision:
+                      diagnostic.expectedRevision,
+                    receivedRevision:
+                      diagnostic.receivedRevision,
+                    message: diagnostic.message,
+                  },
+                )
+                if (diagnostic.severity === 'error') {
+                  workerFailed = true
+                }
+              },
             },
-          },
-        )
+          )
+        }
 
         const hotOptions = options.hotReload ?? {}
         const hotEnabled =
@@ -767,8 +787,12 @@ export function defineWinUIHost<
         }
 
         const workerContext: WinUIHostWorkerContext<State> = {
-          statePort: port2,
-          initialState,
+          ...(workerPort !== undefined
+            ? { statePort: workerPort }
+            : {}),
+          ...(stateOptions !== undefined
+            ? { initialState }
+            : {}),
           hotReloadEnabled: hotEnabled,
           evidencePaths:
             evidenceSession?.paths ?? null,
@@ -788,19 +812,45 @@ export function defineWinUIHost<
             workerData: {
               ...additionalWorkerData,
               ...evidenceSession?.workerData,
-              statePort: port2,
+              ...(workerPort !== undefined
+                ? { statePort: workerPort }
+                : {}),
               hotReloadEnabled: hotEnabled,
-              initialState,
+              ...(stateOptions !== undefined
+                ? { initialState }
+                : {}),
               rootDirectory:
                 options.rootDirectory,
             },
-            transferList: [port2],
+            transferList:
+              workerPort !== undefined ? [workerPort] : [],
           },
         )
         pendingWorkerPort = null
         evidenceSession?.attachWorker(worker.threadId)
+        let announcedReady = false
+        const announceReady = () => {
+          if (announcedReady) {
+            return
+          }
+          announcedReady = true
+          logger.log('WinUI app is ready.')
+          writeDiagnostic(
+            'log',
+            diagnosticSource,
+            'application.ready',
+            stateOptions !== undefined
+              ? { statePath }
+              : {},
+          )
+        }
         worker.on('message', (message) => {
           if (
+            isRecord(message) &&
+            message.type === 'ready'
+          ) {
+            announceReady()
+          } else if (
             isRecord(message) &&
             message.type === 'diagnostic'
           ) {
@@ -952,111 +1002,110 @@ export function defineWinUIHost<
         })
         options.onWorkerCreated?.(worker)
 
-        let announcedReady = false
-        let persistedFingerprint = JSON.stringify(
-          loadedState.state,
-        )
-        const handleState = (state: State) => {
-          if (!announcedReady) {
-            try {
-              const ready =
-                options.state.isReady?.(state) ??
-                (
-                  isRecord(state) &&
-                  state.status === 'running'
-                )
-              if (ready) {
-                announcedReady = true
-                logger.log('WinUI app is ready.')
+        if (
+          stateOptions !== undefined &&
+          stateStore !== undefined &&
+          loadedState !== undefined &&
+          bridge !== null
+        ) {
+          let persistedFingerprint = JSON.stringify(
+            loadedState.state,
+          )
+          const handleState = (state: State) => {
+            if (!announcedReady) {
+              try {
+                const ready =
+                  stateOptions.isReady?.(state) ??
+                  (
+                    isRecord(state) &&
+                    state.status === 'running'
+                  )
+                if (ready) {
+                  announceReady()
+                }
+              }
+              catch (error) {
+                workerFailed = true
                 writeDiagnostic(
-                  'log',
+                  'error',
                   diagnosticSource,
-                  'application.ready',
-                  { statePath },
+                  'state.ready-error',
+                  { message: describeError(error) },
                 )
               }
+            }
+            let persisted: PersistedState
+            let fingerprint: string
+            try {
+              persisted = stateOptions.persist(state)
+              fingerprint = JSON.stringify(persisted)
             }
             catch (error) {
               workerFailed = true
               writeDiagnostic(
                 'error',
                 diagnosticSource,
-                'state.ready-error',
+                'state.persist-error',
+                {
+                  path: statePath,
+                  message: describeError(error),
+                },
+              )
+              return
+            }
+            if (fingerprint === persistedFingerprint) {
+              return
+            }
+            let description: Readonly<Record<
+              string,
+              unknown
+            >> = {}
+            try {
+              description =
+                stateOptions.describe?.(
+                  state,
+                  persisted,
+                ) ?? {}
+            }
+            catch (error) {
+              workerFailed = true
+              writeDiagnostic(
+                'error',
+                diagnosticSource,
+                'state.describe-error',
                 { message: describeError(error) },
               )
             }
+            try {
+              stateStore.save(persisted)
+              persistedFingerprint = fingerprint
+              writeDiagnostic(
+                'log',
+                diagnosticSource,
+                'state.saved',
+                {
+                  path: statePath,
+                  ...description,
+                },
+              )
+            }
+            catch (error) {
+              workerFailed = true
+              writeDiagnostic(
+                'error',
+                diagnosticSource,
+                'state.save-error',
+                {
+                  path: statePath,
+                  message: describeError(error),
+                },
+              )
+            }
           }
-          let persisted: PersistedState
-          let fingerprint: string
-          try {
-            persisted = options.state.persist(state)
-            fingerprint = JSON.stringify(persisted)
-          }
-          catch (error) {
-            workerFailed = true
-            writeDiagnostic(
-              'error',
-              diagnosticSource,
-              'state.persist-error',
-              {
-                path: statePath,
-                message: describeError(error),
-              },
-            )
-            return
-          }
-          if (fingerprint === persistedFingerprint) {
-            return
-          }
-          let description: Readonly<Record<
-            string,
-            unknown
-          >> = {}
-          try {
-            description =
-              options.state.describe?.(
-                state,
-                persisted,
-              ) ?? {}
-          }
-          catch (error) {
-            workerFailed = true
-            writeDiagnostic(
-              'error',
-              diagnosticSource,
-              'state.describe-error',
-              { message: describeError(error) },
-            )
-          }
-          try {
-            stateStore.save(persisted)
-            persistedFingerprint = fingerprint
-            writeDiagnostic(
-              'log',
-              diagnosticSource,
-              'state.saved',
-              {
-                path: statePath,
-                ...description,
-              },
-            )
-          }
-          catch (error) {
-            workerFailed = true
-            writeDiagnostic(
-              'error',
-              diagnosticSource,
-              'state.save-error',
-              {
-                path: statePath,
-                message: describeError(error),
-              },
-            )
-          }
+          stateSubscription =
+            bridge.state.subscribe(handleState)
+          handleState(initialState as State)
         }
-        stateSubscription =
-          bridge.state.subscribe(handleState)
-        handleState(initialState)
 
         if (hotEnabled) {
           const directory =

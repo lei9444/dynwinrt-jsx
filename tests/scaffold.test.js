@@ -162,12 +162,15 @@ test('create scaffolds a WinUI project with pinned dependencies', (t) => {
   assert.match(workerSource, /createWinUIControls/)
   assert.match(workerSource, /createWinUIWorkerRuntime/)
   assert.match(workerSource, /diagnostics,/)
-  assert.match(workerSource, /from 'dynwinrt-jsx\/core'/)
-  assert.match(workerSource, /from 'dynwinrt-jsx\/controls'/)
-  assert.match(workerSource, /from 'dynwinrt-jsx\/winui'/)
+  assert.match(workerSource, /from 'dynwinrt-jsx'/)
+  assert.match(workerSource, /from 'dynwinrt-jsx\/host'/)
   assert.match(
     workerSource,
     /from 'dynwinrt-jsx\/diagnostics'/,
+  )
+  assert.doesNotMatch(
+    workerSource,
+    /from 'dynwinrt-jsx\/(core|controls|winui|worker)'/,
   )
   assert.doesNotMatch(
     workerSource,
@@ -189,10 +192,12 @@ test('create scaffolds a WinUI project with pinned dependencies', (t) => {
   assert.match(appSource, /bindings: WinUIBindings/)
   assert.match(appSource, /showContentDialog\(\{/)
   assert.match(appSource, /createWinUIControls/)
-  assert.match(appSource, /from 'dynwinrt-jsx\/core'/)
-  assert.match(appSource, /from 'dynwinrt-jsx\/controls'/)
-  assert.match(appSource, /from 'dynwinrt-jsx\/winui'/)
+  assert.match(appSource, /from 'dynwinrt-jsx'/)
   assert.doesNotMatch(appSource, /from 'dynwinrt-jsx\/native'/)
+  assert.doesNotMatch(
+    appSource,
+    /from 'dynwinrt-jsx\/(core|controls|winui|worker)'/,
+  )
   assert.match(
     appSource,
     /from 'dynwinrt-jsx\/diagnostics'/,
@@ -206,7 +211,7 @@ test('create scaffolds a WinUI project with pinned dependencies', (t) => {
     path.join(target, 'src', 'app-model.ts'),
     'utf8',
   )
-  assert.match(modelSource, /from 'dynwinrt-jsx\/core'/)
+  assert.match(modelSource, /from 'dynwinrt-jsx'/)
   assert.match(
     modelSource,
     /from 'dynwinrt-jsx\/diagnostics'/,
@@ -301,23 +306,34 @@ test('create offers a minimal Counter starter', (t) => {
     fs.existsSync(path.join(target, 'src', 'app-shell.ts')),
     false,
   )
+  assert.equal(
+    fs.existsSync(path.join(target, 'src', 'app-state.ts')),
+    false,
+  )
+  assert.equal(
+    fs.existsSync(path.join(target, 'src', 'app-model.ts')),
+    false,
+  )
+  assert.equal(
+    fs.existsSync(path.join(target, 'src', 'winui-worker.tsx')),
+    false,
+  )
+  const mainSource = fs.readFileSync(
+    path.join(target, 'main.js'),
+    'utf8',
+  )
   const appSource = fs.readFileSync(
     path.join(target, 'src', 'app.tsx'),
     'utf8',
   )
-  const workerSource = fs.readFileSync(
-    path.join(target, 'src', 'winui-worker.tsx'),
-    'utf8',
-  )
+  assert.match(mainSource, /defineWinUIHost/)
+  assert.match(mainSource, /runtime:\s*WinUIRuntime/)
+  assert.doesNotMatch(mainSource, /app-state|StateBridge|defaultState/)
   assert.match(appSource, /createWinUIControls/)
-  assert.doesNotMatch(appSource, /createRouter|diagnostics|native/)
-  assert.match(workerSource, /defineWinUIApp/)
-  assert.match(workerSource, /runtime: WinUIRuntime/)
-  assert.match(workerSource, /enterRoApartment\(0\)/)
-  assert.doesNotMatch(workerSource, /roInitialize/)
-  assert.match(workerSource, /beforeClose\(\)/)
-  assert.match(workerSource, /disposeAfterRender/)
-  assert.doesNotMatch(workerSource, /createRenderedHooks/)
+  assert.match(appSource, /runApp\(/)
+  assert.match(appSource, /runtime: WinUIRuntime/)
+  assert.match(appSource, /from 'dynwinrt-jsx'/)
+  assert.doesNotMatch(appSource, /createRouter|diagnostics|native|roInitialize|StateBridge/)
   assert.equal(
     generatedClasses(manifest, 'Windows.Foundation').includes('PropertyValue'),
     false,

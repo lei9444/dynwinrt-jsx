@@ -5,17 +5,16 @@ import {
   cornerRadius,
   createSolidColorBrush,
   gridLength,
-  ownProjected,
   signal,
   styles,
   theme,
   thickness,
   tokens,
-  useProjected,
   type ThemeResourceReference,
   type WinUIBrushResource,
   type WinUIColor,
 } from 'dynwinrt-jsx'
+import { ownProjected, useProjected } from 'dynwinrt-jsx/native'
 import {
   Clipboard,
   DataPackage,

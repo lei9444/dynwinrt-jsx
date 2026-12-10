@@ -8,7 +8,6 @@ const {
   Portal,
   computed,
   createControls,
-  createRenderer,
   createRoot,
   effect,
   onCleanup,
@@ -16,6 +15,7 @@ const {
   resource,
   signal,
 } = require('../dist')
+const { createRenderer } = require('../dist/native')
 const { jsx } = require('../dist/jsx-runtime')
 const {
   FakeButton,

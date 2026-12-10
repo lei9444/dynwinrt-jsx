@@ -6,18 +6,11 @@ import {
   signal,
   type Child,
   type ReadonlySignal,
-} from 'dynwinrt-jsx/core'
-import {
   createWinUIControls,
   type RefObject,
-} from 'dynwinrt-jsx/controls'
-import {
-  native,
-  type Renderer,
-} from 'dynwinrt-jsx/native'
-import type {
-  RendererDiagnostics,
-} from 'dynwinrt-jsx/diagnostics'
+} from 'dynwinrt-jsx'
+import { native, type Renderer } from 'dynwinrt-jsx/native'
+import type { RendererDiagnostics } from 'dynwinrt-jsx/diagnostics'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {

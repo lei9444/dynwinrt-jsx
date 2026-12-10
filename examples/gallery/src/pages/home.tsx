@@ -4,7 +4,6 @@ import {
   color,
   computed,
   cornerRadius,
-  createCompositionFrameScheduler,
   createScrollViewerController,
   createSolidColorBrush,
   gridLength,
@@ -18,6 +17,7 @@ import {
   type ReadonlySignal,
   type ScrollViewerController,
 } from 'dynwinrt-jsx'
+import { createCompositionFrameScheduler } from 'dynwinrt-jsx/native'
 import {
   XamlMediaCompositionTarget as CompositionTarget,
   HorizontalAlignment,

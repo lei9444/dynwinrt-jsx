@@ -1,19 +1,14 @@
-import {
-  type Child,
-} from 'dynwinrt-jsx/core'
+import { type Child, defineWinUIApp } from 'dynwinrt-jsx'
 import {
   createDiagnosticBuffer,
   createDiagnosticChannel,
   createDiagnosticEvidenceBundle,
-} from 'dynwinrt-jsx/diagnostics'
-import type { StateBridge } from 'dynwinrt-jsx/host'
-import {
   createRendererHeartbeatController,
-  defineWinUIApp,
   getRendererHeartbeatSharedState,
   rendererHeartbeatSharedStateIndex,
   type RendererHeartbeat,
-} from 'dynwinrt-jsx/worker'
+} from 'dynwinrt-jsx/diagnostics'
+import type { StateBridge } from 'dynwinrt-jsx/host'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {

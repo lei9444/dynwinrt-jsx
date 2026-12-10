@@ -5,12 +5,12 @@ const test = require('node:test')
 
 const {
   createControls,
-  createWinUIRenderer,
   resource,
   signal,
   theme,
   themeResource,
 } = require('../dist/index.js')
+const { createWinUIRenderer } = require('../dist/native.js')
 
 class TestMap {
   constructor(entries = []) {

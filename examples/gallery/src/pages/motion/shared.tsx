@@ -1,9 +1,9 @@
 import {
   computed,
-  createNativeResourceOwner,
   signal,
   type ReadonlySignal,
 } from 'dynwinrt-jsx'
+import { createNativeResourceOwner } from 'dynwinrt-jsx/native'
 import {
   DurationType,
   InfoBarSeverity,

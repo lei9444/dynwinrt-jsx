@@ -15,14 +15,16 @@ const {
   computed,
   createContext,
   createControls,
-  createHotRoot,
-  createRenderer,
   effect,
   onCleanup,
   onMount,
   signal,
   useContext,
 } = require('../dist')
+const {
+  createHotRoot,
+  createRenderer,
+} = require('../dist/native')
 const { Fragment, jsx } = require('../dist/jsx-runtime')
 const {
   FakeButton,
@@ -1372,4 +1374,125 @@ test('CollectionAdapter.sync uses O(N log N) LIS to minimize native moves across
   dupList.value = ['a', 'a', 'b', 'y']
   assert.deepEqual(dupPanel.children.toArray(), ['a', 'a', 'b', 'y'])
   dupHandle.dispose()
+})
+
+test('ErrorBoundary resets mountingPrimary on unexpected mount throw and prevents fallback self-recursion', () => {
+  // 1. Unexpected synchronous throw escaping host.mount on reset must reset mountingPrimary via finally.
+  const { RendererBoundaryService } = require('../dist/renderer/renderer-boundary')
+  const { captureScopeError, createScope } = require('../dist/core/reactive')
+  const { RecordState } = require('../dist/renderer/renderer-lifecycle')
+
+  let mountCount = 0
+  let fallbackCount = 0
+  const handledErrors = []
+  let boundaryScope
+  const service = new RendererBoundaryService({
+    mount(_child, onNodesChanged, scope) {
+      boundaryScope = scope
+      mountCount += 1
+      if (mountCount === 2) {
+        throw new Error('unexpected reset mount escape')
+      }
+      const rec = new RecordState(onNodesChanged, () => {})
+      rec.setNodes([`primary:${mountCount}`])
+      return rec
+    },
+    mountOwned(read, onNodesChanged) {
+      fallbackCount += 1
+      const rec = new RecordState(onNodesChanged, () => {})
+      rec.setNodes([read()])
+      return rec
+    },
+    mountEmpty(onNodesChanged) {
+      const rec = new RecordState(onNodesChanged, () => {})
+      rec.setNodes([])
+      return rec
+    },
+    handleError(error, context) {
+      handledErrors.push([error, context])
+    },
+  })
+
+  const parentScope = createScope()
+  const reset = signal(0)
+  const boundaryNode = ErrorBoundary({
+    reset,
+    fallback: () => 'fallback',
+    children: 'primary',
+  })
+  const mounted = service.mount(boundaryNode, () => {}, parentScope)
+  assert.equal(mountCount, 1)
+  assert.equal(fallbackCount, 0)
+
+  // Trigger fallback once so reset will invoke mountPrimary().
+  assert.equal(
+    captureScopeError(boundaryScope, new Error('first failure'), { phase: 'reactive' }),
+    true,
+  )
+  assert.equal(fallbackCount, 1)
+
+  // While showingFallback is true, errors in fallback must NOT recursively re-trigger the same boundary.
+  assert.equal(
+    captureScopeError(boundaryScope, new Error('fallback failure'), { phase: 'reactive' }),
+    false,
+  )
+  assert.equal(fallbackCount, 1)
+
+  // Trigger reset where host.mount throws unexpectedly (mountCount === 2).
+  // Because mountingPrimary resets to false in finally, the boundary's reset effect routes the
+  // escaping throw cleanly into mountFallback instead of swallowing it into pendingError forever.
+  reset.value = 1
+  assert.equal(mountCount, 2)
+  assert.equal(fallbackCount, 2)
+
+  // While showing the new fallback, errors inside fallback still must NOT recursively self-trigger.
+  assert.equal(
+    captureScopeError(boundaryScope, new Error('second fallback failure'), { phase: 'reactive' }),
+    false,
+  )
+  assert.equal(fallbackCount, 2)
+
+  mounted.dispose()
+  parentScope.dispose()
+  assert.deepEqual(handledErrors, [])
+
+  // 2. End-to-end: reactive failure inside an ErrorBoundary fallback escalates to an outer ErrorBoundary instead of recursing.
+  const nativeRenderer = renderer()
+  const window = new FakeWindow()
+  const fallbackText = signal('fallback-ok')
+  let innerFallbackMounts = 0
+  let outerFallbackMounts = 0
+
+  function BrokenPrimary() {
+    throw new Error('primary failed')
+  }
+
+  const handle = nativeRenderer.render(
+    jsx(ErrorBoundary, {
+      fallback: (error) => {
+        outerFallbackMounts += 1
+        return jsx(UI.TextBlock, { text: `outer:${error.message}` })
+      },
+      children: jsx(ErrorBoundary, {
+        fallback: () => {
+          innerFallbackMounts += 1
+          return jsx(ErrorUI.TextBlock, { text: fallbackText })
+        },
+        children: jsx(BrokenPrimary, {}),
+      }),
+    }),
+    window,
+  )
+
+  assert.equal(window.content.text, 'fallback-ok')
+  assert.equal(innerFallbackMounts, 1)
+  assert.equal(outerFallbackMounts, 0)
+
+  fallbackText.value = 'explode'
+  assert.equal(window.content.text, 'outer:text exploded')
+  assert.equal(innerFallbackMounts, 1)
+  assert.equal(outerFallbackMounts, 1)
+
+  handle.dispose()
+  assert.equal(nativeRenderer.diagnostics.activeNative, 0)
 })

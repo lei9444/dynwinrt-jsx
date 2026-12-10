@@ -52,13 +52,13 @@ Function components mount once. They do not rerender as a unit.
 
 | Capability | Status | Entry point |
 |---|---|---|
-| Main-process host | Supported | `dynwinrt-jsx/host` |
-| Worker-owned WinUI app | Supported | `dynwinrt-jsx/worker` |
-| Validated state bridge, typed patches, and persistence | Supported | root/host/worker APIs |
-| Hot reload | Supported | Worker runtime and render handles |
-| Inspector and bounded operations | Supported | `Renderer.inspector` |
-| Heartbeat and timeout evidence | Supported | Host evidence presets |
-| Structured evidence bundle | Supported | diagnostics APIs |
+| One-call WinUI app launch (`runApp`) | Supported | `dynwinrt-jsx` |
+| Main-process host & Worker runtime | Supported | `dynwinrt-jsx/host` |
+| Validated state bridge, typed patches, and persistence | Supported | `dynwinrt-jsx/host` |
+| Hot reload | Supported | `dynwinrt-jsx` (`hotReloadPlugin`), `dynwinrt-jsx/host`, `dynwinrt-jsx/native` |
+| Inspector, reactive graph inspection, and bounded operations | Supported | `dynwinrt-jsx/diagnostics` |
+| Heartbeat and timeout evidence | Supported | `dynwinrt-jsx/diagnostics`, `dynwinrt-jsx/host` |
+| Structured evidence bundle | Supported | `dynwinrt-jsx/diagnostics` |
 | Unified validation suite | Supported | `scripts/run-validation-suite.ps1` |
 | Pinned tarball release set | Supported | `scripts/pack-release-set.ps1` |
 

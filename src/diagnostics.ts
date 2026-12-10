@@ -59,11 +59,15 @@ export {
   type RendererInspectionIdleSummary,
 } from './runtime/diagnostic-evidence'
 
+export {
+  inspectReactiveScopes,
+  type ReactiveDependencyInspection,
+  type ReactiveGraphInspection,
+  type ReactiveObserverInspection,
+  type ReactiveScopeInspection,
+} from './core/reactive'
+
 export type {
-  ReactiveDependencyInspection,
-  ReactiveGraphInspection,
-  ReactiveObserverInspection,
-  ReactiveScopeInspection,
   RendererInspectionNode,
   RendererInspectionNodeKind,
   RendererInspectionSnapshot,
@@ -78,3 +82,26 @@ export type {
 export type {
   RendererDiagnostics,
 } from './renderer/renderer'
+
+export {
+  createRendererHeartbeatMonitor,
+  createRendererHeartbeatSharedState,
+  getRendererHeartbeatSharedState,
+  rendererHeartbeatSharedStateIndex,
+  rendererHeartbeatSharedStateLength,
+  summarizeRendererHeartbeatTimeout,
+  type RendererHeartbeat,
+  type RendererHeartbeatMonitor,
+  type RendererHeartbeatMonitorOptions,
+  type RendererHeartbeatMonitorStatus,
+  type RendererHeartbeatState,
+  type RendererHeartbeatTimeoutSummary,
+} from './runtime/heartbeat'
+
+export {
+  createRendererHeartbeatController,
+  type RendererHeartbeatController,
+  type RendererHeartbeatDispatcherQueue,
+  type RendererHeartbeatOptions,
+  type RendererHeartbeatTimer,
+} from './runtime/worker-host'

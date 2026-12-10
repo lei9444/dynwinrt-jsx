@@ -10,13 +10,13 @@ import {
   effect,
   gridLength,
   onCleanup,
-  ownProjected,
   styles,
   symbolIcon,
   theme,
   thickness,
   type RefObject,
 } from 'dynwinrt-jsx'
+import { ownProjected } from 'dynwinrt-jsx/native'
 import {
   PropertyType,
   typedPropertyValue,

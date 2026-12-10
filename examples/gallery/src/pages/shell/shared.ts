@@ -2,7 +2,7 @@ import {
   capabilityAvailable,
   capabilityUnavailable,
   type Capability,
-} from 'dynwinrt-jsx'
+} from 'dynwinrt-jsx/native'
 import { Package } from '#winapp/bindings'
 
 export type PackageIdentityState = Capability<string>

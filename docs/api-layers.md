@@ -1,110 +1,72 @@
-# Progressive API layers
+# Package entry points
 
-New applications should import from focused package entry points instead of
-learning the complete compatibility root.
+`dynwinrt-jsx` exposes four clean public entry points (plus `./jsx-runtime` and
+`./jsx-dev-runtime` for TypeScript `jsxImportSource`):
 
-```tsx
-import {
-  ErrorBoundary,
-  For,
-  computed,
-  signal,
-} from 'dynwinrt-jsx/core'
-import {
-  createControls,
-  showContentDialog,
-} from 'dynwinrt-jsx/controls'
-import {
-  styles,
-  thickness,
-  tokens,
-} from 'dynwinrt-jsx/winui'
-```
-
-`dynwinrt-jsx` continues to export the complete 1.0 surface for compatibility.
-The focused entry points are additive and do not require an immediate
-migration.
+| Entry point | Responsibility |
+|---|---|
+| `dynwinrt-jsx` | Signals, control flow, Context, routing, async work, WinUI controls (`createWinUIControls`), theming/resources/styles, `runApp`, `defineWinUIApp` |
+| `dynwinrt-jsx/host` | `defineWinUIHost`, `StateBridge`, persistence, host evidence, worker host primitives (`createWinUIWorkerRuntime`, `createHotReloadController`, `installWinUIWindowLifecycle`, `runWinUIWorkerApp`) |
+| `dynwinrt-jsx/native` | Low-level `Renderer`, `createRenderer`, `native()`, `adapter`, projected ownership (`createProjectedOwnership`, `ownProjected`, `useProjected`), Composition |
+| `dynwinrt-jsx/diagnostics` | `RendererInspector`, `inspectReactiveScopes`, diagnostic channels/buffers/evidence bundles, heartbeat controller and monitor |
 
 The project creator supports two starting points:
 
-- `--template minimal` for a Counter and the production Host/Worker lifecycle;
-- `--template dashboard` for routing, theme, diagnostics, and hot reload.
-
-## Which entry point should I use?
-
-| Entry point | Use it for | Runtime exports |
-|---|---|---:|
-| `dynwinrt-jsx/core` | Signals, control flow, Context, routing, async work, JSX types | 39 |
-| `dynwinrt-jsx/controls` | Typed control factories, navigation, lists, dialogs, overlays, focus | 26 |
-| `dynwinrt-jsx/winui` | Renderer preset, WinUI values, resources, themes, tokens, styles | 21 |
-| `dynwinrt-jsx/diagnostics` | Structured diagnostics, evidence, inspector types | 22 |
-| `dynwinrt-jsx/native` | Raw renderer, adapters, projected ownership, Composition | 20 |
-| `dynwinrt-jsx/host` | Main-process bootstrap, persistence, Worker ownership | advanced |
-| `dynwinrt-jsx/worker` | WinUI STA application and Window lifecycle | advanced |
-
-The counts include escape hatches inside each layer. A normal screen generally
-uses fewer than fifteen runtime APIs.
+- `--template minimal` for a zero-boilerplate `runApp()` Counter;
+- `--template dashboard` for routing, theme, diagnostics, persistence, and hot reload.
 
 ## Start with these APIs
 
-### Reactive UI
+### App launch & reactive UI (`dynwinrt-jsx`)
 
-- `signal`
-- `computed`
-- `batch`
-- `For`
-- `Show`
-- `ErrorBoundary`
+- `runApp` (plus optional `hotReloadPlugin`, `stateBridgePlugin`, `persistencePlugin`)
+- `signal`, `computed`, `effect`, `batch`
+- `For`, `Index`, `Show`, `Switch`, `Match`, `ErrorBoundary`, `Portal`
+- `createContext`, `useContext`
+- `createRouter`, `RouterProvider`, `Outlet`
+- `createWinUIControls`, `createControls`, `showContentDialog`
+- `thickness`, `color`, `cornerRadius`, `tokens`, `styles`, `theme`, `resource`
 
-### Application structure
-
-- `createContext`
-- `createRouter`
-- `RouterProvider`
-- `Outlet`
-
-### WinUI authoring
-
-- `createWinUIControls` (auto-equips built-in WinUI adapters for `Grid`, `ComboBox`, `ListView`, `NavigationView`, `ItemsRepeater`, `TabView`, `TreeView`, inputs, overlays, and more)
-- `createControls`
-- `showContentDialog`
-- `thickness`
-- `tokens`
-- `styles`
-
-Do not study the remaining exports before a task requires them.
+Do not study the remaining entry points before a task requires them.
 
 ## Escalation path
 
-1. Build screens with `core`, `controls`, and `winui`.
-2. Add `diagnostics` when the application needs evidence or an in-app
-   diagnostics surface.
-3. Use `native` only for a missing adapter, projected resource ownership,
-   custom renderer configuration, or Composition work.
-4. Let the generated template own `host` and `worker` imports. Change those
-   files only for process-level behavior.
+1. Build screens and launch simple apps with `dynwinrt-jsx`.
+2. Add `dynwinrt-jsx/diagnostics` when the application needs inspector snapshots, reactive graph inspection (`inspectReactiveScopes`), heartbeat telemetry, or structured evidence.
+3. Use `dynwinrt-jsx/native` only for a custom `Renderer`, missing `native()`/`adapter` definitions, projected resource ownership (`ownProjected`, `useProjected`), or Composition work.
+4. Use `dynwinrt-jsx/host` in `main.js` and custom multi-process Worker hosts (`defineWinUIHost`, `createStateBridge`, `createWinUIWorkerRuntime`).
 
 ## Common import patterns
 
-### A normal screen
+### A minimal app
 
 ```tsx
 import {
-  For,
-  Show,
   computed,
-  signal,
-} from 'dynwinrt-jsx/core'
-import {
   createWinUIControls,
-} from 'dynwinrt-jsx/controls'
-import {
-  styles,
+  runApp,
+  signal,
   thickness,
-} from 'dynwinrt-jsx/winui'
+} from 'dynwinrt-jsx'
+import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 
-const UI = createWinUIControls(WinUIBindings)
+const UI = createWinUIControls(WinUIBindings, { runtime: WinUIRuntime })
+
+void runApp({
+  bindings: WinUIBindings,
+  runtime: WinUIRuntime,
+  title: 'Counter',
+  root: () => {
+    const count = signal(0)
+    return (
+      <UI.StackPanel padding={thickness(24)} spacing={12}>
+        <UI.TextBlock text={computed(() => `Count: ${count.value}`)} />
+        <UI.Button content="Increment" onClick={() => { count.value += 1 }} />
+      </UI.StackPanel>
+    )
+  },
+})
 ```
 
 ### A routed application shell
@@ -113,12 +75,10 @@ const UI = createWinUIControls(WinUIBindings)
 import {
   Outlet,
   RouterProvider,
-  createRouter,
-} from 'dynwinrt-jsx/core'
-import {
   createNavigationViewControl,
+  createRouter,
   createRouterNavigationViewShell,
-} from 'dynwinrt-jsx/controls'
+} from 'dynwinrt-jsx'
 ```
 
 ### Diagnostics
@@ -127,6 +87,7 @@ import {
 import {
   createDiagnosticChannel,
   formatRendererDiagnostics,
+  inspectReactiveScopes,
 } from 'dynwinrt-jsx/diagnostics'
 ```
 
@@ -137,15 +98,21 @@ import {
   adapter,
   createNativeResourceOwner,
   native,
+  ownProjected,
+  useProjected,
 } from 'dynwinrt-jsx/native'
+```
+
+### Main-process Host and Worker runtime
+
+```js
+const { defineWinUIHost } = require('dynwinrt-jsx/host')
 ```
 
 ## Mental model
 
-The focused entry points organize discovery; they do not create separate
-runtimes. All layers share the same renderer, reactive graph, scopes, and
-native ownership rules.
-
-A function component still runs once per mount. Signals update the affected
-native property or child range directly. Removing a subtree releases its
-effects, subscriptions, refs, native events, and owned projected values.
+All entry points share one renderer, reactive graph, scope hierarchy, and
+native ownership model. A function component runs once per mount. Signals
+update the affected native property or child range directly. Removing a subtree
+releases its effects, subscriptions, refs, native events, and owned projected
+values.

@@ -5,10 +5,10 @@ const test = require('node:test')
 
 const {
   createGridControl,
-  createRenderer,
   gridLength,
   signal,
 } = require('../dist/index.js')
+const { createRenderer } = require('../dist/native.js')
 
 class TestVector {
   values = []

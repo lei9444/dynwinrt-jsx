@@ -1,19 +1,21 @@
 import {
   batch,
-  adapter,
   color,
   createControls,
   createGridControl,
   createSolidColorBrush,
   gridLength,
   onCleanup,
-  native,
   signal,
   thickness,
   type Child,
-  type ProjectedOwnership,
   type MaybeSignal,
 } from 'dynwinrt-jsx'
+import {
+  adapter,
+  native,
+  type ProjectedOwnership,
+} from 'dynwinrt-jsx/native'
 import {
   Button,
   ColumnDefinition,

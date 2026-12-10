@@ -90,59 +90,6 @@ interface DeferredPropertyAssignment {
   readonly assign: () => void
 }
 
-const deferredPropertyAssignments: Record<
-  DeferredPropertyPhase,
-  DeferredPropertyAssignment[]
-> = {
-  afterChildren: [],
-  afterMount: [],
-}
-let deferredPropertyFlushScheduled = false
-
-function schedulePropertyAssignment(
-  phase: NativePropertyPhase,
-  scope: ReactiveScope,
-  assign: () => void,
-): void {
-  if (phase === 'beforeChildren') {
-    assign()
-    return
-  }
-
-  deferredPropertyAssignments[phase].push({
-    scope,
-    assign,
-  })
-  if (deferredPropertyFlushScheduled) {
-    return
-  }
-  deferredPropertyFlushScheduled = true
-  afterReactiveFlush(() => {
-    deferredPropertyFlushScheduled = false
-    let firstError: unknown
-    for (const deferredPhase of [
-      'afterChildren',
-      'afterMount',
-    ] as const) {
-      const pending =
-        deferredPropertyAssignments[deferredPhase].splice(0)
-      for (const entry of pending) {
-        if (!entry.scope.disposed) {
-          try {
-            entry.assign()
-          }
-          catch (error) {
-            firstError ??= error
-          }
-        }
-      }
-    }
-    if (firstError !== undefined) {
-      throw firstError
-    }
-  })
-}
-
 const reservedProperties = new Set([
   'children',
   'key',
@@ -192,12 +139,66 @@ export class RendererPropertyService {
     object,
     Map<string, OwnedPropertyValue[]>
   >()
+  private readonly deferredPropertyAssignments: Record<
+    DeferredPropertyPhase,
+    DeferredPropertyAssignment[]
+  > = {
+    afterChildren: [],
+    afterMount: [],
+  }
+  private deferredPropertyFlushScheduled = false
 
   constructor(
     private readonly options: RendererOptions,
     private readonly handleError: RendererErrorHandler,
     private readonly inspector: RendererInspectorRuntime,
   ) {}
+
+  private schedulePropertyAssignment(
+    phase: NativePropertyPhase,
+    scope: ReactiveScope,
+    assign: () => void,
+  ): void {
+    if (phase === 'beforeChildren') {
+      assign()
+      return
+    }
+
+    this.deferredPropertyAssignments[phase].push({
+      scope,
+      assign,
+    })
+    if (this.deferredPropertyFlushScheduled) {
+      return
+    }
+    this.deferredPropertyFlushScheduled = true
+    afterReactiveFlush(() => {
+      this.deferredPropertyFlushScheduled = false
+      let firstError: unknown
+      for (const deferredPhase of [
+        'afterChildren',
+        'afterMount',
+      ] as const) {
+        const pending =
+          this.deferredPropertyAssignments[
+            deferredPhase
+          ].splice(0)
+        for (const entry of pending) {
+          if (!entry.scope.disposed) {
+            try {
+              entry.assign()
+            }
+            catch (error) {
+              firstError ??= error
+            }
+          }
+        }
+      }
+      if (firstError !== undefined) {
+        throw firstError
+      }
+    })
+  }
 
   private getReleaseProjected():
     | ((value: object) => void)
@@ -632,7 +633,7 @@ export class RendererPropertyService {
           }
         }
         if (initialized) {
-          schedulePropertyAssignment(
+          this.schedulePropertyAssignment(
             phase,
             scope,
             assign,

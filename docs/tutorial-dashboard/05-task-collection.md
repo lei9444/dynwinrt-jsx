@@ -6,7 +6,7 @@ Use `For` for a normal keyed native collection:
 import {
   For,
   computed,
-} from 'dynwinrt-jsx/core'
+} from 'dynwinrt-jsx'
 import {
   Orientation,
 } from '#winapp/bindings'
@@ -58,7 +58,7 @@ row heights:
 ```ts
 import {
   createItemsRepeaterControl,
-} from 'dynwinrt-jsx/controls'
+} from 'dynwinrt-jsx'
 ```
 
 ItemsRepeater requires its generated control, host, layout, observable-vector,

@@ -571,3 +571,52 @@ preserves a row scope while its key remains stable.
     `enterRoApartment(0)`, explicit `runtime` injection, v2 controlled
     adapters, and Wave 6 `additionalWinmds` (removing `PropertyValue`).
 
+## v2 `runApp()`, 4 consolidated entrypoints, runtime bug fixes & binding pruner fix
+
+- **10 → 4 consolidated package entrypoints**: `package.json` `exports` is
+  consolidated to four clean public entrypoints (plus `./jsx-runtime` and
+  `./jsx-dev-runtime`):
+  1. `dynwinrt-jsx` (`.`) — reactivity, control flow, router, WinUI controls
+     (`createWinUIControls`), theming/resources/styles, `runApp`,
+     `defineWinUIApp` (replaces `dynwinrt-jsx/core`, `dynwinrt-jsx/controls`,
+     and `dynwinrt-jsx/winui`).
+  2. `dynwinrt-jsx/host` (`./host`) — `defineWinUIHost`, `StateBridge`,
+     `createJsonStateStore`, host evidence, and Worker host primitives
+     (`createWinUIWorkerRuntime`, `createHotReloadController`,
+     `installWinUIWindowLifecycle`, `runWinUIWorkerApp`, replacing
+     `dynwinrt-jsx/worker`).
+  3. `dynwinrt-jsx/native` (`./native`) — low-level `Renderer`,
+     `createRenderer`, `native()`, `adapter`, `createProjectedOwnership`,
+     `ownProjected`, `useProjected`, Composition, and WinUI renderer
+     customization.
+  4. `dynwinrt-jsx/diagnostics` (`./diagnostics`) — `RendererInspector`,
+     `inspectReactiveScopes`, diagnostic channels/buffers/evidence bundles,
+     and heartbeat controller/monitor APIs.
+- **One-call `runApp()` & simplified minimal template**:
+  - `runApp({ bindings, runtime?, title?, size?, backdrop?, root, plugins?, ... })`
+    wraps `defineWinUIApp()`, `createWinUIControls()`, window sizing/title,
+    default Mica backdrop, and Worker error/diagnostics forwarding in a single
+    call, with optional composable `hotReloadPlugin()`, `stateBridgePlugin()`,
+    and `persistencePlugin()`.
+  - `defineWinUIHost()` now makes `state` optional so minimal apps do not need
+    `StateBridge` or JSON persistence files.
+  - `templates/winui-minimal/` is reduced to `main.js` + `src/app.tsx` using
+    `runApp()`.
+- **Runtime bug fixes**:
+  - `RendererBoundaryService` (`src/renderer/renderer-boundary.ts`) resets
+    `mountingPrimary` inside `finally` and guards `setScopeErrorHandler` with
+    `showingFallback` so throwing fallbacks escalate to parent boundaries
+    instead of recursively self-triggering.
+  - `RendererPropertyService` (`src/renderer/renderer-properties.ts`) moves
+    `deferredPropertyAssignments` and its flush flag from module-level globals
+    onto per-`Renderer` instance state.
+  - `twoWay()` (`src/core/binding.ts`) reuses `ChangeEchoSuppressor`
+    (`src/renderer/change-echo.ts`) so coalesced, out-of-order, or mismatched
+    native events discard superseded writes cleanly instead of shifting only
+    the queue head.
+- **Binding pruner AST fix**: `examples/dashboard/scripts/prune-winrt-bindings.js`
+  tracks `createWinUIControls(...)` proxy aliases, `<UI.Control />` JSX member
+  tags, cross-file UI exports, `runApp` `ui` destructuring, custom overrides,
+  and built-in control companion bindings, and automatically passes native ESM
+  bindings through untouched for `esbuild` tree-shaking.
+

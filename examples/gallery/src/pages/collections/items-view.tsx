@@ -1,7 +1,6 @@
 import {
   Show,
   computed,
-  createNativeResourceOwner,
   gridLength,
   signal,
   styles,
@@ -9,6 +8,7 @@ import {
   thickness,
   type ReadonlySignal,
 } from 'dynwinrt-jsx'
+import { createNativeResourceOwner } from 'dynwinrt-jsx/native'
 import {
   HorizontalAlignment,
   ItemsViewSelectionMode,

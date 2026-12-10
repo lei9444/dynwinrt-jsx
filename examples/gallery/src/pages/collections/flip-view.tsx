@@ -1,11 +1,11 @@
 import {
   color,
-  createNativeResourceOwner,
   createSolidColorBrush,
   gridLength,
   styles,
   thickness,
 } from 'dynwinrt-jsx'
+import { createNativeResourceOwner } from 'dynwinrt-jsx/native'
 import {
   HorizontalAlignment,
   ItemsPanelTemplate,

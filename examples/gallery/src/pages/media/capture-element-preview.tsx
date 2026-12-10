@@ -1,17 +1,19 @@
 import {
-  capabilityAvailable,
-  capabilityUnavailable,
   computed,
   For,
   createUri,
   gridLength,
   onBeforeCleanup,
   onCleanup,
-  ownProjected,
   signal,
-  type Capability,
   type RefObject,
 } from 'dynwinrt-jsx'
+import {
+  capabilityAvailable,
+  capabilityUnavailable,
+  ownProjected,
+  type Capability,
+} from 'dynwinrt-jsx/native'
 import {
   BitmapImage,
   HorizontalAlignment,

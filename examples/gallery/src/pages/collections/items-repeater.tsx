@@ -1,10 +1,8 @@
 import {
   color,
   computed,
-  createCompositionOwner,
   gridLength,
   onCleanup,
-  ownProjected,
   signal,
   styles,
   theme,
@@ -13,6 +11,7 @@ import {
   type ReadonlySignal,
   type WinUIColor,
 } from 'dynwinrt-jsx'
+import { createCompositionOwner, ownProjected } from 'dynwinrt-jsx/native'
 import {
   XamlMediaCompositionTarget as CompositionTarget,
   ElementCompositionPreview,

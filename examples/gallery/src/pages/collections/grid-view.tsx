@@ -1,6 +1,5 @@
 import {
   computed,
-  createNativeResourceOwner,
   gridLength,
   signal,
   styles,
@@ -9,6 +8,7 @@ import {
   type RefObject,
   type ReadonlySignal,
 } from 'dynwinrt-jsx'
+import { createNativeResourceOwner } from 'dynwinrt-jsx/native'
 import {
   FlowDirection,
   GridView,

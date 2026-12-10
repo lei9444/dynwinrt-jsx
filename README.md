@@ -21,25 +21,25 @@ Documentation:
 ```tsx
 import {
   computed,
-  signal,
-} from 'dynwinrt-jsx/core'
-import {
   createWinUIControls,
-} from 'dynwinrt-jsx/controls'
-import {
-  createWinUIRendererPreset,
-} from 'dynwinrt-jsx/winui'
-import * as bindings from './.winapp/bindings/index.js'
+  runApp,
+  signal,
+  thickness,
+} from 'dynwinrt-jsx'
+import * as WinUIRuntime from '@microsoft/dynwinrt'
+import * as WinUIBindings from '#winapp/bindings'
 
-const UI = createWinUIControls(bindings)
-const renderer = createWinUIRendererPreset(bindings).createRenderer()
+const UI = createWinUIControls(WinUIBindings, {
+  runtime: WinUIRuntime,
+})
 
 function Counter() {
   const count = signal(0)
   return (
-    <UI.StackPanel spacing={12}>
+    <UI.StackPanel padding={thickness(24)} spacing={12}>
       <UI.TextBlock
         text={computed(() => `Count: ${count.value}`)}
+        fontSize={28}
       />
       <UI.Button onClick={() => count.value += 1}>
         Increment
@@ -47,19 +47,23 @@ function Counter() {
     </UI.StackPanel>
   )
 }
+
+void runApp({
+  bindings: WinUIBindings,
+  runtime: WinUIRuntime,
+  title: 'Counter',
+  root: () => <Counter />,
+})
 ```
 
-New applications should use the progressive entry points:
+`dynwinrt-jsx` exposes four focused public entry points (plus `./jsx-runtime` and `./jsx-dev-runtime` for TypeScript `jsxImportSource`):
 
 | Entry point | Normal use |
 |---|---|
-| `dynwinrt-jsx/core` | Signals, control flow, routing, async work |
-| `dynwinrt-jsx/controls` | Control factories, lists, dialogs, navigation |
-| `dynwinrt-jsx/winui` | Values, resources, themes, styles |
-| `dynwinrt-jsx/diagnostics` | Diagnostics and inspector evidence |
-| `dynwinrt-jsx/native` | Deliberate low-level escape hatches |
-
-The root `dynwinrt-jsx` entry remains compatible with existing 1.0 imports.
+| `dynwinrt-jsx` | Signals, control flow, WinUI controls (`createWinUIControls`), theming/resources, router, `runApp`, `defineWinUIApp` |
+| `dynwinrt-jsx/host` | `defineWinUIHost`, `StateBridge`, persistence, host evidence, worker host primitives |
+| `dynwinrt-jsx/native` | Low-level `Renderer`, `createRenderer`, `native()`, `adapter`, projected ownership, Composition |
+| `dynwinrt-jsx/diagnostics` | `RendererInspector`, `inspectReactiveScopes`, structured diagnostics, heartbeat & evidence |
 
 ## Create an app
 
@@ -74,7 +78,7 @@ npm start
 ```
 
 The default `dashboard` starter demonstrates routing, themes, diagnostics, and
-hot reload. Start with only a Counter and the production Host/Worker lifecycle:
+hot reload. Start with a zero-boilerplate `runApp()` Counter:
 
 ```powershell
 npx dynwinrt-jsx@1.0.0 create my-winui-app --template minimal
@@ -220,19 +224,54 @@ handles Worker heartbeat, inspector-export, diagnostics-export, timeout, and
 final-evidence messages with atomic writes and pushes host-status updates to
 the Worker over IPC.
 
-Worker entry points can reuse deterministic Window teardown and event-driven
-IPC hot reload without copying the lifecycle implementation:
+Worker entry points can launch minimal apps with one `runApp()` call (plus optional `hotReloadPlugin()`, `stateBridgePlugin()`, and `persistencePlugin()`), or compose full multi-process apps with `defineWinUIApp()` and `dynwinrt-jsx/host` primitives:
 
 ```ts
 import {
-  createHotReloadController,
   defineWinUIApp,
+  hotReloadPlugin,
+  persistencePlugin,
+  runApp,
+  stateBridgePlugin,
+} from 'dynwinrt-jsx'
+import {
+  createHotReloadController,
+  createWinUIWorkerRuntime,
   installWinUIWindowLifecycle,
   runWinUIWorkerApp,
-} from 'dynwinrt-jsx/worker'
+} from 'dynwinrt-jsx/host'
 ```
 
-`defineWinUIApp()` is the preferred generated-binding host:
+`runApp()` is the zero-boilerplate entry point for single-file WinUI apps and minimal Workers:
+
+```tsx
+import {
+  runApp,
+  signal,
+  computed,
+  thickness,
+} from 'dynwinrt-jsx'
+import * as WinUIRuntime from '@microsoft/dynwinrt'
+import * as WinUIBindings from '#winapp/bindings'
+
+void runApp({
+  bindings: WinUIBindings,
+  runtime: WinUIRuntime,
+  title: 'Counter',
+  root: ({ ui: UI, close }) => {
+    const count = signal(0)
+    return (
+      <UI.StackPanel padding={thickness(24)} spacing={12}>
+        <UI.TextBlock text={computed(() => `Count: ${count.value}`)} fontSize={28} />
+        <UI.Button content="Increment" onClick={() => { count.value += 1 }} />
+        <UI.Button content="Close" onClick={close} />
+      </UI.StackPanel>
+    )
+  },
+})
+```
+
+`defineWinUIApp()` remains available when full custom renderer/Worker hooks are needed:
 
 ```ts
 import * as WinUIRuntime from '@microsoft/dynwinrt'
@@ -1051,7 +1090,7 @@ child teardown runs after the main window's active Closing callback. The call
 is idempotent after successful shutdown and remains retryable after failure.
 
 Use `getWindowHandle(window)` and `bindWindowOwner(target, window)` from
-`dynwinrt-jsx`, `dynwinrt-jsx/winui`, or `dynwinrt-jsx/worker` to resolve a
+`dynwinrt-jsx` or `dynwinrt-jsx/native` to resolve a
 Win32 `HWND` via `getWindowFromWindowId()` or bind desktop interop objects via
 `initializeWithWindow()`.
 

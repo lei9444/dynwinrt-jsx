@@ -6,9 +6,9 @@ const test = require('node:test')
 const {
   bind,
   createControls,
-  createRenderer,
   signal,
 } = require('../dist')
+const { createRenderer } = require('../dist/native')
 const { jsx } = require('../dist/jsx-runtime')
 const { FakeWindow } = require('./fakes')
 
@@ -228,4 +228,39 @@ test('two-way bindings track bursts of deferred native echoes', () => {
   assert.equal(control.selected.value, 4)
   assert.equal(control.writes, 4)
   assert.equal(notifications, 3)
+})
+
+test('two-way bindings discard superseded pending writes on out-of-order or mismatched echoes', () => {
+  const selected = signal('a')
+  const binding = bind.twoWay(
+    selected,
+    'text',
+    'onTextChanged',
+  )
+
+  // Simulate queued native writes ['a', 'b', 'c'] without echoes arriving yet.
+  assert.equal(binding.text.value, 'a')
+  selected.value = 'b'
+  assert.equal(binding.text.value, 'b')
+  selected.value = 'c'
+  assert.equal(binding.text.value, 'c')
+
+  // Coalesced / out-of-order echo for 'c' must clear 'a', 'b', and 'c' (not just shift 'a').
+  binding.onTextChanged({ text: 'c' })
+  assert.equal(selected.value, 'c')
+
+  // Immediately selecting 'b' afterward is a genuine user input and must NOT be swallowed.
+  binding.onTextChanged({ text: 'b' })
+  assert.equal(selected.value, 'b')
+
+  // Mismatched user input while writes are pending must apply and clear stale pending writes.
+  assert.equal(binding.text.value, 'b')
+  selected.value = 'd'
+  assert.equal(binding.text.value, 'd')
+  binding.onTextChanged({ text: 'user-override' })
+  assert.equal(selected.value, 'user-override')
+
+  // Returning to 'd' afterward is a genuine user input, not a stale echo.
+  binding.onTextChanged({ text: 'd' })
+  assert.equal(selected.value, 'd')
 })

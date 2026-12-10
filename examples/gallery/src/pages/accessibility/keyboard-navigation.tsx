@@ -1,11 +1,9 @@
 import {
-  adapter,
   color,
   cornerRadius,
   createFocusTarget,
   createSolidColorBrush,
   gridLength,
-  native,
   signal,
   styles,
   theme,
@@ -14,6 +12,7 @@ import {
   type MaybeSignal,
   type RefObject,
 } from 'dynwinrt-jsx'
+import { adapter, native } from 'dynwinrt-jsx/native'
 import {
   Button,
   FocusState,

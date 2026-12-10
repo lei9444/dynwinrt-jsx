@@ -5,7 +5,6 @@ import {
   cornerRadius,
   gridLength,
   onCleanup,
-  ownProjected,
   signal,
   styles,
   symbolIcon,
@@ -13,6 +12,7 @@ import {
   thickness,
   type RefObject,
 } from 'dynwinrt-jsx'
+import { ownProjected } from 'dynwinrt-jsx/native'
 import {
   AutomationLiveSetting,
   Clipboard,

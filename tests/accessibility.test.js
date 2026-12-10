@@ -3,10 +3,8 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
 
-const {
-  createControls,
-  createWinUIRenderer,
-} = require('../dist/index.js')
+const { createControls } = require('../dist/index.js')
+const { createWinUIRenderer } = require('../dist/native.js')
 
 class TestWindow {
   content = null

@@ -12,8 +12,8 @@ The UI Worker is composed from focused modules:
 | `src/worker/selftest.ts` | native selftest result, root cleanup, and close flow |
 | `src/worker/contracts.ts` | Worker message and data contracts |
 
-Shared closing, projection, diagnostics, and hot polling behavior comes from
-`dynwinrt-jsx/worker`.
+Shared closing, projection, diagnostics, and hot reload behavior comes from
+`dynwinrt-jsx`, `dynwinrt-jsx/host`, and `dynwinrt-jsx/diagnostics`.
 
 Its metric and task surfaces use `createGridControl()` with typed
 `gridLength.auto()`, `gridLength.pixel()`, and `gridLength.star()` definitions.

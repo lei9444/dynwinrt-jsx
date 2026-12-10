@@ -3,12 +3,12 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
 
+const { signal } = require('../dist')
 const {
   adapter,
   createRenderer,
   native,
-  signal,
-} = require('../dist')
+} = require('../dist/native')
 const { jsx } = require('../dist/jsx-runtime')
 const { FakeWindow } = require('./fakes')
 

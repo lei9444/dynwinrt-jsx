@@ -11,7 +11,7 @@ const {
   diagnosticEvidenceProtocolName,
   formatDiagnosticProtocolRecordSummary,
   hasActiveRendererInspection,
-} = require('../dist/index.js')
+} = require('../dist/diagnostics.js')
 
 function inspection(active = false) {
   return {

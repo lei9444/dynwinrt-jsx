@@ -1,7 +1,5 @@
-import {
-  createSecondaryWindowManager,
-  type Renderer,
-} from 'dynwinrt-jsx'
+import { createSecondaryWindowManager } from 'dynwinrt-jsx'
+import type { Renderer } from 'dynwinrt-jsx/native'
 import {
   AppWindow,
   MicaBackdrop,
