@@ -82,33 +82,24 @@ class TestAccessibilitySettings {
   }
 }
 
-class TestTimer {
+class TestUISettings {
   static current
+  static instances = []
 
   constructor() {
-    TestTimer.current = this
-    this.interval = { duration: 0n }
-    this.isRepeating = false
+    TestUISettings.current = this
+    TestUISettings.instances.push(this)
     this.listeners = new Set()
-    this.running = false
   }
 
-  onTick(callback) {
+  onColorValuesChanged(callback) {
     this.listeners.add(callback)
     return () => {
       this.listeners.delete(callback)
     }
   }
 
-  start() {
-    this.running = true
-  }
-
-  stop() {
-    this.running = false
-  }
-
-  tick() {
+  emitColorValuesChanged() {
     for (const listener of [...this.listeners]) {
       listener(this, {})
     }
@@ -125,6 +116,8 @@ class TestElement {
   static parent = null
   static initialResources = []
   static throwOnLoadedUnsubscribe = false
+  static enqueueMode = 'immediate'
+  static queuedCallbacks = []
   static current
 
   constructor() {
@@ -140,8 +133,18 @@ class TestElement {
     this.listeners = new Set()
     this.loadedListeners = new Set()
     this.dispatcherQueue = {
+      tryEnqueue(callback) {
+        if (TestElement.enqueueMode === 'defer') {
+          TestElement.queuedCallbacks.push(callback)
+          return true
+        }
+        callback()
+        return true
+      },
       createTimer() {
-        return new TestTimer()
+        throw new Error(
+          'Polling DispatcherQueueTimer must not be created for High Contrast observation.',
+        )
       },
     }
   }
@@ -193,9 +196,10 @@ function createThemeDictionary(light, dark, highContrast) {
   return resources
 }
 
-function createBindings(applicationResources) {
+function createBindings(applicationResources, overrides = {}) {
   return {
     AccessibilitySettings: TestAccessibilitySettings,
+    UISettings: TestUISettings,
     Application: {
       current: {
         resources: applicationResources,
@@ -217,6 +221,7 @@ function createBindings(applicationResources) {
       },
     },
     ResourceDictionary: TestResourceDictionary,
+    ...overrides,
   }
 }
 
@@ -255,15 +260,14 @@ test('typed theme resources resolve against the nearest effective theme', () => 
   assert.equal(element.foreground, 'parent-light')
 
   TestAccessibilitySettings.current.highContrast = true
-  TestTimer.current.tick()
+  TestUISettings.current.emitColorValuesChanged()
   assert.equal(element.foreground, 'parent-high-contrast')
 
   const mountedElement = element
   handle.dispose()
   assert.equal(mountedElement.listeners.size, 0)
   assert.equal(mountedElement.loadedListeners.size, 0)
-  assert.equal(TestTimer.current.listeners.size, 0)
-  assert.equal(TestTimer.current.running, false)
+  assert.equal(TestUISettings.current.listeners.size, 0)
   TestElement.parent = null
 })
 
@@ -477,20 +481,20 @@ test('resource observers stop when a signal changes to a literal', () => {
     new TestWindow(),
   )
 
-  assert.equal(TestTimer.current.running, true)
+  assert.equal(TestUISettings.current.listeners.size, 1)
   assert.equal(element.listeners.size, 1)
   assert.equal(element.loadedListeners.size, 1)
 
   foreground.value = 'literal'
   assert.equal(element.foreground, 'literal')
-  assert.equal(TestTimer.current.running, false)
+  assert.equal(TestUISettings.current.listeners.size, 0)
   assert.equal(element.listeners.size, 0)
   assert.equal(element.loadedListeners.size, 0)
 
   handle.dispose()
 })
 
-test('failed native unsubscribe does not retain polling or block literals', () => {
+test('failed native unsubscribe does not retain system theme observer or block literals', () => {
   const resources = createThemeDictionary(
     [['TextFillColorPrimaryBrush', 'light']],
     [['TextFillColorPrimaryBrush', 'dark']],
@@ -514,14 +518,17 @@ test('failed native unsubscribe does not retain polling or block literals', () =
     new TestWindow(),
   )
 
-  TestElement.throwOnLoadedUnsubscribe = true
-  foreground.value = 'literal'
-  assert.equal(element.foreground, 'literal')
-  assert.equal(TestTimer.current.running, false)
-  assert.equal(errors.length, 1)
-
-  TestElement.throwOnLoadedUnsubscribe = false
-  handle.dispose()
+  try {
+    TestElement.throwOnLoadedUnsubscribe = true
+    foreground.value = 'literal'
+    assert.equal(element.foreground, 'literal')
+    assert.equal(TestUISettings.current.listeners.size, 0)
+    assert.equal(errors.length, 1)
+  }
+  finally {
+    TestElement.throwOnLoadedUnsubscribe = false
+    handle.dispose()
+  }
 })
 
 test('observer setup failure rolls back built-in subscriptions', () => {
@@ -549,7 +556,7 @@ test('observer setup failure rolls back built-in subscriptions', () => {
   assert.equal(errors.length, 1)
   assert.equal(TestElement.current.listeners.size, 0)
   assert.equal(TestElement.current.loadedListeners.size, 0)
-  assert.equal(TestTimer.current.running, false)
+  assert.equal(TestUISettings.current.listeners.size, 0)
 
   handle.dispose()
 })
@@ -622,7 +629,7 @@ test('empty resource overrides do not wrap the element dictionary', () => {
   handle.dispose()
 })
 
-test('winui-resources releases AccessibilitySettings, timer, override ResourceDictionary, and temporary keys', () => {
+test('winui-resources releases AccessibilitySettings, UISettings, dispatcherQueue, override ResourceDictionary, and temporary keys', () => {
   const allocated = new Set()
   const released = []
   const track = (value) => {
@@ -688,10 +695,23 @@ test('winui-resources releases AccessibilitySettings, timer, override ResourceDi
     }
   }
 
-  class TrackedTimer extends TestTimer {
+  class TrackedUISettings extends TestUISettings {
     constructor() {
       super()
       track(this)
+    }
+  }
+
+  class TrackedDispatcherQueue {
+    constructor() {
+      track(this)
+    }
+    tryEnqueue(callback) {
+      callback()
+      return true
+    }
+    createTimer() {
+      throw new Error('Polling timer must not be created')
     }
   }
 
@@ -700,11 +720,7 @@ test('winui-resources releases AccessibilitySettings, timer, override ResourceDi
       super()
       this.resources = new KeyedResourceDictionary()
       this.originalResources = this.resources
-      this.dispatcherQueue = {
-        createTimer() {
-          return new TrackedTimer()
-        },
-      }
+      this.dispatcherQueue = new TrackedDispatcherQueue()
     }
   }
 
@@ -720,6 +736,7 @@ test('winui-resources releases AccessibilitySettings, timer, override ResourceDi
   const renderer = createWinUIRenderer(
     {
       AccessibilitySettings: TrackedAccessibilitySettings,
+      UISettings: TrackedUISettings,
       Application: {
         current: {
           resources: appResources,
@@ -762,5 +779,329 @@ test('winui-resources releases AccessibilitySettings, timer, override ResourceDi
       `Expected ${obj.constructor.name} to be released on unmount`,
     )
   }
+})
+
+test('UISettings.onColorValuesChanged marshals through dispatcherQueue.tryEnqueue, coalesces bursts, and ignores stale callbacks after unmount', () => {
+  const applicationResources = createThemeDictionary(
+    [['AccentFillColorDefaultBrush', 'app-light']],
+    [['AccentFillColorDefaultBrush', 'app-dark']],
+    [['AccentFillColorDefaultBrush', 'app-hc']],
+  )
+  TestElement.parent = null
+  TestElement.enqueueMode = 'defer'
+  TestElement.queuedCallbacks = []
+  const UI = createControls({ Element: TestElement })
+  let element
+  const handle = createWinUIRenderer(
+    createBindings(applicationResources),
+  ).render(
+    UI.Element({
+      ref(value) {
+        element = value
+      },
+      foreground: theme.accent,
+    }),
+    new TestWindow(),
+  )
+
+  try {
+    assert.equal(element.foreground, 'app-dark')
+
+    TestAccessibilitySettings.current.highContrast = true
+    TestUISettings.current.emitColorValuesChanged()
+    TestUISettings.current.emitColorValuesChanged()
+    // Queued on UI dispatcher, not applied synchronously on background thread, and coalesced to 1 task
+    assert.equal(element.foreground, 'app-dark')
+    assert.equal(TestElement.queuedCallbacks.length, 1)
+
+    TestElement.queuedCallbacks.shift()()
+    assert.equal(element.foreground, 'app-hc')
+
+    // Queue another notification and dispose before the UI dispatcher drains it
+    TestAccessibilitySettings.current.highContrast = false
+    TestUISettings.current.emitColorValuesChanged()
+    assert.equal(TestElement.queuedCallbacks.length, 1)
+    const staleCallback = TestElement.queuedCallbacks.shift()
+
+    const mountedElement = element
+    handle.dispose()
+    staleCallback()
+    assert.equal(mountedElement.foreground, 'app-hc')
+  }
+  finally {
+    TestElement.enqueueMode = 'immediate'
+    TestElement.queuedCallbacks = []
+    handle.dispose()
+  }
+})
+
+test('bindings without UISettings work cleanly without polling timers and still release AccessibilitySettings', () => {
+  const applicationResources = createThemeDictionary(
+    [['AccentFillColorDefaultBrush', 'app-light']],
+    [['AccentFillColorDefaultBrush', 'app-dark']],
+    [['AccentFillColorDefaultBrush', 'app-hc']],
+  )
+  const released = []
+  TestElement.parent = null
+  const UI = createControls({ Element: TestElement })
+  let element
+  const handle = createWinUIRenderer(
+    createBindings(applicationResources, {
+      UISettings: undefined,
+      releaseProjected(value) {
+        released.push(value)
+      },
+    }),
+  ).render(
+    UI.Element({
+      ref(value) {
+        element = value
+      },
+      foreground: theme.accent,
+    }),
+    new TestWindow(),
+  )
+
+  assert.equal(element.foreground, 'app-dark')
+  element.actualTheme = 'Light'
+  element.emitThemeChanged()
+  assert.equal(element.foreground, 'app-light')
+
+  handle.dispose()
+  assert.ok(
+    released.includes(TestAccessibilitySettings.current),
+    'Expected AccessibilitySettings to be released on unmount',
+  )
+})
+
+test('resourceOverrides updates notify only the target element and its descendants, leaving unrelated sibling subtrees untouched', () => {
+  const applicationResources = new TestResourceDictionary([
+    ['CardTone', 'app-default'],
+  ])
+  let nextNativeId = 1
+  class SubtreePanel extends TestElement {
+    constructor() {
+      super()
+      this.nativeId = nextNativeId++
+      this.children = new TestVector()
+      const emitLoadedTree = (node) => {
+        node.emitLoaded?.()
+        if (node.children) {
+          for (const child of node.children.values) {
+            emitLoadedTree(child)
+          }
+        }
+      }
+      const originalAppend = this.children.append.bind(this.children)
+      this.children.append = (child) => {
+        child.parent = this
+        originalAppend(child)
+        emitLoadedTree(child)
+      }
+      this.children.insertAt = (index, child) => {
+        child.parent = this
+        this.children.values.splice(index, 0, child)
+        emitLoadedTree(child)
+      }
+      this.children.clear = () => {
+        for (const child of this.children.values) {
+          child.parent = null
+        }
+        this.children.values.length = 0
+      }
+      const originalRemoveAt = this.children.removeAt.bind(this.children)
+      this.children.removeAt = (index) => {
+        const child = this.children.values[index]
+        if (child) child.parent = null
+        originalRemoveAt(index)
+      }
+    }
+  }
+
+  TestElement.parent = null
+  const UI = createControls({
+    Panel: SubtreePanel,
+    Element: SubtreePanel,
+  })
+  const branchAOverrides = signal({ CardTone: 'branch-a-v1' })
+  const resolveCounts = new Map()
+  let branchA
+  let childA
+  let grandchildA
+  let branchB
+  let childB
+
+  const baseBindings = createBindings(applicationResources)
+  const renderer = createWinUIRenderer(baseBindings, {
+    resolveResource(key, fallback, target, kind) {
+      resolveCounts.set(target, (resolveCounts.get(target) ?? 0) + 1)
+      let current = target
+      while (current) {
+        if (current.resources?.hasKey(key)) {
+          return current.resources.lookup(key)
+        }
+        current = current.parent
+      }
+      if (applicationResources.hasKey(key)) {
+        return applicationResources.lookup(key)
+      }
+      return fallback
+    },
+  })
+
+  const handle = renderer.render(
+    UI.Panel({
+      children: [
+        UI.Panel({
+          ref(value) {
+            branchA = value
+          },
+          resourceOverrides: branchAOverrides,
+          foreground: resource('CardTone'),
+          children: UI.Panel({
+            ref(value) {
+              childA = value
+            },
+            foreground: resource('CardTone'),
+            children: UI.Element({
+              ref(value) {
+                grandchildA = value
+              },
+              foreground: resource('CardTone'),
+            }),
+          }),
+        }),
+        UI.Panel({
+          ref(value) {
+            branchB = value
+          },
+          foreground: resource('CardTone'),
+          children: UI.Element({
+            ref(value) {
+              childB = value
+            },
+            foreground: resource('CardTone'),
+          }),
+        }),
+      ],
+    }),
+    new TestWindow(),
+  )
+
+  // Initial resolution counts
+  const initialCounts = {
+    branchA: resolveCounts.get(branchA) ?? 0,
+    childA: resolveCounts.get(childA) ?? 0,
+    grandchildA: resolveCounts.get(grandchildA) ?? 0,
+    branchB: resolveCounts.get(branchB) ?? 0,
+    childB: resolveCounts.get(childB) ?? 0,
+  }
+  assert.equal(branchA.foreground, 'branch-a-v1')
+  assert.equal(childA.foreground, 'branch-a-v1')
+  assert.equal(grandchildA.foreground, 'branch-a-v1')
+  assert.equal(branchB.foreground, 'app-default')
+  assert.equal(childB.foreground, 'app-default')
+
+  // Update resourceOverrides on branchA
+  branchAOverrides.value = { CardTone: 'branch-a-v2' }
+
+  assert.equal(branchA.foreground, 'branch-a-v2')
+  assert.equal(childA.foreground, 'branch-a-v2')
+  assert.equal(grandchildA.foreground, 'branch-a-v2')
+  assert.equal(branchB.foreground, 'app-default')
+  assert.equal(childB.foreground, 'app-default')
+
+  // Branch A and its descendants re-resolved; Branch B and Child B had ZERO notifications!
+  assert.ok((resolveCounts.get(branchA) ?? 0) > initialCounts.branchA)
+  assert.ok((resolveCounts.get(childA) ?? 0) > initialCounts.childA)
+  assert.ok((resolveCounts.get(grandchildA) ?? 0) > initialCounts.grandchildA)
+  assert.equal(resolveCounts.get(branchB), initialCounts.branchB)
+  assert.equal(resolveCounts.get(childB), initialCounts.childB)
+
+  handle.dispose()
+})
+
+test('subtree resourceOverrides matching uses sameWinrtObject for distinct projected parent wrappers', () => {
+  const applicationResources = new TestResourceDictionary([
+    ['BadgeTone', 'app-badge'],
+  ])
+  const parentHandle = { nativePtr: 42 }
+  const parentDictionary = new TestResourceDictionary()
+
+  class WrappedParent extends TestElement {
+    constructor() {
+      super()
+      this.nativePtr = parentHandle.nativePtr
+      this.resources = parentDictionary
+      this.originalResources = parentDictionary
+      this.children = new TestVector()
+      const attachChild = (child) => {
+        // Simulate dynwinrt returning a distinct JS wrapper for `.parent` with the same COM pointer
+        child.parent = {
+          nativePtr: parentHandle.nativePtr,
+          get resources() {
+            return parentElement.resources
+          },
+          parent: null,
+        }
+        child.emitLoaded?.()
+      }
+      this.children.append = (child) => {
+        this.children.values.push(child)
+        attachChild(child)
+      }
+      this.children.insertAt = (index, child) => {
+        this.children.values.splice(index, 0, child)
+        attachChild(child)
+      }
+      this.children.clear = () => {
+        this.children.values.length = 0
+      }
+    }
+  }
+
+  let parentElement
+  let childElement
+  const overrides = signal({ BadgeTone: 'wrapped-v1' })
+  const UI = createControls({
+    Parent: WrappedParent,
+    Element: TestElement,
+  })
+  const renderer = createWinUIRenderer(
+    createBindings(applicationResources, {
+      sameWinrtObject(left, right) {
+        return (
+          typeof left === 'object' &&
+          left !== null &&
+          typeof right === 'object' &&
+          right !== null &&
+          left.nativePtr !== undefined &&
+          left.nativePtr === right.nativePtr
+        )
+      },
+    }),
+  )
+
+  const handle = renderer.render(
+    UI.Parent({
+      ref(value) {
+        parentElement = value
+      },
+      resourceOverrides: overrides,
+      children: UI.Element({
+        ref(value) {
+          childElement = value
+        },
+        foreground: resource('BadgeTone'),
+      }),
+    }),
+    new TestWindow(),
+  )
+
+  assert.equal(childElement.foreground, 'wrapped-v1')
+  overrides.value = { BadgeTone: 'wrapped-v2' }
+  assert.equal(childElement.foreground, 'wrapped-v2')
+
+  handle.dispose()
 })
 

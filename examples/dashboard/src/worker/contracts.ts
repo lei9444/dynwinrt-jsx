@@ -2,6 +2,14 @@ import type { DashboardState } from '../dashboard-model'
 
 export interface DashboardWorkerParentPort {
   postMessage(message: unknown): void
+  on(
+    type: 'message',
+    listener: (message: unknown) => void,
+  ): unknown
+  off(
+    type: 'message',
+    listener: (message: unknown) => void,
+  ): unknown
 }
 
 export interface DashboardWorkerStatePort {
@@ -19,7 +27,7 @@ export interface DashboardWorkerStatePort {
 
 export interface DashboardWorkerData {
   readonly statePort: DashboardWorkerStatePort
-  readonly hotStatePath: string | null
+  readonly hotReloadEnabled: boolean
   readonly heartbeatEnabled: boolean
   readonly heartbeatState: SharedArrayBuffer
   readonly diagnosticsExportPath: string

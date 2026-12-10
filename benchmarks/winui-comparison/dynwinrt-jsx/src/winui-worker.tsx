@@ -60,11 +60,10 @@ const app = defineWinUIApp({
   bindings: WinUIBindings,
   rendererOptions:
     runtime.workerData.benchmarkOptions
-      .inspectorMode === 'minimal'
+      .inspectorMode === 'full'
       ? {
           inspector: {
-            maxOperations: 0,
-            trackNodes: false,
+            enabled: true,
           },
         }
       : {},

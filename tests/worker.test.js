@@ -9,7 +9,7 @@ const workerPath = require.resolve('../dist/worker.js')
 assert.equal(require.resolve('dynwinrt-jsx/worker'), workerPath)
 const {
   createDiagnosticChannel,
-  createFileHotReloadController,
+  createHotReloadController,
   createRendererHeartbeatController,
   defineWinUIApp,
   installWinUIWindowLifecycle,
@@ -2091,40 +2091,46 @@ test('defined app requires the new generated binding contract', () => {
   )
 })
 
-test('file hot reload controller applies versions and disposes once', async () => {
-  let tick
-  let content = JSON.stringify({
-    type: 'hot-reload',
-    version: 1,
-  })
+test('hot reload controller applies pushed IPC versions via dispatcherQueue.tryEnqueue and disposes once', async () => {
+  const listeners = new Set()
+  const queued = []
   const order = []
   const updates = []
   const reloads = []
   const errors = []
-  const pollErrors = []
-  const controller = createFileHotReloadController({
-    statePath: 'hot.json',
-    dispatcherQueue: {
-      createTimer() {
-        return {
-          interval: { duration: 0n },
-          isRepeating: false,
-          onTick(callback) {
-            tick = callback
-            return () => order.push('unsubscribe')
-          },
-          start() {
-            order.push('start')
-          },
-          stop() {
-            order.push('stop')
-          },
-        }
-      },
+  const port = {
+    on(type, listener) {
+      assert.equal(type, 'message')
+      listeners.add(listener)
+      order.push('subscribe')
     },
-    fileSystem: {
-      existsSync: () => true,
-      readFileSync: () => content,
+    off(type, listener) {
+      assert.equal(type, 'message')
+      listeners.delete(listener)
+      order.push('unsubscribe')
+    },
+  }
+  const emit = (message) => {
+    for (const listener of [...listeners]) {
+      listener(message)
+    }
+  }
+  let allowEnqueue = true
+  const controller = createHotReloadController({
+    port,
+    dispatcherQueue: {
+      tryEnqueue(callback) {
+        if (!allowEnqueue) {
+          return false
+        }
+        queued.push(callback)
+        return true
+      },
+      createTimer() {
+        throw new Error(
+          'Hot reload controller must not create a polling timer.',
+        )
+      },
     },
     renderHandle: {
       container: {},
@@ -2147,43 +2153,67 @@ test('file hot reload controller applies versions and disposes once', async () =
     onError(error, version) {
       errors.push({ error, version })
     },
-    onPollError(error, version) {
-      pollErrors.push({ error, version })
-    },
   })
 
   assert.ok(controller)
-  assert.deepEqual(order, ['start'])
-  tick()
+  assert.deepEqual(order, ['subscribe'])
+
+  // Non-hot-reload messages on shared parentPort are ignored
+  emit({ type: 'host-status', value: {} })
+  emit(null)
+  assert.equal(queued.length, 0)
+
+  // Hot-reload message is marshalled through dispatcherQueue.tryEnqueue
+  emit({
+    type: 'hot-reload',
+    version: 1,
+    changedFiles: ['app.js'],
+  })
+  assert.equal(queued.length, 1)
+  assert.deepEqual(updates, [])
+  queued.shift()()
   await new Promise((resolve) => setImmediate(resolve))
   assert.deepEqual(updates, ['tree-1'])
   assert.deepEqual(reloads, [1])
   assert.equal(controller.version, 1)
 
-  tick()
+  // Duplicate/stale version is ignored
+  emit({
+    type: 'hot-reload',
+    version: 1,
+  })
+  assert.equal(queued.length, 1)
+  queued.shift()()
   await new Promise((resolve) => setImmediate(resolve))
   assert.deepEqual(updates, ['tree-1'])
 
-  content = JSON.stringify({
+  // Build error message is delivered through the same push channel
+  emit({
     type: 'hot-build-error',
     version: 2,
+    message: 'syntax error',
   })
-  tick()
+  queued.shift()()
   await new Promise((resolve) => setImmediate(resolve))
   assert.deepEqual(updates, ['tree-1', 'tree-2'])
   assert.deepEqual(reloads, [1, 2])
   assert.deepEqual(errors, [])
 
-  content = '{'
-  tick()
-  await new Promise((resolve) => setImmediate(resolve))
-  assert.equal(pollErrors.length, 1)
-  assert.equal(pollErrors[0].version, 2)
+  // Failed tryEnqueue surfaces error clearly
+  allowEnqueue = false
+  emit({
+    type: 'hot-reload',
+    version: 3,
+  })
+  assert.equal(errors.length, 1)
+  assert.match(errors[0].error.message, /could not be queued/)
+  assert.equal(errors[0].version, 2)
 
   controller.dispose()
   controller.dispose()
   assert.equal(controller.disposed, true)
-  assert.deepEqual(order.slice(-2), ['stop', 'unsubscribe'])
+  assert.equal(listeners.size, 0)
+  assert.equal(order.at(-1), 'unsubscribe')
 })
 
 test('renderer heartbeat emits inspector snapshots and disposes once', () => {

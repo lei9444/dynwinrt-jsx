@@ -63,11 +63,6 @@ test('defined WinUI Host owns state and Worker cleanup', async (t) => {
     })
   })
   const statePath = path.join(directory, 'state.json')
-  const hotStatePath = path.join(
-    directory,
-    'hot',
-    'state.json',
-  )
   const inspectorPath = path.join(
     directory,
     'evidence',
@@ -86,7 +81,6 @@ test('defined WinUI Host owns state and Worker cleanup', async (t) => {
     bootstrap: false,
     hotReload: {
       enabled: true,
-      statePath: hotStatePath,
       reloadFiles: [],
       restartFiles: [],
     },
@@ -155,7 +149,6 @@ test('defined WinUI Host owns state and Worker cleanup', async (t) => {
     host.evidencePaths.inspector,
     inspectorPath,
   )
-  assert.equal(fs.existsSync(hotStatePath), false)
   assert.equal(
     JSON.parse(
       fs.readFileSync(inspectorPath, 'utf8'),
@@ -186,7 +179,7 @@ test('defined WinUI Host owns state and Worker cleanup', async (t) => {
   )
 })
 
-test('defined WinUI Host forwards successful incremental builds', async (t) => {
+test('defined WinUI Host forwards successful incremental builds via IPC push', async (t) => {
   const directory = fs.mkdtempSync(
     path.join(os.tmpdir(), 'dynwinrt-jsx-host-hot-'),
   )
@@ -196,7 +189,6 @@ test('defined WinUI Host forwards successful incremental builds', async (t) => {
       force: true,
     })
   })
-  const hotStatePath = path.join(directory, 'hot.json')
   const logs = []
   const workerMessages = []
   const { defineWinUIHost } =
@@ -211,7 +203,6 @@ test('defined WinUI Host forwards successful incremental builds', async (t) => {
     bootstrap: false,
     hotReload: {
       enabled: true,
-      statePath: hotStatePath,
       reloadFiles: [],
       restartFiles: [],
     },
@@ -272,6 +263,12 @@ test('defined WinUI Host forwards successful incremental builds', async (t) => {
   })
 
   assert.equal(await runPromise, 0)
+  assert.equal(
+    workerMessages.find(
+      (message) => message?.type === 'hot-reload-probe-ready',
+    )?.hotReloadEnabled,
+    true,
+  )
   assert.deepEqual(
     workerMessages.find(
       (message) => message?.type === 'hot-reload-probe',
@@ -282,6 +279,180 @@ test('defined WinUI Host forwards successful incremental builds', async (t) => {
       changedFiles: ['pages/all-controls.js'],
     },
   )
+})
+
+test('defined WinUI Host debounces fs.watch changes and pushes hot reload without temp files', async (t) => {
+  const directory = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'dynwinrt-jsx-host-watch-'),
+  )
+  t.after(() => {
+    fs.rmSync(directory, {
+      recursive: true,
+      force: true,
+    })
+  })
+  const distDirectory = path.join(directory, 'dist')
+  fs.mkdirSync(distDirectory, { recursive: true })
+  const appFile = path.join(distDirectory, 'app.js')
+  fs.writeFileSync(appFile, 'module.exports = { v: 1 }\n')
+
+  const workerMessages = []
+  let probeReadyResolve
+  const probeReady = new Promise((resolve) => {
+    probeReadyResolve = resolve
+  })
+  const { defineWinUIHost } =
+    require('../dist/host.js')
+  const host = defineWinUIHost({
+    rootDirectory: directory,
+    workerPath: path.join(
+      __dirname,
+      'fixtures',
+      'host-hot-worker.js',
+    ),
+    bootstrap: false,
+    hotReload: {
+      enabled: true,
+      directory: distDirectory,
+      reloadFiles: ['app.js'],
+      restartFiles: [],
+      debounceMs: 30,
+    },
+    logger: {
+      log() {},
+      warn() {},
+      error() {},
+    },
+    state: {
+      path: path.join(directory, 'state.json'),
+      defaultState: () => ({
+        version: 1,
+        status: 'starting',
+      }),
+      validate: () => true,
+      initialize: (loaded) => loaded.state,
+      validateState: () => true,
+      persist: (state) => state,
+    },
+    onWorkerMessage(message) {
+      workerMessages.push(message)
+      if (message?.type === 'hot-reload-probe-ready') {
+        probeReadyResolve()
+      }
+    },
+  })
+
+  const runPromise = host.run()
+  await probeReady
+  // Rapidly update app.js multiple times inside the debounce window
+  fs.writeFileSync(appFile, 'module.exports = { v: 2 }\n')
+  fs.writeFileSync(appFile, 'module.exports = { v: 3 }\n')
+
+  assert.equal(await runPromise, 0)
+  const probes = workerMessages.filter(
+    (message) => message?.type === 'hot-reload-probe',
+  )
+  assert.equal(probes.length, 1)
+  assert.deepEqual(probes[0].value, {
+    type: 'hot-reload',
+    version: 1,
+    changedFiles: ['app.js'],
+  })
+})
+
+test('Worker runtime receives pushed host status via dispatcherQueue.tryEnqueue without polling timers when heartbeat is disabled', async (t) => {
+  const directory = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'dynwinrt-jsx-runtime-push-'),
+  )
+  t.after(() => {
+    fs.rmSync(directory, {
+      recursive: true,
+      force: true,
+    })
+  })
+  const messages = []
+  fs.writeFileSync(
+    path.join(directory, 'package.json'),
+    JSON.stringify({ type: 'commonjs' }),
+  )
+  const distDirectory = path.join(directory, 'dist')
+  fs.mkdirSync(distDirectory)
+  fs.writeFileSync(
+    path.join(distDirectory, 'app.js'),
+    "'use strict'\nmodule.exports = { value: 99 }\n",
+  )
+  const inspectorPath = path.join(
+    directory,
+    'evidence',
+    'inspector.json',
+  )
+  const { defineWinUIHost } =
+    require('../dist/host.js')
+  const host = defineWinUIHost({
+    rootDirectory: directory,
+    workerPath: path.join(
+      __dirname,
+      'fixtures',
+      'worker-runtime-worker.js',
+    ),
+    bootstrap: false,
+    evidence: {
+      heartbeat: false,
+      inspector: {
+        path: inspectorPath,
+      },
+    },
+    workerData: {
+      runtimeModuleId: './dist/app.js',
+      expectHostStatusPush: true,
+    },
+    logger: {
+      log() {},
+      warn() {},
+      error() {},
+    },
+    state: {
+      channel: 'runtime-state',
+      path: path.join(directory, 'state.json'),
+      defaultState: () => ({
+        version: 1,
+        count: 3,
+      }),
+      validate: (value) =>
+        typeof value === 'object' &&
+        value !== null &&
+        value.version === 1 &&
+        Number.isInteger(value.count),
+      initialize: (loaded) => ({
+        ...loaded.state,
+        status: 'starting',
+      }),
+      validateState: (value) =>
+        typeof value === 'object' &&
+        value !== null &&
+        value.version === 1 &&
+        Number.isInteger(value.count) &&
+        typeof value.status === 'string',
+      persist: (state) => ({
+        version: 1,
+        count: state.count,
+      }),
+    },
+    onWorkerMessage(message) {
+      if (message?.type === 'runtime-test') {
+        messages.push(message.value)
+      }
+    },
+  })
+
+  assert.equal(await host.run(), 0)
+  assert.equal(fs.existsSync(inspectorPath), true)
+  assert.equal(messages.length, 1)
+  assert.deepEqual(messages[0].pushedStatus, {
+    exportRevision: 1,
+    exportStatus: 1,
+  })
+  assert.ok(messages[0].enqueueCalls >= 1)
 })
 
 test('defined WinUI Host terminates a failed startup Worker', async (t) => {

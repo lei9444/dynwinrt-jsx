@@ -112,11 +112,23 @@ export interface WinUIHostEvidenceSession {
   dispose(): void
 }
 
+export interface WinUIHostStatusSnapshot {
+  readonly timeoutCount: bigint
+  readonly timeoutAt: bigint
+  readonly acknowledgedSequence: bigint
+  readonly acknowledgedAt: bigint
+  readonly exportRevision: bigint
+  readonly exportStatus: bigint
+}
+
 interface CreateWinUIHostEvidenceSessionOptions {
   readonly options: WinUIHostEvidenceOptions
   readonly statePath: string
   readonly logger: WinUIHostEvidenceLogger
   readonly onError: (error: unknown) => void
+  readonly onHostStatus?: (
+    status: WinUIHostStatusSnapshot,
+  ) => void
 }
 
 function isRecord(
@@ -304,6 +316,37 @@ export function createWinUIHostEvidenceSession(
     ...additional,
   })
 
+  const readHostStatus = (): WinUIHostStatusSnapshot => ({
+    timeoutCount: Atomics.load(
+      sharedState,
+      rendererHeartbeatSharedStateIndex.timeoutCount,
+    ),
+    timeoutAt: Atomics.load(
+      sharedState,
+      rendererHeartbeatSharedStateIndex.timeoutAt,
+    ),
+    acknowledgedSequence: Atomics.load(
+      sharedState,
+      rendererHeartbeatSharedStateIndex.acknowledgedSequence,
+    ),
+    acknowledgedAt: Atomics.load(
+      sharedState,
+      rendererHeartbeatSharedStateIndex.acknowledgedAt,
+    ),
+    exportRevision: Atomics.load(
+      sharedState,
+      rendererHeartbeatSharedStateIndex.exportRevision,
+    ),
+    exportStatus: Atomics.load(
+      sharedState,
+      rendererHeartbeatSharedStateIndex.exportStatus,
+    ),
+  })
+
+  const notifyHostStatus = () => {
+    options.onHostStatus?.(readHostStatus())
+  }
+
   const setExportStatus = (status: bigint) => {
     Atomics.store(
       sharedState,
@@ -315,6 +358,7 @@ export function createWinUIHostEvidenceSession(
       rendererHeartbeatSharedStateIndex.exportRevision,
       1n,
     )
+    notifyHostStatus()
   }
 
   const monitor: RendererHeartbeatMonitor | null =
@@ -351,6 +395,7 @@ export function createWinUIHostEvidenceSession(
               rendererHeartbeatSharedStateIndex.timeoutCount,
               BigInt(status.timeoutCount),
             )
+            notifyHostStatus()
             if (paths.heartbeat === null) {
               return
             }
@@ -433,6 +478,7 @@ export function createWinUIHostEvidenceSession(
             rendererHeartbeatSharedStateIndex.acknowledgedSequence,
             BigInt(status.lastSequence),
           )
+          notifyHostStatus()
         }
         return true
       }

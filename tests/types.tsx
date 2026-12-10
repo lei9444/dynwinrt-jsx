@@ -132,6 +132,7 @@ import {
 } from 'dynwinrt-jsx/host'
 import {
   bindWindowOwner,
+  createHotReloadController,
   createWinUIAsyncCleanup,
   createWinUICleanup,
   createWinUIWorkerRuntime,
@@ -614,12 +615,17 @@ void rendererPreset.capabilities[textCapability]
 void presetRenderer
 void releasingPresetRenderer
 const inspectorOptions: RendererInspectorOptions = {
+  enabled: true,
   maxOperations: 128,
 }
 declare const inspectedRenderer: Renderer
+const inspectorEnabled: boolean = inspectedRenderer.inspector.enabled
 const inspectionSnapshot: RendererInspectionSnapshot =
   inspectedRenderer.inspector.snapshot()
+const snapshotEnabled: boolean = inspectionSnapshot.enabled
 void inspectorOptions
+void inspectorEnabled
+void snapshotEnabled
 void inspectionSnapshot.reactive.observers
 void inspectedRenderer.inspector.getOperations()
 const diagnosticRecords: DiagnosticProtocolRecord[] = []
@@ -683,6 +689,7 @@ const definedWinUIApp = defineWinUIApp({
   initializeRuntime() {},
   rendererOptions: {
     inspector: {
+      enabled: true,
       maxOperations: 64,
     },
   },
@@ -748,7 +755,37 @@ const typeWorkerRuntime =
     },
   })
 void typeWorkerRuntime.workerData.rootDirectory
+void typeWorkerRuntime.workerData.hotReloadEnabled
 void typeWorkerRuntime.createRenderedHooks
+const typeHotReload = createHotReloadController({
+  port: stateEndpoint,
+  dispatcherQueue: {
+    tryEnqueue(callback) {
+      callback()
+      return true
+    },
+  },
+  renderHandle: {
+    container: {},
+    roots: [],
+    disposed: false,
+    update() {},
+    dispose() {},
+  },
+  load: (message) => message.version ?? 0,
+  onError() {},
+})
+void typeHotReload.version
+const typeUISettingsPreset = createWinUIRendererPreset({
+  UISettings: class {
+    onColorValuesChanged(
+      _callback: (sender: unknown, args: unknown) => void,
+    ) {
+      return () => {}
+    }
+  },
+})
+void typeUISettingsPreset
 interface TypeRouteState {
   readonly source: string
 }
@@ -1334,6 +1371,10 @@ createProjectedValueOwner(
 const typeHost = defineWinUIHost({
   rootDirectory: 'C:\\app',
   bootstrap: false,
+  hotReload: {
+    enabled: true,
+    debounceMs: 50,
+  },
   state: {
     defaultState: () => ({
       version: 1 as const,

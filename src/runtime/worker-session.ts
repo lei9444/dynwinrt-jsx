@@ -21,13 +21,16 @@ import {
   type RendererHeartbeat,
 } from './heartbeat'
 
-interface WorkerFileSystem {
-  existsSync(path: string): boolean
-  readFileSync(path: string, encoding: 'utf8'): string
-}
-
 interface WorkerParentPort {
   postMessage(message: unknown): void
+  on(
+    type: 'message',
+    listener: (message: unknown) => void,
+  ): unknown
+  off(
+    type: 'message',
+    listener: (message: unknown) => void,
+  ): unknown
 }
 
 export interface WinUIWorkerStatePort
@@ -39,7 +42,7 @@ export interface WinUIWorkerRuntimeData<State> {
   readonly statePort: WinUIWorkerStatePort
   readonly initialState: State
   readonly rootDirectory: string
-  readonly hotStatePath: string | null
+  readonly hotReloadEnabled?: boolean
   readonly heartbeatEnabled?: boolean
   readonly heartbeatState?: SharedArrayBuffer
   readonly inspectorExportPath?: string
@@ -92,20 +95,22 @@ interface RuntimeTimer {
 }
 
 export interface WinUIWorkerRuntimeDispatcherQueue {
-  createTimer(): RuntimeTimer
+  tryEnqueue(callback: () => void): boolean
+  createTimer?(): RuntimeTimer
 }
 
 export interface WinUIWorkerRuntimeHotReloadMessage {
   readonly type?: string
   readonly version?: number
+  readonly changedFiles?: readonly string[]
   readonly message?: string
 }
 
 interface RuntimeHotReloadOptions {
-  readonly statePath: string | null
-  readonly dispatcherQueue:
-    WinUIWorkerRuntimeDispatcherQueue
-  readonly fileSystem: WorkerFileSystem
+  readonly port: Pick<WorkerParentPort, 'on' | 'off'>
+  readonly dispatcherQueue?: {
+    tryEnqueue(callback: () => void): boolean
+  }
   readonly renderHandle: RenderHandle
   readonly load: (
     message: WinUIWorkerRuntimeHotReloadMessage,
@@ -119,11 +124,6 @@ interface RuntimeHotReloadOptions {
     error: unknown,
     version: number,
   ) => void
-  readonly onPollError?: (
-    error: unknown,
-    version: number,
-  ) => void
-  readonly intervalDuration?: bigint
 }
 
 interface RuntimeDisposable {
@@ -131,8 +131,9 @@ interface RuntimeDisposable {
 }
 
 interface RuntimeHeartbeatOptions {
-  readonly dispatcherQueue:
-    WinUIWorkerRuntimeDispatcherQueue
+  readonly dispatcherQueue: {
+    createTimer(): RuntimeTimer
+  }
   readonly renderer: Renderer
   readonly onHeartbeat: (
     heartbeat: RendererHeartbeat,
@@ -177,9 +178,7 @@ export interface WinUIWorkerRenderedRuntimeOptions {
     status: WinUIWorkerHostStatus,
   ) => void
   readonly beforeDispose?: () => void
-  readonly hotReloadIntervalDuration?: bigint
   readonly heartbeatIntervalDuration?: bigint
-  readonly hostStatusIntervalDuration?: bigint
 }
 
 export interface WinUIWorkerRuntimeApp {
@@ -281,52 +280,30 @@ function describeError(error: unknown): string {
     : String(error)
 }
 
-function createTimerController(
-  dispatcherQueue: WinUIWorkerRuntimeDispatcherQueue,
-  intervalDuration: bigint,
-  callback: () => void,
-): RuntimeDisposable {
-  if (intervalDuration <= 0n) {
-    throw new RangeError(
-      'Worker runtime timer interval must be positive.',
-    )
+function parseHostStatus(
+  value: unknown,
+): WinUIWorkerHostStatus | null {
+  if (typeof value !== 'object' || value === null) {
+    return null
   }
-  const timer = dispatcherQueue.createTimer()
-  timer.interval = { duration: intervalDuration }
-  timer.isRepeating = true
-  const unsubscribe = timer.onTick(callback)
-  try {
-    timer.start()
+  const candidate = value as Partial<WinUIWorkerHostStatus>
+  if (
+    typeof candidate.timeoutCount !== 'bigint' ||
+    typeof candidate.timeoutAt !== 'bigint' ||
+    typeof candidate.acknowledgedSequence !== 'bigint' ||
+    typeof candidate.acknowledgedAt !== 'bigint' ||
+    typeof candidate.exportRevision !== 'bigint' ||
+    typeof candidate.exportStatus !== 'bigint'
+  ) {
+    return null
   }
-  catch (error) {
-    let cleanupError: unknown
-    try {
-      unsubscribe()
-    }
-    catch (failure) {
-      cleanupError = failure
-    }
-    if (cleanupError !== undefined) {
-      throw new AggregateError(
-        [error, cleanupError],
-        'Worker runtime timer failed to start and roll back.',
-      )
-    }
-    throw error
-  }
-  const cleanup = createWinUICleanup([
-    () => timer.stop(),
-    unsubscribe,
-  ], 'Worker runtime timer cleanup failed.')
-  let disposed = false
   return {
-    dispose() {
-      if (disposed) {
-        return
-      }
-      cleanup()
-      disposed = true
-    },
+    timeoutCount: candidate.timeoutCount,
+    timeoutAt: candidate.timeoutAt,
+    acknowledgedSequence: candidate.acknowledgedSequence,
+    acknowledgedAt: candidate.acknowledgedAt,
+    exportRevision: candidate.exportRevision,
+    exportStatus: candidate.exportStatus,
   }
 }
 
@@ -411,9 +388,6 @@ export function createWinUIWorkerRuntimeBase<
       },
     },
   )
-  const fileSystem = require(
-    'node:fs',
-  ) as WorkerFileSystem
   const module = require('node:module') as WorkerModule
   const path = require('node:path') as WorkerPath
   const requireFromApplication =
@@ -536,69 +510,140 @@ export function createWinUIWorkerRuntimeBase<
     createRenderedHooks(renderedOptions) {
       const cleanups: (() => void)[] = []
       try {
-        const hotReload =
-          factories.createHotReload({
-            statePath: workerData.hotStatePath,
-            dispatcherQueue:
-              renderedOptions.dispatcherQueue,
-            fileSystem,
-            renderHandle:
-              renderedOptions.renderHandle,
-            fallback: renderedOptions.fallback,
-            beforeReload:
-              renderedOptions.beforeReload,
-            load: renderedOptions.load,
-            intervalDuration:
-              renderedOptions
-                .hotReloadIntervalDuration,
-            onReload(version) {
-              renderedOptions.onReload?.(version)
-              postMessage({
-                type: 'hot-reload',
-                status: 'applied',
-                version,
-              })
-            },
-            onError(error, version) {
-              renderedOptions.onReloadError?.(
-                error,
-                version,
-              )
-              postMessage({
-                type: 'hot-reload',
-                status: 'error',
-                version,
-                message: describeError(error),
-              })
-            },
-            onPollError(error, version) {
-              renderedOptions.onReloadError?.(
-                error,
-                version,
-              )
-              postMessage({
-                type: 'hot-reload',
-                status: 'error',
-                version,
-                message: describeError(error),
-              })
-            },
-          })
-        if (hotReload) {
-          cleanups.push(() => hotReload.dispose())
+        if (workerData.hotReloadEnabled) {
+          const hotReload =
+            factories.createHotReload({
+              port: parentPort,
+              dispatcherQueue:
+                renderedOptions.dispatcherQueue,
+              renderHandle:
+                renderedOptions.renderHandle,
+              fallback: renderedOptions.fallback,
+              beforeReload:
+                renderedOptions.beforeReload,
+              load: renderedOptions.load,
+              onReload(version) {
+                renderedOptions.onReload?.(version)
+                postMessage({
+                  type: 'hot-reload',
+                  status: 'applied',
+                  version,
+                })
+              },
+              onError(error, version) {
+                renderedOptions.onReloadError?.(
+                  error,
+                  version,
+                )
+                postMessage({
+                  type: 'hot-reload',
+                  status: 'error',
+                  version,
+                  message: describeError(error),
+                })
+              },
+            })
+          if (hotReload) {
+            cleanups.push(() => hotReload.dispose())
+          }
         }
 
-        const notifyHostStatus = () => {
-          const status = readHostStatus()
+        const notifyHostStatus = (
+          fallbackStatus?: WinUIWorkerHostStatus,
+        ) => {
+          const status =
+            readHostStatus() ?? fallbackStatus ?? null
           if (status) {
             renderedOptions.onHostStatus?.(status)
           }
         }
+        if (renderedOptions.onHostStatus) {
+          let hostStatusDisposed = false
+          const handleHostStatusMessage = (
+            raw: unknown,
+          ) => {
+            if (
+              hostStatusDisposed ||
+              typeof raw !== 'object' ||
+              raw === null ||
+              (raw as { type?: unknown }).type !==
+                'host-status'
+            ) {
+              return
+            }
+            const pushedStatus = parseHostStatus(
+              (raw as { value?: unknown }).value,
+            )
+            const status =
+              readHostStatus() ?? pushedStatus
+            if (!status) {
+              return
+            }
+            const dispatch = () => {
+              if (hostStatusDisposed) {
+                return
+              }
+              try {
+                notifyHostStatus(status)
+              }
+              catch (error) {
+                renderedOptions
+                  .onHeartbeatError?.(error)
+                postMessage({
+                  type: 'heartbeat-error',
+                  message: describeError(error),
+                })
+              }
+            }
+            try {
+              const queued =
+                renderedOptions.dispatcherQueue
+                  .tryEnqueue(dispatch)
+              if (!queued && !hostStatusDisposed) {
+                throw new Error(
+                  'Host status update could not be queued on the UI dispatcher.',
+                )
+              }
+            }
+            catch (error) {
+              renderedOptions
+                .onHeartbeatError?.(error)
+              postMessage({
+                type: 'heartbeat-error',
+                message: describeError(error),
+              })
+            }
+          }
+          parentPort.on(
+            'message',
+            handleHostStatusMessage,
+          )
+          cleanups.push(() => {
+            if (hostStatusDisposed) {
+              return
+            }
+            hostStatusDisposed = true
+            parentPort.off(
+              'message',
+              handleHostStatusMessage,
+            )
+          })
+        }
         if (workerData.heartbeatEnabled) {
+          if (
+            typeof renderedOptions.dispatcherQueue
+              .createTimer !== 'function'
+          ) {
+            throw new TypeError(
+              'Renderer heartbeat requires dispatcherQueue.createTimer().',
+            )
+          }
           const heartbeat =
             factories.createHeartbeat({
               dispatcherQueue:
-                renderedOptions.dispatcherQueue,
+                renderedOptions.dispatcherQueue as {
+                  createTimer(): RuntimeTimer
+                },
               renderer: renderedOptions.renderer,
               intervalDuration:
                 renderedOptions
@@ -621,28 +666,6 @@ export function createWinUIWorkerRuntimeBase<
               },
             })
           cleanups.push(() => heartbeat.dispose())
-        }
-        else if (heartbeatState !== null) {
-          const hostStatus = createTimerController(
-            renderedOptions.dispatcherQueue,
-            renderedOptions
-              .hostStatusIntervalDuration ??
-              2_500_000n,
-            () => {
-              try {
-                notifyHostStatus()
-              }
-              catch (error) {
-                renderedOptions
-                  .onHeartbeatError?.(error)
-                postMessage({
-                  type: 'heartbeat-error',
-                  message: describeError(error),
-                })
-              }
-            },
-          )
-          cleanups.push(() => hostStatus.dispose())
         }
 
         const disposeControllers =

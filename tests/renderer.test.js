@@ -269,6 +269,7 @@ test('fragment disposal retains only failed children and continues sibling clean
   const attempts = new Map()
   const released = []
   const renderer = createRenderer({
+    inspector: { enabled: true },
     releaseNative(value) {
       const count = (attempts.get(value) ?? 0) + 1
       attempts.set(value, count)
@@ -313,6 +314,7 @@ test('implicit native text is tracked and released on replacement and disposal',
   const created = []
   const released = []
   const renderer = createRenderer({
+    inspector: { enabled: true },
     createText(value) {
       const text = new FakeTextBlock()
       text.text = value
