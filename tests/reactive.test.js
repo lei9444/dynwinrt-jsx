@@ -14,10 +14,12 @@ const {
   onMount,
   runInScope,
   signal,
+  untrack,
 } = require('../dist')
 const {
   flushScopeMounts,
   inspectReactiveScopes,
+  setScopeErrorHandler,
 } = require('../dist/core/reactive')
 
 test('signals update effects and computed values', () => {
@@ -257,7 +259,7 @@ test('scheduler drains pending work after errors and remains reusable', () => {
       afterReactiveFlush, batch, computed, createRoot, effect, signal,
     } = require(${JSON.stringify(require.resolve('../dist/core/reactive'))})
 
-    for (const kind of ['computed', 'effect', 'cleanup', 'afterFlush']) {
+    for (const kind of ['computed', 'computedSubscribe', 'effect', 'cleanup', 'afterFlush']) {
       createRoot((dispose) => {
         const source = signal(0)
         const firstError = new Error(kind + ' failed')
@@ -269,7 +271,13 @@ test('scheduler drains pending work after errors and remains reusable', () => {
           recoveredValues.push(source.value)
           return source.value
         }
-        if (kind === 'computed') computed(fail)
+        if (kind === 'computed') {
+          const derived = computed(fail)
+          effect(() => { derived.value })
+        }
+        if (kind === 'computedSubscribe') {
+          computed(fail).subscribe(() => {})
+        }
         if (kind === 'effect') effect(fail)
         if (kind === 'cleanup') {
           effect(() => {
@@ -384,4 +392,753 @@ test('queued effects can dispose and reschedule later work without losing order'
     assert.deepEqual(values, ['second:2'])
     dispose()
   })
+})
+
+test('computed equality short-circuits downstream computeds, effects, and subscribers', () => {
+  createRoot((dispose) => {
+    const count = signal(1)
+    let isPositiveRuns = 0
+    const isPositive = computed(() => {
+      isPositiveRuns += 1
+      return count.value > 0
+    })
+    let labelRuns = 0
+    const label = computed(() => {
+      labelRuns += 1
+      return isPositive.value ? 'positive' : 'non-positive'
+    })
+    const effectSeen = []
+    const subSeen = []
+
+    effect(() => {
+      effectSeen.push(label.value)
+    })
+    label.subscribe((next, prev) => {
+      subSeen.push([prev, next])
+    })
+
+    assert.equal(isPositiveRuns, 1)
+    assert.equal(labelRuns, 1)
+    assert.deepEqual(effectSeen, ['positive'])
+    assert.deepEqual(subSeen, [])
+
+    count.value = 2
+    assert.equal(isPositiveRuns, 2)
+    assert.equal(labelRuns, 1)
+    assert.deepEqual(effectSeen, ['positive'])
+    assert.deepEqual(subSeen, [])
+
+    count.value = -1
+    assert.equal(isPositiveRuns, 3)
+    assert.equal(labelRuns, 2)
+    assert.deepEqual(effectSeen, ['positive', 'non-positive'])
+    assert.deepEqual(subSeen, [['positive', 'non-positive']])
+
+    // Batch reverting to original value short-circuits downstream effects too.
+    batch(() => {
+      count.value = 5
+      count.value = -3
+    })
+    assert.equal(isPositiveRuns, 4)
+    assert.equal(labelRuns, 2)
+    assert.deepEqual(effectSeen, ['positive', 'non-positive'])
+    assert.deepEqual(subSeen, [['positive', 'non-positive']])
+
+    // Object.is semantics: NaN === NaN skips, +0 -> -0 notifies.
+    const num = signal(NaN)
+    const derivedNum = computed(() => num.value)
+    let numEffectRuns = 0
+    effect(() => {
+      derivedNum.value
+      numEffectRuns += 1
+    })
+    assert.equal(numEffectRuns, 1)
+    num.value = NaN
+    assert.equal(numEffectRuns, 1)
+    num.value = 0
+    assert.equal(numEffectRuns, 2)
+    num.value = -0
+    assert.equal(numEffectRuns, 3)
+
+    dispose()
+  })
+})
+
+test('computed equality short-circuits diamond graphs when intermediate outputs stay equal', () => {
+  createRoot((dispose) => {
+    const a = signal(1)
+    let bRuns = 0
+    let cRuns = 0
+    let dRuns = 0
+    let effectRuns = 0
+
+    const b = computed(() => {
+      bRuns += 1
+      return a.value > 0
+    })
+    const c = computed(() => {
+      cRuns += 1
+      return a.value > -10
+    })
+    const d = computed(() => {
+      dRuns += 1
+      return `${String(b.value)}:${String(c.value)}`
+    })
+
+    effect(() => {
+      d.value
+      effectRuns += 1
+    })
+
+    assert.deepEqual([bRuns, cRuns, dRuns, effectRuns], [1, 1, 1, 1])
+
+    a.value = 2
+    assert.deepEqual([bRuns, cRuns, dRuns, effectRuns], [2, 2, 1, 1])
+
+    a.value = -1
+    assert.deepEqual([bRuns, cRuns, dRuns, effectRuns], [3, 3, 2, 2])
+
+    // Short-circuiting branch avoids even evaluating the second computed when the first flips false.
+    const x = signal(1)
+    let leftRuns = 0
+    let rightRuns = 0
+    const left = computed(() => {
+      leftRuns += 1
+      return x.value > 0
+    })
+    const right = computed(() => {
+      rightRuns += 1
+      return x.value > -10
+    })
+    const andValue = computed(() => left.value && right.value)
+    let andEffectRuns = 0
+    effect(() => {
+      andValue.value
+      andEffectRuns += 1
+    })
+    assert.deepEqual([leftRuns, rightRuns, andEffectRuns], [1, 1, 1])
+    x.value = 2
+    assert.deepEqual([leftRuns, rightRuns, andEffectRuns], [2, 2, 1])
+    x.value = -1
+    assert.deepEqual([leftRuns, rightRuns, andEffectRuns], [3, 2, 2])
+
+    dispose()
+  })
+})
+
+test('computed is lazy when unobserved, detaches on last consumer disposal, and re-subscribes cleanly', () => {
+  const source = signal(1)
+  let c1Runs = 0
+  let c2Runs = 0
+  const c1 = computed(() => {
+    c1Runs += 1
+    return source.value * 2
+  })
+  const c2 = computed(() => {
+    c2Runs += 1
+    return c1.value + 10
+  })
+
+  // Unobserved computeds do not evaluate on creation or on signal writes.
+  assert.equal(c1Runs, 0)
+  assert.equal(c2Runs, 0)
+  source.value = 2
+  assert.equal(c1Runs, 0)
+  assert.equal(c2Runs, 0)
+
+  // Direct unobserved read evaluates on demand and leaves no upstream subscriptions.
+  assert.equal(c2.value, 14)
+  assert.equal(c1Runs, 1)
+  assert.equal(c2Runs, 1)
+  // Same write epoch returns cached value without recomputing.
+  assert.equal(c2.peek(), 14)
+  assert.equal(c1Runs, 1)
+  assert.equal(c2Runs, 1)
+
+  source.value = 3
+  assert.equal(c1Runs, 1)
+  assert.equal(c2Runs, 1)
+  assert.equal(c2.value, 16)
+  assert.equal(c1Runs, 2)
+  assert.equal(c2Runs, 2)
+
+  // Observing via effect activates the chain; disposing detaches it cleanly.
+  const scope = createScope()
+  const seen = []
+  let stopEffect
+  runInScope(scope, () => {
+    stopEffect = effect(() => {
+      seen.push(c2.value)
+    })
+  })
+  assert.deepEqual(seen, [16])
+  assert.equal(inspectReactiveScopes([scope]).observers.length, 3)
+
+  source.value = 4
+  assert.deepEqual(seen, [16, 18])
+
+  stopEffect()
+  assert.equal(inspectReactiveScopes([scope]).observers.length, 0)
+
+  const runsAfterDispose = [c1Runs, c2Runs]
+  source.value = 5
+  source.value = 6
+  assert.deepEqual([c1Runs, c2Runs], runsAfterDispose)
+
+  // Re-subscribing later re-activates and observes fresh values.
+  const seenAgain = []
+  const stopSecond = effect(() => {
+    seenAgain.push(c2.value)
+  })
+  assert.deepEqual(seenAgain, [22])
+  source.value = 7
+  assert.deepEqual(seenAgain, [22, 24])
+  stopSecond()
+
+  // Same detach/re-attach behavior for computed.subscribe().
+  const subValues = []
+  const unsub = c2.subscribe((next) => subValues.push(next))
+  source.value = 8
+  assert.deepEqual(subValues, [26])
+  unsub()
+  unsub()
+  const runsAfterUnsub = [c1Runs, c2Runs]
+  source.value = 9
+  assert.deepEqual([c1Runs, c2Runs], runsAfterUnsub)
+
+  scope.dispose()
+})
+
+test('diamond graph computes glitch-free once per write and batch, including early reads inside batch', () => {
+  createRoot((dispose) => {
+    const a = signal(1)
+    const b = computed(() => a.value * 2)
+    const c = computed(() => a.value * 10)
+    let dRuns = 0
+    const d = computed(() => {
+      dRuns += 1
+      return b.value + c.value
+    })
+    const seen = []
+    effect(() => {
+      seen.push([b.value, c.value, d.value])
+    })
+
+    assert.equal(dRuns, 1)
+    assert.deepEqual(seen, [[2, 10, 12]])
+
+    a.value = 2
+    assert.equal(dRuns, 2)
+    assert.deepEqual(seen, [[2, 10, 12], [4, 20, 24]])
+
+    batch(() => {
+      a.value = 3
+      assert.equal(b.value, 6)
+      assert.equal(d.value, 36)
+      a.value = 4
+    })
+    assert.equal(dRuns, 4)
+    assert.deepEqual(seen, [
+      [2, 10, 12],
+      [4, 20, 24],
+      [8, 40, 48],
+    ])
+
+    // Reading computed inside a batch without a subsequent write still notifies downstream effect on flush.
+    batch(() => {
+      a.value = 5
+      assert.equal(d.value, 60)
+    })
+    assert.equal(dRuns, 5)
+    assert.deepEqual(seen.at(-1), [10, 50, 60])
+
+    dispose()
+  })
+})
+
+test('parent scopes flush before child scopes to prevent zombie child effects and subscribers', () => {
+  const data = signal({ name: 'Alice' })
+  const parentScope = createScope()
+  const childScope = createScope(parentScope)
+  const log = []
+  let childEffectRuns = 0
+  let childSubRuns = 0
+
+  // Intentionally subscribe child effect and child computed subscriber BEFORE parent effect.
+  runInScope(childScope, () => {
+    const derivedName = computed(() => data.value.name)
+    effect(() => {
+      childEffectRuns += 1
+      log.push(`child:${data.value.name}`)
+    })
+    derivedName.subscribe((name) => {
+      childSubRuns += 1
+      log.push(`sub:${name}`)
+    })
+  })
+
+  runInScope(parentScope, () => {
+    effect(() => {
+      const current = data.value
+      log.push(`parent:${current ? current.name : 'null'}`)
+      if (!current) {
+        childScope.dispose()
+      }
+    })
+  })
+
+  assert.equal(childEffectRuns, 1)
+  assert.equal(childSubRuns, 0)
+  log.length = 0
+
+  data.value = null
+
+  assert.deepEqual(log, ['parent:null'])
+  assert.equal(childEffectRuns, 1)
+  assert.equal(childSubRuns, 0)
+  assert.equal(childScope.disposed, true)
+
+  parentScope.dispose()
+})
+
+test('outer effects flush before inner effects created in the same scope regardless of write order', () => {
+  createRoot((dispose) => {
+    const show = signal(true)
+    const user = signal({ name: 'Alice' })
+    const log = []
+
+    effect(() => {
+      if (!show.value) {
+        log.push('hidden')
+        return
+      }
+      return effect(() => {
+        log.push(`user:${user.value.name}`)
+      })
+    })
+
+    assert.deepEqual(log, ['user:Alice'])
+    log.length = 0
+
+    // Mutate inner dependency BEFORE outer dependency in the same batch.
+    batch(() => {
+      user.value = null
+      show.value = false
+    })
+
+    assert.deepEqual(log, ['hidden'])
+    dispose()
+  })
+})
+
+test('dynamic dependency switching propagates accurately across transitive computed chains', () => {
+  createRoot((dispose) => {
+    const useDeep = signal(false)
+    const a = signal(1)
+    const fallback = signal(100)
+    let deep1Runs = 0
+    const deep1 = computed(() => {
+      deep1Runs += 1
+      return a.value + 1
+    })
+    const deep2 = computed(() => deep1.value * 2)
+    const deep3 = computed(() => deep2.value + 10)
+    const selected = computed(() =>
+      useDeep.value ? deep3.value : fallback.value,
+    )
+    const outer1 = computed(() => selected.value + 100)
+    let outer2Runs = 0
+    const outer2 = computed(() => {
+      outer2Runs += 1
+      return outer1.value * 10
+    })
+    const seen = []
+
+    effect(() => {
+      seen.push(outer2.value)
+    })
+
+    assert.deepEqual(seen, [2000])
+    assert.equal(deep1Runs, 0)
+
+    // Mutating inactive branch does nothing.
+    a.value = 2
+    assert.equal(deep1Runs, 0)
+    assert.equal(outer2Runs, 1)
+
+    // Switch to deep branch and mutate `a` in the same batch.
+    batch(() => {
+      a.value = 3
+      useDeep.value = true
+    })
+    assert.equal(deep1Runs, 1)
+    assert.equal(outer2Runs, 2)
+    assert.deepEqual(seen, [2000, 1180])
+
+    // Subsequent writes to `a` propagate glitch-free through deep1 -> deep2 -> deep3 -> selected -> outer1 -> outer2.
+    a.value = 4
+    assert.equal(deep1Runs, 2)
+    assert.equal(outer2Runs, 3)
+    assert.deepEqual(seen, [2000, 1180, 1200])
+
+    // Switching back detaches deep branch; mutating `a` no longer evaluates deep1.
+    useDeep.value = false
+    assert.deepEqual(seen, [2000, 1180, 1200, 2000])
+    a.value = 5
+    assert.equal(deep1Runs, 2)
+    assert.equal(outer2Runs, 4)
+
+    // Read-order dependency checking avoids evaluating dead throwing branches.
+    const guard = signal(false)
+    const dangerSource = signal(1)
+    const danger = computed(() => {
+      if (dangerSource.value === 2) {
+        throw new Error('dead branch should not evaluate')
+      }
+      return dangerSource.value
+    })
+    const guardedSeen = []
+    effect(() => {
+      guardedSeen.push(guard.value ? 'safe' : danger.value)
+    })
+    assert.deepEqual(guardedSeen, [1])
+
+    batch(() => {
+      guard.value = true
+      dangerSource.value = 2
+    })
+    assert.deepEqual(guardedSeen, [1, 'safe'])
+
+    dispose()
+  })
+})
+
+test('computed cycle detection throws clearly without poisoning state or leaking subscriptions', () => {
+  const self = computed(() => self.value + 1)
+  assert.throws(() => self.value, /Cycle detected/)
+  assert.throws(() => self.peek(), /Cycle detected/)
+
+  // Dynamic cycle with downstream computed recovers cleanly once cycle breaks.
+  createRoot((dispose) => {
+    const flag = signal(false)
+    let b
+    const a = computed(() => (flag.value ? b.value : 1))
+    b = computed(() => (flag.value ? a.value : 2))
+    const downstream = computed(() => a.value * 10)
+    const log = []
+
+    effect(() => {
+      try {
+        log.push(downstream.value)
+      } catch (error) {
+        log.push(error.name)
+      }
+    })
+
+    assert.deepEqual(log, [10])
+    flag.value = true
+    assert.deepEqual(log, [10, 'CycleError'])
+    flag.value = false
+    assert.deepEqual(log, [10, 'CycleError', 10])
+
+    dispose()
+  })
+})
+
+test('re-entrant effect writes, dropped dependencies, infinite loop guard, and scope error routing behave deterministically', () => {
+  // 1. Self-write through an equality-preserving computed does not re-run the effect.
+  createRoot((dispose) => {
+    const count = signal(1)
+    const isPos = computed(() => count.value > 0)
+    let runs = 0
+    effect(() => {
+      runs += 1
+      if (isPos.value && count.peek() === 1) {
+        count.value = 2
+      }
+    })
+    assert.equal(runs, 1)
+    assert.equal(count.peek(), 2)
+    dispose()
+  })
+
+  // 2. Writing a previously tracked signal that is no longer read in the current run does not trigger a spurious rerun.
+  createRoot((dispose) => {
+    const flag = signal(true)
+    const s = signal(1)
+    let runs = 0
+    effect(() => {
+      runs += 1
+      if (flag.value) {
+        s.value
+      } else {
+        s.value = 2
+      }
+    })
+    assert.equal(runs, 1)
+    flag.value = false
+    assert.equal(runs, 2)
+    assert.equal(s.peek(), 2)
+    dispose()
+  })
+
+  // 3. untrack() reads fresh computed value without subscribing.
+  createRoot((dispose) => {
+    const s = signal(1)
+    const c = computed(() => s.value * 2)
+    let runs = 0
+    let seen = 0
+    effect(() => {
+      runs += 1
+      seen = untrack(() => c.value)
+    })
+    assert.equal(runs, 1)
+    assert.equal(seen, 2)
+    s.value = 3
+    assert.equal(runs, 1)
+    assert.equal(untrack(() => c.value), 6)
+    dispose()
+  })
+
+  // 4. Infinite re-entrant effect loop throws without hanging or leaving flush state stuck.
+  createRoot((dispose) => {
+    const loop = signal(0)
+    const healthy = signal(1)
+    const healthySeen = []
+    effect(() => {
+      healthySeen.push(healthy.value)
+    })
+
+    assert.throws(() => {
+      effect(() => {
+        loop.value += 1
+      })
+    }, /Maximum reactive update depth exceeded/)
+
+    // Scheduler remains fully usable afterwards.
+    healthy.value = 2
+    assert.deepEqual(healthySeen, [1, 2])
+    dispose()
+  })
+
+  // 5. Scope error handler captures lazy computed errors in both effects and subscriptions.
+  const scope = createScope()
+  const captured = []
+  setScopeErrorHandler(scope, (error) => {
+    captured.push(error.message)
+    return true
+  })
+
+  const s = signal(0)
+  const risky = computed(() => {
+    if (s.value === 1) {
+      throw new Error('computed boom')
+    }
+    return s.value * 10
+  })
+  const effectValues = []
+  const subValues = []
+
+  runInScope(scope, () => {
+    effect(() => {
+      effectValues.push(risky.value)
+    })
+    risky.subscribe((value) => {
+      subValues.push(value)
+    })
+  })
+
+  assert.deepEqual(effectValues, [0])
+  assert.deepEqual(subValues, [])
+
+  s.value = 1
+  assert.deepEqual(captured, ['computed boom', 'computed boom'])
+
+  s.value = 2
+  assert.deepEqual(effectValues, [0, 20])
+  assert.deepEqual(subValues, [20])
+
+  scope.dispose()
+})
+
+test('downstream computed can catch or switch away from upstream cycles and recover', () => {
+  createRoot((dispose) => {
+    const flag = signal(false)
+    let b
+    const a = computed(() => (flag.value ? b.value : 1))
+    b = computed(() => (flag.value ? a.value : 2))
+    const caught = computed(() => {
+      try {
+        return a.value * 10
+      } catch {
+        return -1
+      }
+    })
+    const seen = []
+
+    effect(() => {
+      seen.push(caught.value)
+    })
+
+    assert.deepEqual(seen, [10])
+    flag.value = true
+    assert.deepEqual(seen, [10, -1])
+    flag.value = false
+    assert.deepEqual(seen, [10, -1, 10])
+
+    // Computed in CHECK state that switches away from a cyclic first dependency also recovers cleanly.
+    const useFallback = signal(false)
+    const fallbackReady = computed(() => useFallback.value)
+    let initialRead = true
+    const switched = computed(() => {
+      if (initialRead) {
+        initialRead = false
+        const val = a.value
+        return fallbackReady.value ? 99 : val
+      }
+      return fallbackReady.value ? 99 : a.value
+    })
+    const switchedSeen = []
+    effect(() => {
+      switchedSeen.push(switched.value)
+    })
+    assert.deepEqual(switchedSeen, [1])
+
+    batch(() => {
+      flag.value = true
+      useFallback.value = true
+    })
+    assert.deepEqual(switchedSeen, [1, 99])
+
+    dispose()
+  })
+})
+
+test('computed.subscribe routes throwing listeners to scope error handlers', () => {
+  const scope = createScope()
+  const captured = []
+  setScopeErrorHandler(scope, (error) => {
+    captured.push(error.message)
+    return true
+  })
+
+  const source = signal(1)
+  const doubled = computed(() => source.value * 2)
+
+  runInScope(scope, () => {
+    doubled.subscribe((value) => {
+      if (value === 4) {
+        throw new Error('listener boom')
+      }
+    })
+  })
+
+  source.value = 2
+  assert.deepEqual(captured, ['listener boom'])
+
+  source.value = 3
+  assert.deepEqual(captured, ['listener boom'])
+
+  scope.dispose()
+})
+
+test('computed deactivates cleanly if its tracking effect is disposed during initial activation', () => {
+  const ownerScope = createScope()
+  const effectScope = createScope()
+  const source = signal(1)
+  let runs = 0
+  let derived
+
+  runInScope(ownerScope, () => {
+    derived = computed(() => {
+      runs += 1
+      effectScope.dispose()
+      return source.value * 2
+    })
+  })
+
+  runInScope(effectScope, () => {
+    effect(() => {
+      derived.value
+    })
+  })
+
+  assert.equal(runs, 1)
+  assert.equal(effectScope.disposed, true)
+  assert.equal(
+    inspectReactiveScopes([ownerScope]).observers.some(
+      (observer) => observer.kind === 'computed',
+    ),
+    false,
+  )
+
+  source.value = 2
+  assert.equal(runs, 1)
+  assert.equal(derived.peek(), 4)
+  assert.equal(runs, 2)
+
+  ownerScope.dispose()
+})
+
+test('evaluateUnobserved clears cached value when evaluation throws', () => {
+  const fail = signal(false)
+  const payload = { secret: 'retained' }
+  const derived = computed(() => {
+    if (fail.value) {
+      throw new Error('unobserved boom')
+    }
+    return payload
+  })
+
+  assert.equal(derived.value, payload)
+  assert.equal(derived.hasValue, true)
+
+  fail.value = true
+  assert.throws(() => derived.value, /unobserved boom/)
+  assert.equal(derived.hasValue, false)
+  assert.equal(derived.currentValue, undefined)
+
+  fail.value = false
+  assert.equal(derived.value, payload)
+})
+
+test('scopes created inside nested effects stay deeper than their creating effect for later async effects', () => {
+  const rootScope = createScope()
+  const show = signal(true)
+  const user = signal({ name: 'Alice' })
+  const log = []
+  let childScope
+
+  runInScope(rootScope, () => {
+    effect(() => {
+      return effect(() => {
+        if (!show.value) {
+          log.push('hidden')
+          return
+        }
+        childScope = createScope(rootScope)
+        return () => childScope.dispose()
+      })
+    })
+  })
+
+  // Attach an effect inside childScope asynchronously after the creating effect has finished.
+  runInScope(childScope, () => {
+    effect(() => {
+      log.push(`async:${user.value.name}`)
+    })
+  })
+
+  assert.deepEqual(log, ['async:Alice'])
+  log.length = 0
+
+  // Mutate the async child effect's dependency BEFORE the parent effect's dependency.
+  batch(() => {
+    user.value = null
+    show.value = false
+  })
+
+  assert.deepEqual(log, ['hidden'])
+  assert.equal(childScope.disposed, true)
+  rootScope.dispose()
 })

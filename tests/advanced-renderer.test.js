@@ -7,12 +7,14 @@ const {
   ErrorBoundary,
   For,
   Portal,
+  Show,
   VirtualFor,
   computed,
   createContext,
   createControls,
   createHotRoot,
   createRenderer,
+  effect,
   onCleanup,
   onMount,
   signal,
@@ -483,5 +485,117 @@ test('duplicate list keys fail before mutating the native collection', () => {
   items.value = [second, first]
   assert.equal(panel.children.getAt(0), secondControl)
   assert.equal(panel.children.getAt(1), firstControl)
+  handle.dispose()
+})
+
+test('computed equality prevents redundant native property writes', () => {
+  class CountingTextBlock extends FakeTextBlock {
+    textWrites = 0
+
+    get text() {
+      return this._text ?? ''
+    }
+
+    set text(value) {
+      this.textWrites += 1
+      this._text = value
+    }
+  }
+
+  const CountingUI = createControls({ TextBlock: CountingTextBlock })
+  const nativeRenderer = renderer()
+  const count = signal(1)
+  const label = computed(() => (count.value > 0 ? 'positive' : 'non-positive'))
+  const window = new FakeWindow()
+
+  const handle = nativeRenderer.render(
+    jsx(CountingUI.TextBlock, { text: label }),
+    window,
+  )
+  const textBlock = handle.roots[0]
+  assert.equal(textBlock.text, 'positive')
+  assert.equal(textBlock.textWrites, 1)
+
+  count.value = 2
+  count.value = 3
+  assert.equal(textBlock.textWrites, 1)
+
+  count.value = -1
+  assert.equal(textBlock.text, 'non-positive')
+  assert.equal(textBlock.textWrites, 2)
+
+  handle.dispose()
+})
+
+test('Show disposes child effects before they run as zombies when the condition clears', () => {
+  const nativeRenderer = renderer()
+  const user = signal({ name: 'Alice' })
+  const window = new FakeWindow()
+  let childEffectRuns = 0
+
+  function Profile() {
+    effect(() => {
+      childEffectRuns += 1
+      assert.ok(user.value !== null)
+      void user.value.name
+    })
+    return jsx(UI.TextBlock, {
+      text: computed(() => user.value.name),
+    })
+  }
+
+  const handle = nativeRenderer.render(
+    jsx(Show, {
+      when: user,
+      fallback: jsx(UI.TextBlock, { text: 'Guest' }),
+      children: () => jsx(Profile, {}),
+    }),
+    window,
+  )
+
+  assert.equal(window.content.text, 'Alice')
+  assert.equal(childEffectRuns, 1)
+
+  user.value = null
+
+  assert.equal(window.content.text, 'Guest')
+  assert.equal(childEffectRuns, 1)
+  handle.dispose()
+})
+
+test('ErrorBoundary captures errors thrown by lazy computed property bindings and recovers on reset', () => {
+  const nativeRenderer = renderer()
+  const count = signal(0)
+  const reset = signal(0)
+  const window = new FakeWindow()
+
+  function DerivedView() {
+    const label = computed(() => {
+      if (count.value === 1) {
+        throw new Error('derived exploded')
+      }
+      return `Count: ${count.value}`
+    })
+    return jsx(UI.TextBlock, { text: label })
+  }
+
+  const handle = nativeRenderer.render(
+    jsx(ErrorBoundary, {
+      reset,
+      fallback: (error) => jsx(UI.TextBlock, { text: `Caught: ${error.message}` }),
+      children: jsx(DerivedView, {}),
+    }),
+    window,
+  )
+
+  assert.equal(window.content.text, 'Count: 0')
+
+  count.value = 1
+  assert.equal(window.content.text, 'Caught: derived exploded')
+
+  count.value = 2
+  reset.value = 1
+  assert.equal(window.content.text, 'Count: 2')
+
   handle.dispose()
 })
