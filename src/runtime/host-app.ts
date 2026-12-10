@@ -27,35 +27,50 @@ import {
   type WinUIHostEvidenceSession,
 } from './host-evidence'
 
-interface FileStats {
-  readonly mtimeMs: number
+interface HostFileWatcher {
+  close(): void
+  on?(
+    type: 'error',
+    listener: (error: Error) => void,
+  ): unknown
+}
+
+interface HostTimer {
+  unref?(): void
+}
+
+interface HostTimers {
+  setTimeout(
+    callback: () => void,
+    delayMs: number,
+  ): HostTimer
+  clearTimeout(timer: HostTimer): void
+}
+
+interface HostRealpathSync {
+  (path: string): string
+  native?(path: string): string
 }
 
 interface HostFileSystem {
   existsSync(path: string): boolean
-  mkdirSync(path: string, options: { recursive: true }): void
-  writeFileSync(path: string, value: string): void
-  renameSync(source: string, destination: string): void
-  rmSync(path: string, options: { force: true }): void
-  watchFile(
+  realpathSync?: HostRealpathSync
+  watch(
     path: string,
-    options: { interval: number },
+    options: { readonly recursive?: boolean },
     listener: (
-      current: FileStats,
-      previous: FileStats,
+      eventType: string,
+      filename: string | Uint8Array | null,
     ) => void,
-  ): void
-  unwatchFile(path: string): void
+  ): HostFileWatcher
 }
 
 interface HostOperatingSystem {
   homedir(): string
-  tmpdir(): string
 }
 
 interface HostPath {
   basename(path: string): string
-  dirname(path: string): string
   join(...parts: string[]): string
 }
 
@@ -78,6 +93,7 @@ interface HostMessageChannelConstructor {
 
 export interface WinUIHostWorker {
   readonly threadId: number
+  postMessage(message: unknown): void
   on(
     type: 'message',
     listener: (message: unknown) => void,
@@ -181,17 +197,16 @@ export interface WinUIHostStateOptions<
 
 export interface WinUIHostHotReloadOptions {
   readonly enabled?: boolean
-  readonly statePath?: string
   readonly directory?: string
   readonly reloadFiles?: readonly string[]
   readonly restartFiles?: readonly string[]
-  readonly intervalMs?: number
+  readonly debounceMs?: number
 }
 
 export interface WinUIHostWorkerContext<State> {
   readonly statePort: MessageEndpoint
   readonly initialState: State
-  readonly hotStatePath: string | null
+  readonly hotReloadEnabled: boolean
   readonly evidencePaths: WinUIHostEvidencePaths | null
 }
 
@@ -251,7 +266,22 @@ interface HostRuntimeModules {
   readonly module: HostModule
   readonly os: HostOperatingSystem
   readonly path: HostPath
+  readonly timers: HostTimers
   readonly workerThreads: HostWorkerThreads
+}
+
+function resolveWatchDirectory(
+  fs: HostFileSystem,
+  directory: string,
+): string {
+  const realpath = fs.realpathSync
+  if (typeof realpath?.native === 'function') {
+    return realpath.native(directory)
+  }
+  if (typeof realpath === 'function') {
+    return realpath(directory)
+  }
+  return directory
 }
 
 function loadHostRuntime(): HostRuntimeModules {
@@ -260,6 +290,7 @@ function loadHostRuntime(): HostRuntimeModules {
     module: require('node:module') as HostModule,
     os: require('node:os') as HostOperatingSystem,
     path: require('node:path') as HostPath,
+    timers: require('node:timers') as HostTimers,
     workerThreads: require(
       'node:worker_threads',
     ) as HostWorkerThreads,
@@ -409,28 +440,6 @@ function initializeWindowsAppSdk(
     : null
 }
 
-function writeHotMessage(
-  runtime: HostRuntimeModules,
-  statePath: string,
-  value: Readonly<Record<string, unknown>>,
-): void {
-  const temporaryPath = `${statePath}.tmp`
-  try {
-    runtime.fs.mkdirSync(
-      runtime.path.dirname(statePath),
-      { recursive: true },
-    )
-    runtime.fs.writeFileSync(
-      temporaryPath,
-      JSON.stringify(value),
-    )
-    runtime.fs.renameSync(temporaryPath, statePath)
-  }
-  finally {
-    runtime.fs.rmSync(temporaryPath, { force: true })
-  }
-}
-
 export function defineWinUIHost<
   State,
   PersistedState,
@@ -487,8 +496,8 @@ export function defineWinUIHost<
   let disposed = false
   let disposing = false
   let cleanupComplete = false
-  let hotStatePath: string | null = null
-  let watchedFiles: string[] = []
+  let hotWatcher: HostFileWatcher | null = null
+  let hotDebounceTimer: HostTimer | null = null
   let processMessageListener:
     | ((message: unknown) => void)
     | null = null
@@ -573,17 +582,24 @@ export function defineWinUIHost<
     ) {
       stateSubscription = null
     }
-    const remainingWatchedFiles: string[] = []
-    for (const filePath of watchedFiles) {
+    if (hotDebounceTimer !== null) {
+      const timer = hotDebounceTimer
       if (
-        !attempt(() => {
-          runtime.fs.unwatchFile(filePath)
+        attempt(() => {
+          runtime.timers.clearTimeout(timer)
         })
       ) {
-        remainingWatchedFiles.push(filePath)
+        hotDebounceTimer = null
       }
     }
-    watchedFiles = remainingWatchedFiles
+    if (
+      hotWatcher !== null &&
+      attempt(() => {
+        hotWatcher?.close()
+      })
+    ) {
+      hotWatcher = null
+    }
     if (processMessageListener) {
       const listener = processMessageListener
       if (
@@ -633,28 +649,15 @@ export function defineWinUIHost<
     ) {
       evidenceSession = null
     }
-    if (hotStatePath !== null) {
-      const currentHotStatePath = hotStatePath
-      if (
-        attempt(() => {
-          runtime.fs.rmSync(
-            currentHotStatePath,
-            { force: true },
-          )
-        })
-      ) {
-        hotStatePath = null
-      }
-    }
     cleanupComplete =
       stateSubscription === null &&
-      watchedFiles.length === 0 &&
+      hotDebounceTimer === null &&
+      hotWatcher === null &&
       processMessageListener === null &&
       bridge === null &&
       hostPort === null &&
       pendingWorkerPort === null &&
-      evidenceSession === null &&
-      hotStatePath === null
+      evidenceSession === null
     return firstError
   }
 
@@ -767,19 +770,16 @@ export function defineWinUIHost<
         const hotEnabled =
           hotOptions.enabled ??
           process.env.DYNWINRT_JSX_HOT === '1'
-        let hotVersion = 0
-        if (hotEnabled) {
-          hotStatePath =
-            hotOptions.statePath ??
-            runtime.path.join(
-              runtime.os.tmpdir(),
-              `dynwinrt-jsx-hot-${process.pid}.json`,
-            )
-          writeHotMessage(runtime, hotStatePath, {
-            type: 'ready',
-            version: hotVersion,
-          })
+        const hotDebounceMs = hotOptions.debounceMs ?? 50
+        if (
+          hotEnabled &&
+          (!Number.isInteger(hotDebounceMs) || hotDebounceMs < 0)
+        ) {
+          throw new RangeError(
+            'Hot reload debounceMs must be a non-negative integer.',
+          )
         }
+        let hotVersion = 0
         if (options.evidence) {
           evidenceSession =
             createWinUIHostEvidenceSession({
@@ -790,6 +790,20 @@ export function defineWinUIHost<
                 logger.error(error)
                 workerFailed = true
               },
+              onHostStatus(status) {
+                if (worker === null) {
+                  return
+                }
+                try {
+                  worker.postMessage({
+                    type: 'host-status',
+                    value: status,
+                  })
+                }
+                catch {
+                  // Ignore postMessage failures after worker exit/termination.
+                }
+              },
             })
           evidencePaths = evidenceSession.paths
         }
@@ -797,7 +811,7 @@ export function defineWinUIHost<
         const workerContext: WinUIHostWorkerContext<State> = {
           statePort: port2,
           initialState,
-          hotStatePath,
+          hotReloadEnabled: hotEnabled,
           evidencePaths:
             evidenceSession?.paths ?? null,
         }
@@ -817,7 +831,7 @@ export function defineWinUIHost<
               ...additionalWorkerData,
               ...evidenceSession?.workerData,
               statePort: port2,
-              hotStatePath,
+              hotReloadEnabled: hotEnabled,
               initialState,
               rootDirectory:
                 options.rootDirectory,
@@ -1086,7 +1100,7 @@ export function defineWinUIHost<
           bridge.state.subscribe(handleState)
         handleState(initialState)
 
-        if (hotEnabled && hotStatePath !== null) {
+        if (hotEnabled) {
           const directory =
             hotOptions.directory ??
             runtime.path.join(
@@ -1094,56 +1108,18 @@ export function defineWinUIHost<
               'dist',
             )
           const postHotMessage = (
-            type: string,
+            type: 'hot-reload' | 'hot-build-error',
             value: Readonly<Record<string, unknown>>,
           ) => {
+            if (worker === null) {
+              return
+            }
             hotVersion += 1
-            writeHotMessage(runtime, hotStatePath!, {
+            worker.postMessage({
               type,
               version: hotVersion,
               ...value,
             })
-          }
-          const watch = (
-            filename: string,
-            reload: boolean,
-          ) => {
-            const filePath = runtime.path.join(
-              directory,
-              filename,
-            )
-            watchedFiles.push(filePath)
-            runtime.fs.watchFile(
-              filePath,
-              { interval: hotOptions.intervalMs ?? 100 },
-              (current, previous) => {
-                if (current.mtimeMs === previous.mtimeMs) {
-                  return
-                }
-                if (reload) {
-                  try {
-                    postHotMessage('hot-reload', {
-                      changedFiles: [filename],
-                    })
-                  }
-                  catch (error) {
-                    workerFailed = true
-                    writeDiagnostic(
-                      'error',
-                      diagnosticSource,
-                      'hot-reload.write-error',
-                      {
-                        message: describeError(error),
-                      },
-                    )
-                  }
-                } else {
-                  logger.log(
-                    `Hot reload boundary changed (${filename}); restart the Worker.`,
-                  )
-                }
-              },
-            )
           }
           const reloadFiles =
             hotOptions.reloadFiles ?? ['app.js']
@@ -1152,15 +1128,102 @@ export function defineWinUIHost<
               'winui-worker.js',
               'app-model.js',
             ]
-          for (
-            const filename of reloadFiles
-          ) {
-            watch(filename, true)
+          const reloadFileMap = new Map<string, string>()
+          for (const filename of reloadFiles) {
+            const normalized = filename.replaceAll('\\', '/')
+            reloadFileMap.set(normalized.toLowerCase(), normalized)
           }
-          for (
-            const filename of restartFiles
+          const restartFileMap = new Map<string, string>()
+          for (const filename of restartFiles) {
+            const normalized = filename.replaceAll('\\', '/')
+            restartFileMap.set(normalized.toLowerCase(), normalized)
+          }
+          if (
+            (reloadFileMap.size > 0 || restartFileMap.size > 0) &&
+            runtime.fs.existsSync(directory)
           ) {
-            watch(filename, false)
+            const pendingReloadFiles = new Set<string>()
+            const pendingRestartFiles = new Set<string>()
+            const flushWatchedChanges = () => {
+              hotDebounceTimer = null
+              for (const filename of pendingRestartFiles) {
+                logger.log(
+                  `Hot reload boundary changed (${filename}); restart the Worker.`,
+                )
+              }
+              pendingRestartFiles.clear()
+              if (pendingReloadFiles.size === 0) {
+                return
+              }
+              const changedFiles = [...pendingReloadFiles]
+              pendingReloadFiles.clear()
+              try {
+                postHotMessage('hot-reload', {
+                  changedFiles,
+                })
+              }
+              catch (error) {
+                workerFailed = true
+                writeDiagnostic(
+                  'error',
+                  diagnosticSource,
+                  'hot-reload.post-error',
+                  {
+                    message: describeError(error),
+                  },
+                )
+              }
+            }
+            const scheduleFlush = () => {
+              if (hotDebounceTimer !== null) {
+                runtime.timers.clearTimeout(hotDebounceTimer)
+              }
+              hotDebounceTimer = runtime.timers.setTimeout(
+                flushWatchedChanges,
+                hotDebounceMs,
+              )
+              hotDebounceTimer.unref?.()
+            }
+            const watchDirectory = resolveWatchDirectory(
+              runtime.fs,
+              directory,
+            )
+            hotWatcher = runtime.fs.watch(
+              watchDirectory,
+              { recursive: true },
+              (_eventType, rawFilename) => {
+                if (
+                  hotWatcher === null ||
+                  worker === null ||
+                  !rawFilename
+                ) {
+                  return
+                }
+                const normalized = String(rawFilename).replaceAll(
+                  '\\',
+                  '/',
+                )
+                const key = normalized.toLowerCase()
+                if (reloadFileMap.has(key)) {
+                  pendingReloadFiles.add(reloadFileMap.get(key)!)
+                  scheduleFlush()
+                }
+                else if (restartFileMap.has(key)) {
+                  pendingRestartFiles.add(restartFileMap.get(key)!)
+                  scheduleFlush()
+                }
+              },
+            )
+            hotWatcher.on?.('error', (error) => {
+              writeDiagnostic(
+                'error',
+                diagnosticSource,
+                'hot-reload.watch-error',
+                {
+                  message: describeError(error),
+                },
+              )
+            })
           }
           processMessageListener = (message) => {
             if (
@@ -1175,16 +1238,11 @@ export function defineWinUIHost<
                       typeof filename === 'string',
                   )
                 : ['app.js']
-              const restartFileSet = new Set(
-                restartFiles.map((filename) =>
-                  filename.replaceAll('\\', '/'),
-                ),
-              )
               const reloadableFiles: string[] = []
               for (const filename of changedFiles) {
                 const normalized =
                   filename.replaceAll('\\', '/')
-                if (restartFileSet.has(normalized)) {
+                if (restartFileMap.has(normalized.toLowerCase())) {
                   logger.log(
                     `Hot reload boundary changed (${normalized}); restart the Worker.`,
                   )
@@ -1204,7 +1262,7 @@ export function defineWinUIHost<
                   writeDiagnostic(
                     'error',
                     diagnosticSource,
-                    'hot-reload.write-error',
+                    'hot-reload.post-error',
                     {
                       message: describeError(error),
                     },
@@ -1226,7 +1284,7 @@ export function defineWinUIHost<
                 writeDiagnostic(
                   'error',
                   diagnosticSource,
-                  'hot-reload.write-error',
+                  'hot-reload.post-error',
                   { message: describeError(error) },
                 )
               }

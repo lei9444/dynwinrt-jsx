@@ -502,11 +502,13 @@ class ChildrenController {
     }
 
     try {
-      this.inspector.record('children.sync', {
-        scopeId: getReactiveScopeInspectionId(this.scope),
-        target: this.adapter.constructor.name,
-        count: desired.length,
-      })
+      if (this.inspector.recordsOperations) {
+        this.inspector.record('children.sync', {
+          scopeId: getReactiveScopeInspectionId(this.scope),
+          target: this.adapter.constructor.name,
+          count: desired.length,
+        })
+      }
       this.current = this.adapter.sync(
         this.current,
         desired,
@@ -535,6 +537,9 @@ class ChildrenController {
   }
 
   private recordFailure(error: unknown): void {
+    if (!this.inspector.recordsOperations) {
+      return
+    }
     this.inspector.record('error', {
       scopeId: getReactiveScopeInspectionId(this.scope),
       target: this.adapter.constructor.name,
@@ -580,6 +585,7 @@ export class Renderer {
     this.inspection =
       new RendererInspectorRuntime(options.inspector)
     this.inspector = Object.freeze({
+      enabled: this.inspection.enabled,
       snapshot: () =>
         this.inspection.snapshot(
           this.diagnostics,
@@ -632,17 +638,21 @@ export class Renderer {
         },
         markListEntryCreated: (scope) => {
           this.counters.listEntriesCreated += 1
-          this.inspection.record('list.create', {
-            scopeId:
-              getReactiveScopeInspectionId(scope),
-          })
+          if (this.inspection.recordsOperations) {
+            this.inspection.record('list.create', {
+              scopeId:
+                getReactiveScopeInspectionId(scope),
+            })
+          }
         },
         markListEntryReused: (scope) => {
           this.counters.listEntriesReused += 1
-          this.inspection.record('list.reuse', {
-            scopeId:
-              getReactiveScopeInspectionId(scope),
-          })
+          if (this.inspection.recordsOperations) {
+            this.inspection.record('list.reuse', {
+              scopeId:
+                getReactiveScopeInspectionId(scope),
+            })
+          }
         },
       },
     )
@@ -676,11 +686,13 @@ export class Renderer {
         registerNative: (host, scope) => {
           this.counters.nativeCreated += 1
           this.counters.activeNative += 1
-          return this.inspection.registerNode(
-            'itemsRepeaterHost',
-            describeInspectionTarget(host),
-            scope,
-          )
+          return this.inspection.trackNodes
+            ? this.inspection.registerNode(
+                'itemsRepeaterHost',
+                describeInspectionTarget(host),
+                scope,
+              )
+            : 0
         },
         releaseNative: (value, id, owned) => {
           if (owned) {
@@ -688,7 +700,9 @@ export class Renderer {
           }
           this.counters.nativeDisposed += 1
           this.counters.activeNative -= 1
-          this.inspection.releaseNode(id)
+          if (id !== 0) {
+            this.inspection.releaseNode(id)
+          }
         },
         releaseProjected: (value) => {
           const release =
@@ -723,11 +737,15 @@ export class Renderer {
     }
 
     const scope = createScope()
-    const containerLabel = describeInspectionTarget(container)
-    setReactiveScopeInspection(scope, {
-      kind: 'root',
-      label: containerLabel,
-    })
+    const containerLabel = this.inspection.enabled
+      ? describeInspectionTarget(container)
+      : ''
+    if (this.inspection.enabled) {
+      setReactiveScopeInspection(scope, {
+        kind: 'root',
+        label: containerLabel,
+      })
+    }
     const releaseProjected =
       this.options.releaseProjected ??
       this.options.releaseNative
@@ -755,15 +773,19 @@ export class Renderer {
       })
     }
     this.rootScopes.add(scope)
-    const inspectionNode = this.inspection.registerNode(
-      'root',
-      containerLabel,
-      scope,
-    )
-    this.inspection.record('render.mount', {
-      scopeId: getReactiveScopeInspectionId(scope),
-      target: containerLabel,
-    })
+    const inspectionNode = this.inspection.trackNodes
+      ? this.inspection.registerNode(
+          'root',
+          containerLabel,
+          scope,
+        )
+      : 0
+    if (this.inspection.recordsOperations) {
+      this.inspection.record('render.mount', {
+        scopeId: getReactiveScopeInspectionId(scope),
+        target: containerLabel,
+      })
+    }
     let controller: ChildrenController
     try {
       controller = new ChildrenController(
@@ -775,7 +797,9 @@ export class Renderer {
       )
     }
     catch (error) {
-      this.inspection.releaseNode(inspectionNode)
+      if (inspectionNode !== 0) {
+        this.inspection.releaseNode(inspectionNode)
+      }
       this.rootScopes.delete(scope)
       scope.dispose()
       throw error
@@ -800,10 +824,12 @@ export class Renderer {
             'Cannot update a render handle whose disposal failed; retry dispose().',
           )
         }
-        this.inspection.record('render.update', {
-          scopeId: getReactiveScopeInspectionId(scope),
-          target: containerLabel,
-        })
+        if (this.inspection.recordsOperations) {
+          this.inspection.record('render.update', {
+            scopeId: getReactiveScopeInspectionId(scope),
+            target: containerLabel,
+          })
+        }
         try {
           controller.replace(nextChild)
         }
@@ -850,13 +876,17 @@ export class Renderer {
           firstError ??= error
         }
         finally {
-          this.inspection.releaseNode(inspectionNode)
+          if (inspectionNode !== 0) {
+            this.inspection.releaseNode(inspectionNode)
+          }
           this.rootScopes.delete(scope)
-          this.inspection.record('render.dispose', {
-            scopeId:
-              getReactiveScopeInspectionId(scope),
-            target: containerLabel,
-          })
+          if (this.inspection.recordsOperations) {
+            this.inspection.record('render.dispose', {
+              scopeId:
+                getReactiveScopeInspectionId(scope),
+              target: containerLabel,
+            })
+          }
         }
         if (firstError !== undefined) {
           throw firstError
@@ -984,25 +1014,27 @@ export class Renderer {
     context: RendererErrorContext,
     scope?: ReactiveScope,
   ): void {
-    this.inspection.record('error', {
-      ...(scope
-        ? {
-            scopeId:
-              getReactiveScopeInspectionId(scope),
-          }
-        : {}),
-      ...(context.target !== undefined
-        ? {
-            target:
-              describeInspectionTarget(context.target),
-          }
-        : {}),
-      ...(context.property
-        ? { property: context.property }
-        : {}),
-      name: context.phase,
-      errorName: describeInspectionError(error),
-    })
+    if (this.inspection.recordsOperations) {
+      this.inspection.record('error', {
+        ...(scope
+          ? {
+              scopeId:
+                getReactiveScopeInspectionId(scope),
+            }
+          : {}),
+        ...(context.target !== undefined
+          ? {
+              target:
+                describeInspectionTarget(context.target),
+            }
+          : {}),
+        ...(context.property
+          ? { property: context.property }
+          : {}),
+        name: context.phase,
+        errorName: describeInspectionError(error),
+      })
+    }
     if (scope && captureScopeError(scope, error, context)) {
       return
     }
@@ -1043,16 +1075,21 @@ export class Renderer {
       return this.mountEmpty(onNodesChanged)
     }
     const scope = createScope(parentScope)
-    const label = describeInspectionTarget(nativeValue)
-    setReactiveScopeInspection(scope, {
-      kind: 'native',
-      label,
-    })
-    const inspectionNode = this.inspection.registerNode(
-      'native',
-      label,
-      scope,
-    )
+    let inspectionNode = 0
+    if (this.inspection.enabled) {
+      const label = describeInspectionTarget(nativeValue)
+      setReactiveScopeInspection(scope, {
+        kind: 'native',
+        label,
+      })
+      if (this.inspection.trackNodes) {
+        inspectionNode = this.inspection.registerNode(
+          'native',
+          label,
+          scope,
+        )
+      }
+    }
     this.counters.nativeCreated += 1
     this.counters.activeNative += 1
     const record = new RecordState(onNodesChanged, () => {
@@ -1060,7 +1097,9 @@ export class Renderer {
       this.options.releaseNative?.(nativeValue as never)
       this.counters.nativeDisposed += 1
       this.counters.activeNative -= 1
-      this.inspection.releaseNode(inspectionNode)
+      if (inspectionNode !== 0) {
+        this.inspection.releaseNode(inspectionNode)
+      }
     })
     try {
       record.setNodes([nativeValue])
@@ -1082,9 +1121,11 @@ export class Renderer {
     parentScope: ReactiveScope,
   ): MountedRecord {
     const scope = createScope(parentScope)
-    setReactiveScopeInspection(scope, {
-      kind: 'fragment',
-    })
+    if (this.inspection.enabled) {
+      setReactiveScopeInspection(scope, {
+        kind: 'fragment',
+      })
+    }
     const slots: ChildSlot[] = []
     let disposed = false
     let suspended = true
@@ -1180,9 +1221,11 @@ export class Renderer {
     parentScope: ReactiveScope,
   ): MountedRecord {
     const scope = createScope(parentScope)
-    setReactiveScopeInspection(scope, {
-      kind: 'owned',
-    })
+    if (this.inspection.enabled) {
+      setReactiveScopeInspection(scope, {
+        kind: 'owned',
+      })
+    }
     let child: MountedRecord | undefined
 
     const record = new RecordState(
@@ -1259,15 +1302,20 @@ export class Renderer {
     const componentName =
       (vnode.type as { readonly name?: string }).name ||
       'AnonymousComponent'
-    setReactiveScopeInspection(scope, {
-      kind: 'component',
-      label: componentName,
-    })
-    const inspectionNode = this.inspection.registerNode(
-      'component',
-      componentName,
-      scope,
-    )
+    let inspectionNode = 0
+    if (this.inspection.enabled) {
+      setReactiveScopeInspection(scope, {
+        kind: 'component',
+        label: componentName,
+      })
+      if (this.inspection.trackNodes) {
+        inspectionNode = this.inspection.registerNode(
+          'component',
+          componentName,
+          scope,
+        )
+      }
+    }
     let child: MountedRecord | undefined
     let componentActive = true
     this.counters.componentsMounted += 1
@@ -1280,7 +1328,9 @@ export class Renderer {
       componentActive = false
       this.counters.componentsDisposed += 1
       this.counters.activeComponents -= 1
-      this.inspection.releaseNode(inspectionNode)
+      if (inspectionNode !== 0) {
+        this.inspection.releaseNode(inspectionNode)
+      }
     }
 
     const record = new RecordState(
@@ -1379,10 +1429,12 @@ export class Renderer {
     parentScope: ReactiveScope,
   ): MountedRecord {
     const scope = createScope(parentScope)
-    setReactiveScopeInspection(scope, {
-      kind: 'native',
-      label: component.displayName,
-    })
+    if (this.inspection.enabled) {
+      setReactiveScopeInspection(scope, {
+        kind: 'native',
+        label: component.displayName,
+      })
+    }
     const metadata = getNativeComponentMetadata(component)
     const adapters = metadata.options.adapters as
       | Record<string, NativeAdapter<object> | undefined>
@@ -1418,11 +1470,13 @@ export class Renderer {
       )
       return this.mountEmpty(onNodesChanged)
     }
-    const inspectionNode = this.inspection.registerNode(
-      'native',
-      component.displayName,
-      scope,
-    )
+    const inspectionNode = this.inspection.trackNodes
+      ? this.inspection.registerNode(
+          'native',
+          component.displayName,
+          scope,
+        )
+      : 0
 
     const childControllers: Array<
       ChildrenController | RendererItemsRepeaterController
@@ -1439,7 +1493,9 @@ export class Renderer {
       nativeActive = false
       this.counters.nativeDisposed += 1
       this.counters.activeNative -= 1
-      this.inspection.releaseNode(inspectionNode)
+      if (inspectionNode !== 0) {
+        this.inspection.releaseNode(inspectionNode)
+      }
     }
 
     const record = new RecordState(

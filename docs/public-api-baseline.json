@@ -5651,9 +5651,9 @@
           "signature": "(options: import(\"<repo>/src/runtime/diagnostic-evidence\").DiagnosticEvidenceBundleOptions): import(\"<repo>/src/runtime/diagnostic-evidence\").DiagnosticEvidenceBundle"
         },
         {
-          "name": "createFileHotReloadController",
+          "name": "createHotReloadController",
           "kind": "function",
-          "signature": "(options: FileHotReloadOptions): FileHotReloadController | undefined"
+          "signature": "(options: HotReloadControllerOptions): HotReloadController"
         },
         {
           "name": "createProjectedOwnership",
@@ -5906,36 +5906,6 @@
           "signature": "import(\"<repo>/src/runtime/diagnostics\").DiagnosticSnapshotEvent"
         },
         {
-          "name": "FileHotReloadController",
-          "kind": "interface",
-          "signature": "FileHotReloadController"
-        },
-        {
-          "name": "FileHotReloadDispatcherQueue",
-          "kind": "interface",
-          "signature": "FileHotReloadDispatcherQueue"
-        },
-        {
-          "name": "FileHotReloadFileSystem",
-          "kind": "interface",
-          "signature": "FileHotReloadFileSystem"
-        },
-        {
-          "name": "FileHotReloadMessage",
-          "kind": "interface",
-          "signature": "FileHotReloadMessage"
-        },
-        {
-          "name": "FileHotReloadOptions",
-          "kind": "interface",
-          "signature": "FileHotReloadOptions"
-        },
-        {
-          "name": "FileHotReloadTimer",
-          "kind": "interface",
-          "signature": "FileHotReloadTimer"
-        },
-        {
           "name": "formatDiagnosticEvidenceBundle",
           "kind": "function",
           "signature": "(evidence: import(\"<repo>/src/runtime/diagnostic-evidence\").DiagnosticEvidenceBundle): string"
@@ -5964,6 +5934,31 @@
           "name": "hasActiveRendererInspection",
           "kind": "function",
           "signature": "(snapshot: RendererInspectionSnapshot): boolean"
+        },
+        {
+          "name": "HotReloadController",
+          "kind": "interface",
+          "signature": "HotReloadController"
+        },
+        {
+          "name": "HotReloadControllerOptions",
+          "kind": "interface",
+          "signature": "HotReloadControllerOptions"
+        },
+        {
+          "name": "HotReloadDispatcherQueue",
+          "kind": "interface",
+          "signature": "HotReloadDispatcherQueue"
+        },
+        {
+          "name": "HotReloadMessage",
+          "kind": "interface",
+          "signature": "HotReloadMessage"
+        },
+        {
+          "name": "HotReloadMessagePort",
+          "kind": "interface",
+          "signature": "HotReloadMessagePort"
         },
         {
           "name": "installWinUIWindowLifecycle",
@@ -6021,6 +6016,11 @@
           "signature": "RendererHeartbeatController"
         },
         {
+          "name": "RendererHeartbeatDispatcherQueue",
+          "kind": "interface",
+          "signature": "RendererHeartbeatDispatcherQueue"
+        },
+        {
           "name": "RendererHeartbeatOptions",
           "kind": "interface",
           "signature": "RendererHeartbeatOptions"
@@ -6034,6 +6034,11 @@
           "name": "rendererHeartbeatSharedStateLength",
           "kind": "value",
           "signature": "6"
+        },
+        {
+          "name": "RendererHeartbeatTimer",
+          "kind": "interface",
+          "signature": "RendererHeartbeatTimer"
         },
         {
           "name": "RendererInspectionIdleSummary",
@@ -6380,7 +6385,7 @@
     },
     {
       "file": "renderer/inspector.d.ts",
-      "sha256": "8d1a68b2df06541c3e22cf3f63e73c351758b2f599b6ea060392ac1a261fd056"
+      "sha256": "1f982df5d7719071fb4e3332caf657129bb6292be7726c7490eb7a6585bdc764"
     },
     {
       "file": "renderer/native.d.ts",
@@ -6428,11 +6433,11 @@
     },
     {
       "file": "runtime/host-app.d.ts",
-      "sha256": "e17be1b3a6537f862e4cee2e956ba02d18c3f3f2393049005cc6836519ef2575"
+      "sha256": "2052d45d93803bd639cd7d8f3be9b6b66229ecc707660ec731614d959a8a0f2b"
     },
     {
       "file": "runtime/host-evidence.d.ts",
-      "sha256": "ccbc4ea1e2a0b513a242bd1677fa48dbd151ff89deb0935ad49310cb235101cb"
+      "sha256": "449d5ebb34948c4402766769e8defa0ca464f41e50ee2727fb31958c6c4ad729"
     },
     {
       "file": "runtime/native-resource.d.ts",
@@ -6448,7 +6453,7 @@
     },
     {
       "file": "runtime/worker-session.d.ts",
-      "sha256": "1110878d36506d25806b1d47d948cd1c00038ad4efeed96a754cff9a34414b22"
+      "sha256": "104e28e2d6d6040966ada83da2d3617322d2781c6e08b09d38cf9d45a71b4d1d"
     },
     {
       "file": "winui.d.ts",
@@ -6548,7 +6553,7 @@
     },
     {
       "file": "winui/winui-resources.d.ts",
-      "sha256": "e911ffa419f471ed185b5efaf5f4e97ac30b21b844a1918d2f57ab91c99b5614"
+      "sha256": "8b1e098b05340cbc3c4329baa23d2c0c39041227d1882fb28b6fdbd26806cd66"
     },
     {
       "file": "winui/winui.d.ts",
@@ -6556,7 +6561,7 @@
     },
     {
       "file": "worker.d.ts",
-      "sha256": "c68bdb349f18a155f06b5e260f5fdb625da0e1bf9b17ea01b27e784514991f03"
+      "sha256": "fa267726401d38ba9535f27a093fe21c2692ad7295759716a54a2268a90bd33b"
     }
   ]
 }

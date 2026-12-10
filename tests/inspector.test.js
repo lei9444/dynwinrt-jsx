@@ -31,11 +31,93 @@ const UI = createControls({
   TextBlock: FakeTextBlock,
 })
 
+test('renderer defaults to zero-overhead inspector disabled without operation or freeze overhead', () => {
+  let nowCalls = 0
+  const label = signal('initial')
+  const nativeRenderer = createRenderer({
+    inspector: {
+      now: () => {
+        nowCalls += 1
+        return 123
+      },
+    },
+    createText(value) {
+      const text = new FakeTextBlock()
+      text.text = value
+      return text
+    },
+  })
+
+  assert.equal(nativeRenderer.inspector.enabled, false)
+
+  const originalFreeze = Object.freeze
+  let freezeCalls = 0
+  Object.freeze = (value) => {
+    freezeCalls += 1
+    return originalFreeze(value)
+  }
+
+  let handle
+  try {
+    function App() {
+      return jsx(UI.Panel, {
+        children: [
+          jsx(UI.TextBlock, { text: label }),
+          jsx(UI.Button, {
+            onClick() {},
+            children: 'Go',
+          }),
+        ],
+      })
+    }
+
+    handle = nativeRenderer.render(
+      jsx(App, {}),
+      new FakeWindow(),
+    )
+    const panel = handle.roots[0]
+    panel.children.getAt(1).click()
+    label.value = 'updated'
+
+    assert.equal(freezeCalls, 0)
+    assert.equal(nowCalls, 0)
+    assert.deepEqual(nativeRenderer.inspector.getOperations(), [])
+    nativeRenderer.inspector.clearOperations()
+
+    const mounted = nativeRenderer.inspector.snapshot()
+    assert.equal(mounted.enabled, false)
+    assert.equal(mounted.timestamp, 123)
+    assert.equal(mounted.diagnostics.activeNative, 4)
+    assert.equal(mounted.diagnostics.activeComponents, 1)
+    assert.deepEqual(mounted.nodes, [])
+    assert.deepEqual(mounted.subscriptions, [])
+    assert.deepEqual(mounted.operations, [])
+    assert.deepEqual(mounted.reactive, {
+      rootScopeIds: [],
+      scopes: [],
+      observers: [],
+      dependencies: [],
+    })
+
+    handle.dispose()
+    assert.equal(freezeCalls, 0)
+    const disposed = nativeRenderer.inspector.snapshot()
+    assert.equal(disposed.enabled, false)
+    assert.equal(disposed.diagnostics.activeNative, 0)
+    assert.equal(disposed.diagnostics.activeComponents, 0)
+  }
+  finally {
+    Object.freeze = originalFreeze
+    handle?.dispose()
+  }
+})
+
 test('renderer inspector exposes bounded privacy-safe runtime snapshots', () => {
   let now = 100
   const secret = signal('private-value')
   const nativeRenderer = createRenderer({
     inspector: {
+      enabled: true,
       maxOperations: 8,
       now: () => {
         now += 1
@@ -67,7 +149,9 @@ test('renderer inspector exposes bounded privacy-safe runtime snapshots', () => 
     jsx(App, {}),
     new FakeWindow(),
   )
+  assert.equal(nativeRenderer.inspector.enabled, true)
   let snapshot = nativeRenderer.inspector.snapshot()
+  assert.equal(snapshot.enabled, true)
 
   assert.equal(snapshot.operations.length, 8)
   assert.ok(snapshot.operations[0].sequence > 1)
@@ -149,7 +233,7 @@ test('renderer inspector exposes bounded privacy-safe runtime snapshots', () => 
 
 test('renderer inspector records resource lookup metadata without values', () => {
   const nativeRenderer = createRenderer({
-    inspector: { maxOperations: 20 },
+    inspector: { enabled: true, maxOperations: 20 },
     resolveResource(key, fallback) {
       return `${key}:${String(fallback)}`
     },
@@ -191,6 +275,7 @@ test('renderer inspector validates its operation bound', () => {
 test('renderer inspector can disable detailed tracking', () => {
   const renderer = createRenderer({
     inspector: {
+      enabled: true,
       maxOperations: 0,
       trackNodes: false,
       trackSubscriptions: false,
@@ -343,6 +428,7 @@ test('handled initial child sync failures return a consistent empty tree', () =>
 
   const errors = []
   const nativeRenderer = createRenderer({
+    inspector: { enabled: true },
     onError(error, context) {
       errors.push([error.message, context.phase])
     },
@@ -607,7 +693,9 @@ test('renderer inspector retains failed native unsubscriptions', () => {
   }
 
   const LeakyUI = createControls({ Button: LeakyButton })
-  const nativeRenderer = createRenderer()
+  const nativeRenderer = createRenderer({
+    inspector: { enabled: true },
+  })
   const handle = nativeRenderer.render(
     jsx(LeakyUI.Button, { onClick() {} }),
     new FakeWindow(),
@@ -685,7 +773,9 @@ test('renderer inspector finalizes siblings after cleanup failures', () => {
   }
 
   const LeakyUI = createControls({ Button: LeakyButton })
-  const nativeRenderer = createRenderer()
+  const nativeRenderer = createRenderer({
+    inspector: { enabled: true },
+  })
   const panel = new FakePanel()
   const handle = nativeRenderer.render(
     [
@@ -732,7 +822,9 @@ test('renderer inspector finalizes every keyed entry after cleanup failures', ()
   }
 
   const LeakyUI = createControls({ Button: LeakyButton })
-  const nativeRenderer = createRenderer()
+  const nativeRenderer = createRenderer({
+    inspector: { enabled: true },
+  })
   const handle = nativeRenderer.render(
     jsx(UI.Panel, {
       children: jsx(For, {
@@ -824,7 +916,9 @@ test('renderer inspector follows external computed producers', () => {
     external = computed(() => source.value * 2)
     return dispose
   })
-  const nativeRenderer = createRenderer()
+  const nativeRenderer = createRenderer({
+    inspector: { enabled: true },
+  })
   const handle = nativeRenderer.render(
     jsx(UI.TextBlock, { fontSize: external }),
     new FakeWindow(),
@@ -850,6 +944,7 @@ test('renderer inspector follows external computed producers', () => {
 
 test('renderer inspector sanitizes mutable error names', () => {
   const nativeRenderer = createRenderer({
+    inspector: { enabled: true },
     onError() {},
   })
   const error = new Error('private-message')
@@ -885,7 +980,9 @@ test('failed native detachment keeps the render handle retryable', () => {
     children = new RetryVector()
   }
 
-  const nativeRenderer = createRenderer()
+  const nativeRenderer = createRenderer({
+    inspector: { enabled: true },
+  })
   const panel = new RetryPanel()
   const handle = nativeRenderer.render(
     jsx(UI.Button, {}),
@@ -979,7 +1076,9 @@ test('nested native detachment failures propagate to the root handle', () => {
   }
 
   const NestedUI = createControls({ Panel: RetryPanel })
-  const nativeRenderer = createRenderer()
+  const nativeRenderer = createRenderer({
+    inspector: { enabled: true },
+  })
   const handle = nativeRenderer.render(
     jsx(UI.Panel, {
       children: jsx(NestedUI.Panel, {
@@ -1016,7 +1115,9 @@ test('failed keyed staging preserves the previous native entries', () => {
   const first = { id: 'a', label: 'A' }
   const second = { id: 'b', label: 'B' }
   const items = signal([first, second])
-  const nativeRenderer = createRenderer()
+  const nativeRenderer = createRenderer({
+    inspector: { enabled: true },
+  })
   const handle = nativeRenderer.render(
     jsx(UI.Panel, {
       children: jsx(For, {

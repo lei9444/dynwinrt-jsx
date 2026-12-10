@@ -54,6 +54,7 @@ const frameworkOptional = new Set([
   'ResourceDictionary',
   'TextBlock',
   'ToolTipService',
+  'UISettings',
   'VariableSizedWrapGrid',
   'disposeComposition',
   'getCompositionOwner',

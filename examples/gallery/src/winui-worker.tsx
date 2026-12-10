@@ -86,6 +86,11 @@ const errorTree = (error: unknown): Child => (
 
 const app = defineWinUIApp({
   bindings: WinUIBindings,
+  rendererOptions: {
+    inspector: {
+      enabled: true,
+    },
+  },
   initializeRuntime() {
     return enterRoApartment(0)
   },

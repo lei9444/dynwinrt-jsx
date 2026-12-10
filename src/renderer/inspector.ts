@@ -14,6 +14,7 @@ export type {
 } from '../core/reactive'
 
 export interface RendererInspectorOptions {
+  readonly enabled?: boolean
   readonly maxOperations?: number
   readonly trackNodes?: boolean
   readonly trackSubscriptions?: boolean
@@ -81,6 +82,7 @@ export interface RendererInspectionSubscription {
 }
 
 export interface RendererInspectionSnapshot {
+  readonly enabled: boolean
   readonly timestamp: number
   readonly diagnostics: RendererDiagnostics
   readonly nodes: readonly RendererInspectionNode[]
@@ -91,6 +93,7 @@ export interface RendererInspectionSnapshot {
 }
 
 export interface RendererInspector {
+  readonly enabled: boolean
   snapshot(): RendererInspectionSnapshot
   getOperations(): readonly RendererOperationRecord[]
   clearOperations(): void
@@ -179,9 +182,11 @@ function operationForNode(
 }
 
 export class RendererInspectorRuntime {
+  readonly enabled: boolean
   readonly maxOperations: number
   readonly trackNodes: boolean
   readonly trackSubscriptions: boolean
+  readonly recordsOperations: boolean
   private readonly now: () => number
   private readonly operations: RendererOperationRecord[] = []
   private readonly nodes =
@@ -194,12 +199,20 @@ export class RendererInspectorRuntime {
   private operationStart = 0
 
   constructor(options: RendererInspectorOptions = {}) {
-    this.maxOperations = requireOperationLimit(
-      options.maxOperations ?? 200,
-    )
-    this.trackNodes = options.trackNodes ?? true
-    this.trackSubscriptions =
-      options.trackSubscriptions ?? true
+    if (options.maxOperations !== undefined) {
+      requireOperationLimit(options.maxOperations)
+    }
+    this.enabled = options.enabled === true
+    this.maxOperations = this.enabled
+      ? requireOperationLimit(options.maxOperations ?? 200)
+      : 0
+    this.trackNodes = this.enabled
+      ? (options.trackNodes ?? true)
+      : false
+    this.trackSubscriptions = this.enabled
+      ? (options.trackSubscriptions ?? true)
+      : false
+    this.recordsOperations = this.maxOperations > 0
     this.now = options.now ?? Date.now
   }
 
@@ -207,7 +220,7 @@ export class RendererInspectorRuntime {
     kind: RendererOperationKind,
     fields: OperationFields = {},
   ): void {
-    if (this.maxOperations === 0) {
+    if (!this.recordsOperations) {
       return
     }
     const record = Object.freeze({
@@ -352,7 +365,24 @@ export class RendererInspectorRuntime {
     diagnostics: RendererDiagnostics,
     rootScopes: readonly ReactiveScope[],
   ): RendererInspectionSnapshot {
+    if (!this.enabled) {
+      return {
+        enabled: false,
+        timestamp: this.now(),
+        diagnostics: { ...diagnostics },
+        nodes: [],
+        reactive: {
+          rootScopeIds: [],
+          scopes: [],
+          observers: [],
+          dependencies: [],
+        },
+        subscriptions: [],
+        operations: [],
+      }
+    }
     return {
+      enabled: true,
       timestamp: this.now(),
       diagnostics: { ...diagnostics },
       nodes: [...this.nodes.values()].sort(
