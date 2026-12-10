@@ -9,9 +9,9 @@ const {
   computed,
   createComboBoxControl,
   createControls,
-  createRenderer,
   signal,
 } = require('../dist')
+const { createRenderer } = require('../dist/native')
 const { jsx } = require('../dist/jsx-runtime')
 const { FakeWindow } = require('./fakes')
 

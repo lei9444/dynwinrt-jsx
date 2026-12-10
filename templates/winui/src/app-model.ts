@@ -6,10 +6,8 @@ import {
   signal,
   type Cleanup,
   type Signal,
-} from 'dynwinrt-jsx/core'
-import type {
-  RendererDiagnostics,
-} from 'dynwinrt-jsx/diagnostics'
+} from 'dynwinrt-jsx'
+import type { RendererDiagnostics } from 'dynwinrt-jsx/diagnostics'
 import type { AppState } from './app-state'
 
 export type AppRoute = 'home' | 'diagnostics' | 'settings'

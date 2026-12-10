@@ -48,21 +48,7 @@ export {
 } from './core/async'
 
 export {
-  adapter,
-  type NativeAdapter,
-  type NativeAdapterMap,
-  type NativeCollectionAdapter,
-  type NativeControlledEchoMode,
-  type NativeControlledPropertyOptions,
-  type NativePropertyAdapter,
-  type NativePropertyPhase,
-  type NativePropertyMode,
-  type NativeSlotAdapter,
-} from './renderer/adapters'
-
-export {
   createControls,
-  native,
   type NativeBaseProps,
   type NativeChildrenProps,
   type NativeCommonProps,
@@ -209,18 +195,6 @@ export {
 } from './winui/pivot'
 
 export {
-  createCompositionFrameScheduler,
-  type CompositionTargetBinding,
-} from './winui/event-coalescing'
-
-export {
-  createCompositionOwner,
-  type CompositionOwner,
-  type CompositionPropertyTarget,
-  type XamlAnimationTarget,
-} from './winui/composition'
-
-export {
   createScrollViewerController,
   type ScrollViewerController,
   type ScrollViewerControllerOptions,
@@ -314,137 +288,6 @@ export {
   type FocusTarget,
 } from './winui/focus'
 
-export {
-  assertRendererIdle,
-  createDiagnosticChannel,
-  createDiagnosticRecord,
-  createRendererOwnershipCounts,
-  describeDiagnosticError,
-  diagnosticProtocolName,
-  diagnosticProtocolVersion,
-  formatDiagnosticRecord,
-  formatDiagnosticProtocolRecord,
-  formatRendererDiagnostics,
-  hasActiveRendererRecords,
-  isDiagnosticProtocolRecord,
-  type DiagnosticChannel,
-  type DiagnosticChannelOptions,
-  type DiagnosticErrorDescription,
-  type DiagnosticErrorDetail,
-  type DiagnosticErrorEvent,
-  type DiagnosticErrorInput,
-  type DiagnosticLifecycleEvent,
-  type DiagnosticLifecycleStateMap,
-  type DiagnosticLifecycleTarget,
-  type DiagnosticLevel,
-  type DiagnosticNativeOwnership,
-  type DiagnosticOwnershipAction,
-  type DiagnosticOwnershipEvent,
-  type DiagnosticProtocolEnvelope,
-  type DiagnosticProtocolKind,
-  type DiagnosticProtocolRecord,
-  type DiagnosticProtocolRecordFor,
-  type DiagnosticRecord,
-  type DiagnosticRouteAction,
-  type DiagnosticRouteEvent,
-  type DiagnosticRoutePhase,
-  type DiagnosticRouteTrigger,
-  type DiagnosticSnapshotEvent,
-  type RendererOwnershipCounts,
-} from './runtime/diagnostics'
-
-export {
-  assertRendererInspectionIdle,
-  createDiagnosticBuffer,
-  createDiagnosticEvidenceBundle,
-  diagnosticEvidenceProtocolName,
-  diagnosticEvidenceProtocolVersion,
-  formatDiagnosticEvidenceBundle,
-  formatDiagnosticProtocolRecordSummary,
-  hasActiveRendererInspection,
-  summarizeDiagnosticProtocolRecord,
-  summarizeRendererInspectionIdle,
-  type DiagnosticBuffer,
-  type DiagnosticBufferOptions,
-  type DiagnosticBufferSnapshot,
-  type DiagnosticEvidenceBundle,
-  type DiagnosticEvidenceBundleOptions,
-  type DiagnosticHeartbeatEvidence,
-  type DiagnosticProtocolRecordSummary,
-  type DiagnosticRouteSmokeResult,
-  type RendererInspectionIdleSummary,
-} from './runtime/diagnostic-evidence'
-
-export type {
-  ReactiveDependencyInspection,
-  ReactiveGraphInspection,
-  ReactiveObserverInspection,
-  ReactiveScopeInspection,
-  RendererInspectionNode,
-  RendererInspectionNodeKind,
-  RendererInspectionSnapshot,
-  RendererInspectionSubscription,
-  RendererInspectionSubscriptionKind,
-  RendererInspector,
-  RendererInspectorOptions,
-  RendererOperationKind,
-  RendererOperationRecord,
-} from './renderer/inspector'
-
-export {
-  createJsonStateStore,
-  type JsonStateLoadResult,
-  type JsonStateStore,
-  type JsonStateStoreOptions,
-} from './runtime/persistence'
-
-export {
-  capabilityAvailable,
-  capabilityUnavailable,
-  createCapabilityOwner,
-  mapCapability,
-  type AvailableCapability,
-  type Capability,
-  type CapabilityOwner,
-  type UnavailableCapability,
-} from './runtime/capability'
-
-export {
-  createProjectedOwnership,
-  createProjectedValueOwner,
-  ownProjected,
-  ownProjectedValue,
-  provideProjectedScope,
-  sameProjectedObject,
-  useProjected,
-  type ProjectedLifetimeScopeLike,
-  type ProjectedOwnership,
-  type ProjectedScopeRuntime,
-  type ProjectedValueOwner,
-} from './runtime/projected-owner'
-
-export {
-  createNativeResourceOwner,
-  type NativeResourceOwner,
-  type NativeResourceOwnerOptions,
-} from './runtime/native-resource'
-
-export {
-  createRenderer,
-  isOwnedPropertyValue,
-  ownedPropertyValue,
-  Renderer,
-  type NativeCollection,
-  type NativePropertyConversionContext,
-  type NativePropertyConverter,
-  type NativePropertySetter,
-  type OwnedPropertyValue,
-  type RenderHandle,
-  type RendererErrorContext,
-  type RendererDiagnostics,
-  type RendererOptions,
-} from './renderer/renderer'
-
 export type {
   DynWinRTRuntime,
   RoApartmentContextLike,
@@ -454,25 +297,19 @@ export type {
 } from './runtime/dynwinrt-loader'
 
 export {
-  createAttachedPropertySetters,
-  createWinUIAttachedPropertyRegistrations,
-  createWinUIRenderer,
-  createWinUIRendererPreset,
   color,
   cornerRadius,
-  createWinUIPropertyConverters,
+  createWinUIRendererPreset,
   thickness,
+  type WinUIBindings,
   type WinUIColor,
   type WinUICornerRadius,
   type WinUIDateTime,
-  type WinUIBindings,
   type WinUIRendererCapabilities,
   type WinUIRendererCapability,
   type WinUIRendererOptions,
   type WinUIRendererPreset,
   type WinUIRendererPresetOptions,
-  type AttachedPropertyRegistration,
-  type AttachedPropertyRegistrations,
   type WinUIThickness,
   type WinUITimeSpan,
 } from './winui/winui'
@@ -551,32 +388,6 @@ export {
 } from './core/router-registry'
 
 export {
-  createMessageTransport,
-  createStateBridge,
-  type MessageEndpoint,
-  type MessageTransport,
-  type StateBridge,
-  type StateBridgeCommandOptions,
-  type StateBridgeDiagnostic,
-  type StateBridgeDiagnosticCode,
-  StateBridgeError,
-  type StateBridgeEventOptions,
-  type StateBridgeMessageContext,
-  type StateBridgeOptions,
-  type StateBridgePatchOptions,
-  type StateBridgeRole,
-  type StateBridgeValidator,
-} from './runtime/bridge'
-
-export {
-  createHotReloadSession,
-  createHotRoot,
-  type HotReloadOptions,
-  type HotReloadSession,
-  type HotRoot,
-} from './renderer/hot'
-
-export {
   bind,
   oneWay,
   twoWay,
@@ -641,3 +452,51 @@ export {
   type SwitchNode,
   type VNode,
 } from './core/vnode'
+
+export {
+  createWinUIAsyncCleanup,
+  createWinUICleanup,
+  type WinUIAsyncCleanup,
+  type WinUIAsyncCleanupOperation,
+  type WinUICleanup,
+} from './runtime/cleanup'
+
+export {
+  defineWinUIApp,
+  type DefinedWinUIApp,
+  type DefinedWinUIAppContext,
+  type DefinedWinUIAppMountedApp,
+  type DefinedWinUIAppRenderedContext,
+  type DefinedWinUIProjectedOwnership,
+  type DefineWinUIAppOptions,
+  type WinUIAppBindingNamespace,
+} from './runtime/winui-app'
+
+export type {
+  WinUIProjectedLifetimeScope,
+  WinUIWorkerActivatableWindow,
+  WinUIWorkerAppContext,
+  WinUIWorkerApplicationHost,
+  WinUIWorkerMountedApp,
+  WinUIWorkerRenderedContext,
+  WinUIWorkerRenderedHooks,
+  WinUIWorkerRuntimeCleanup,
+  WinUIWorkerStage,
+} from './runtime/worker-host'
+
+export {
+  hotReloadPlugin,
+  persistencePlugin,
+  runApp,
+  stateBridgePlugin,
+  type HotReloadPluginOptions,
+  type PersistencePluginOptions,
+  type RunAppBackdrop,
+  type RunAppContext,
+  type RunAppMountHooks,
+  type RunAppOptions,
+  type RunAppPlugin,
+  type RunAppRenderedContext,
+  type RunAppWindowSize,
+  type StateBridgePluginOptions,
+} from './runtime/run-app'

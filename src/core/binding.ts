@@ -1,4 +1,5 @@
 import type { ReadonlySignal, Signal } from './reactive'
+import { ChangeEchoSuppressor } from '../renderer/change-echo'
 
 export type BindingEquals<Value> = (
   expected: Value,
@@ -98,15 +99,16 @@ export function twoWay<
   equals: BindingEquals<Value> = valuesEqual,
 ): Record<Property, ReadonlySignal<Value>> &
   Record<Event, (sender: Sender, ...args: unknown[]) => void> {
-  const pendingNativeValues: Value[] = []
+  const suppressor = new ChangeEchoSuppressor<Value>({
+    mode: 'synchronous',
+    equals,
+    maxPending: maxPendingNativeWrites,
+  })
   const propertySignal: ReadonlySignal<Value> = {
     __dynwinrtSignal: true,
     get value() {
       const value = state.value
-      pendingNativeValues.push(value)
-      if (pendingNativeValues.length > maxPendingNativeWrites) {
-        pendingNativeValues.shift()
-      }
+      suppressor.record(value)
       return value
     },
     peek() {
@@ -121,13 +123,12 @@ export function twoWay<
     [property]: propertySignal,
     [event]: (sender: Sender) => {
       const next = read(sender)
-      if (
-        pendingNativeValues.some((pending) => equals(pending, next))
-      ) {
-        pendingNativeValues.shift()
+      if (suppressor.consume(next)) {
         return
       }
-      pendingNativeValues.length = 0
+      if (equals(state.peek(), next)) {
+        return
+      }
       state.value = next
     },
   } as Record<Property, ReadonlySignal<Value>> &

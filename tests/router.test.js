@@ -8,8 +8,6 @@ const {
   RouterProvider,
   computed,
   createControls,
-  createDiagnosticChannel,
-  createRenderer,
   createRouter,
   createRouterNavigationHost,
   createRouterNavigationViewShell,
@@ -21,6 +19,8 @@ const {
   useRouteQuery,
   useRouteState,
 } = require('../dist/index.js')
+const { createRenderer } = require('../dist/native.js')
+const { createDiagnosticChannel } = require('../dist/diagnostics.js')
 const { jsx } = require('../dist/jsx-runtime.js')
 const {
   FakePanel,

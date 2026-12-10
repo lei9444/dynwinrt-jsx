@@ -5,9 +5,9 @@ const test = require('node:test')
 
 const {
   createControls,
-  createWinUIRenderer,
   createWinUIRendererPreset,
 } = require('../dist/index.js')
+const { createWinUIRenderer } = require('../dist/native.js')
 
 class TestWindow {
   content = null
@@ -277,10 +277,8 @@ test('WinUI renderer works natively on Wave 6 baseline with explicit runtime inj
   const fs = require('node:fs')
   const os = require('node:os')
   const path = require('node:path')
-  const {
-    resource,
-    sameProjectedObject,
-  } = require('../dist/index.js')
+  const { resource } = require('../dist/index.js')
+  const { sameProjectedObject } = require('../dist/native.js')
   const unrelatedCwd = fs.mkdtempSync(
     path.join(os.tmpdir(), 'dynwinrt-jsx-unrelated-cwd-'),
   )

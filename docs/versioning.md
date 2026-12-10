@@ -4,13 +4,9 @@
 points:
 
 - `dynwinrt-jsx`
-- `dynwinrt-jsx/core`
-- `dynwinrt-jsx/controls`
-- `dynwinrt-jsx/winui`
+- `dynwinrt-jsx/host`
 - `dynwinrt-jsx/native`
 - `dynwinrt-jsx/diagnostics`
-- `dynwinrt-jsx/host`
-- `dynwinrt-jsx/worker`
 - `dynwinrt-jsx/jsx-runtime`
 - `dynwinrt-jsx/jsx-dev-runtime`
 

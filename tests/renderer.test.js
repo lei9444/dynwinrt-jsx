@@ -13,11 +13,11 @@ const {
   Switch,
   computed,
   createControls,
-  createRenderer,
   onCleanup,
   resource,
   signal,
 } = require('../dist')
+const { createRenderer } = require('../dist/native')
 const { Fragment, jsx, jsxs } = require('../dist/jsx-runtime')
 const {
   FakeBorder,

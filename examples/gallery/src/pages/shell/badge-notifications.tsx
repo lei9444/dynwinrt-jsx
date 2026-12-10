@@ -1,12 +1,14 @@
 import {
-  capabilityAvailable,
   computed,
-  createCapabilityOwner,
   onCleanup,
   signal,
-  type CapabilityOwner,
   type RefObject,
 } from 'dynwinrt-jsx'
+import {
+  capabilityAvailable,
+  createCapabilityOwner,
+  type CapabilityOwner,
+} from 'dynwinrt-jsx/native'
 import {
   BadgeNotificationGlyph,
   BadgeNotificationManager,

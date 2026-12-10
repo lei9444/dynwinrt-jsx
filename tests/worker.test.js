@@ -2,19 +2,23 @@
 
 const assert = require('node:assert/strict')
 const test = require('node:test')
-const { native } = require('../dist/index.js')
+const { native } = require('../dist/native.js')
 const { jsx } = require('../dist/jsx-runtime.js')
 
-const workerPath = require.resolve('../dist/worker.js')
-assert.equal(require.resolve('dynwinrt-jsx/worker'), workerPath)
+const hostPath = require.resolve('../dist/host.js')
+assert.equal(require.resolve('dynwinrt-jsx/host'), hostPath)
+const {
+  defineWinUIApp,
+} = require('dynwinrt-jsx')
 const {
   createDiagnosticChannel,
-  createHotReloadController,
   createRendererHeartbeatController,
-  defineWinUIApp,
+} = require('dynwinrt-jsx/diagnostics')
+const {
+  createHotReloadController,
   installWinUIWindowLifecycle,
   runWinUIWorkerApp: runWinUIWorkerAppRuntime,
-} = require('dynwinrt-jsx/worker')
+} = require('dynwinrt-jsx/host')
 
 function runWinUIWorkerApp(options) {
   const application = options.application
@@ -2974,7 +2978,7 @@ test('defineWinUIApp uses explicit runtime for enterRoApartment and sameWinrtObj
   const fs = require('node:fs')
   const os = require('node:os')
   const path = require('node:path')
-  const { sameProjectedObject } = require('../dist/index.js')
+  const { sameProjectedObject } = require('../dist/native.js')
 
   const unrelatedCwd = fs.mkdtempSync(
     path.join(os.tmpdir(), 'dynwinrt-jsx-worker-cwd-'),

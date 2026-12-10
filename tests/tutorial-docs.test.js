@@ -56,17 +56,21 @@ test('Dashboard tutorial chapters and relative links stay complete', () => {
   }
 })
 
-test('Dashboard tutorial uses progressive entrypoints and current async API', () => {
+test('Dashboard tutorial uses consolidated entrypoints and current async API', () => {
   const source = fs.readdirSync(tutorialRoot)
     .filter((name) => name.endsWith('.md'))
     .map((name) =>
       fs.readFileSync(path.join(tutorialRoot, name), 'utf8'))
     .join('\n')
 
-  assert.match(source, /dynwinrt-jsx\/core/)
-  assert.match(source, /dynwinrt-jsx\/controls/)
-  assert.match(source, /dynwinrt-jsx\/winui/)
+  assert.match(source, /from 'dynwinrt-jsx'/)
+  assert.match(source, /dynwinrt-jsx\/native/)
   assert.match(source, /dynwinrt-jsx\/diagnostics/)
+  assert.match(source, /dynwinrt-jsx\/host/)
+  assert.doesNotMatch(
+    source,
+    /dynwinrt-jsx\/(core|controls|winui|worker)/,
+  )
   assert.match(source, /--template minimal/)
   assert.match(source, /createWinUIControls\(WinUIBindings\)/)
   assert.match(source, /npm run generate/)
@@ -81,5 +85,4 @@ test('Dashboard tutorial uses progressive entrypoints and current async API', ()
   assert.match(source, /dashboard-shell\.ts/)
   assert.match(source, /context\.throwIfAborted\(\)/)
   assert.match(source, /onCleanup\(themeController\.dispose\)/)
-  assert.doesNotMatch(source, /from 'dynwinrt-jsx'/)
 })

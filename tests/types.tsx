@@ -10,24 +10,16 @@ import {
   Switch,
   VirtualFor,
   AsyncView,
-  adapter,
   bind,
+  bindWindowOwner,
   boxNullable,
-  capabilityAvailable,
-  capabilityUnavailable,
   color,
   computed,
   cornerRadius,
   createBitmapIcon,
   createBitmapImage,
-  createDiagnosticBuffer,
-  createDiagnosticChannel,
-  createDiagnosticEvidenceBundle,
   createContext,
   createComboBoxControl,
-  createCapabilityOwner,
-  createProjectedOwnership,
-  createProjectedValueOwner,
   createPivotControl,
   createControls,
   createFocusTarget,
@@ -35,18 +27,15 @@ import {
   createGridControl,
   createItemsRepeaterControl,
   createVirtualizedItemsControl,
-  createJsonStateStore,
   createAsyncAction,
   createLazyComponent,
   createListViewControl,
   createListViewScrollTarget,
   createLastValueCoalescer,
   createNavigationHost,
-  createNativeResourceOwner,
   createNavigationItem,
   createNavigationViewControl,
   createReferenceBoxing,
-  createRendererOwnershipCounts,
   createRelativeUri,
   createRouter,
   createRouterNavigationHost,
@@ -57,98 +46,100 @@ import {
   createSecondaryWindowManager,
   createSelectorBarControl,
   createSolidColorBrush,
-  createMessageTransport,
-  createStateBridge,
   createStyleRecipe,
   createSymbolIcon,
   createTeachingTip,
   createUri,
+  createWinUIAsyncCleanup,
+  createWinUICleanup,
+  createWinUIControls,
   createWinUIThemeController,
   createWinUIRendererPreset,
-  createCompositionFrameScheduler,
-  createCompositionOwner,
+  defineWinUIApp,
+  getWindowHandle,
   gridLength,
-  mapCapability,
-  native,
+  hotReloadPlugin,
+  persistencePlugin,
   resource,
+  runApp,
   signal,
   showFlyout,
   showContentDialog,
   showMenuFlyout,
   showPopup,
+  stateBridgePlugin,
   styles,
   theme,
   themeResource,
   thickness,
   tokens,
-  ownProjectedValue,
   useContext,
   useRouteParams,
   useRouteQuery,
   useRouteState,
   useRouter,
   type Child,
-  type Capability,
-  type DiagnosticProtocolRecord,
-  type DiagnosticRouteSmokeResult,
+  type DefinedWinUIAppContext,
   type MaybeSignal,
-  type NativePropertyPhase,
   type ReadonlySignal,
-  type Renderer,
-  type RendererInspectionSnapshot,
-  type RendererInspectorOptions,
   type ScrollViewerController,
   type ScrollViewerSamplingMode,
   type RouteDefinition,
   type RouterLocation,
   type RouterNavigationViewRouteHandle,
+  type WinUIAppBindingNamespace,
   type WinUIRendererCapability,
   type WinUIGridLength,
+  type WinUIWorkerStage,
 } from 'dynwinrt-jsx'
 import {
-  For as LayeredFor,
-  Index as LayeredIndex,
-  Match as LayeredMatch,
-  Show as LayeredShow,
-  Switch as LayeredSwitch,
-  signal as layeredSignal,
-  type Child as LayeredChild,
-} from 'dynwinrt-jsx/core'
-import {
-  createControls as layeredCreateControls,
-  createWinUIControls as layeredCreateWinUIControls,
-} from 'dynwinrt-jsx/controls'
-import {
-  thickness as layeredThickness,
-} from 'dynwinrt-jsx/winui'
-import {
+  adapter,
+  capabilityAvailable,
+  capabilityUnavailable,
+  createCapabilityOwner,
+  createCompositionFrameScheduler,
+  createCompositionOwner,
+  createNativeResourceOwner,
+  createProjectedOwnership,
+  createProjectedValueOwner,
   createRenderer as layeredCreateRenderer,
+  mapCapability,
+  native,
+  ownProjectedValue,
+  type Capability,
+  type NativePropertyPhase,
+  type Renderer,
 } from 'dynwinrt-jsx/native'
 import {
-  createDiagnosticChannel as layeredDiagnosticChannel,
+  createDiagnosticBuffer,
+  createDiagnosticChannel,
+  createDiagnosticEvidenceBundle,
+  createRendererOwnershipCounts,
+  inspectReactiveScopes,
+  type DiagnosticProtocolRecord,
+  type DiagnosticRouteSmokeResult,
+  type ReactiveGraphInspection,
+  type RendererInspectionSnapshot,
+  type RendererInspectorOptions,
 } from 'dynwinrt-jsx/diagnostics'
 import {
-  defineWinUIHost,
-} from 'dynwinrt-jsx/host'
-import {
-  bindWindowOwner,
   createHotReloadController,
-  createWinUIAsyncCleanup,
-  createWinUICleanup,
+  createJsonStateStore,
+  createMessageTransport,
+  createStateBridge,
   createWinUIWorkerRuntime,
-  defineWinUIApp,
-  getWindowHandle,
+  defineWinUIHost,
+  installWinUIWindowLifecycle,
   runWinUIWorkerApp,
-  type DefinedWinUIAppContext,
-  type WinUIAppBindingNamespace,
-  type WinUIWorkerStage,
-} from 'dynwinrt-jsx/worker'
+  type WinUIWindowClosePhase,
+  type WinUIWindowCloseState,
+} from 'dynwinrt-jsx/host'
 
-const layeredChild: LayeredChild = LayeredFor({
+const layeredChild: Child = For({
   each: [1],
   children: (value) => value,
 })
-const layeredIndexChild: LayeredChild = LayeredIndex({
+const layeredIndexChild: Child = Index({
   each: ['a'],
   children: (value, index) => {
     const itemSignal: ReadonlySignal<string> = value
@@ -158,11 +149,11 @@ const layeredIndexChild: LayeredChild = LayeredIndex({
     return value
   },
 })
-const layeredSwitchChild: LayeredChild = LayeredSwitch({
+const layeredSwitchChild: Child = Switch({
   fallback: 'none',
   children: [
-    LayeredMatch({
-      when: layeredSignal<string | null>('ok'),
+    Match({
+      when: signal<string | null>('ok'),
       children: (value) => {
         const narrowed: ReadonlySignal<string> = value
         return narrowed
@@ -173,12 +164,9 @@ const layeredSwitchChild: LayeredChild = LayeredSwitch({
 void layeredChild
 void layeredIndexChild
 void layeredSwitchChild
-void LayeredShow
-void layeredSignal
-void layeredCreateControls
-void layeredCreateWinUIControls
-void layeredThickness
 void layeredCreateRenderer
+const layeredCreateWinUIControls = createWinUIControls
+const layeredDiagnosticChannel = createDiagnosticChannel
 void layeredDiagnosticChannel
 
 class TypeVector {
@@ -2180,12 +2168,14 @@ void wave6AutoBoxTree
 import {
   fontIcon,
   onBeforeCleanup,
+  symbolIcon,
+} from 'dynwinrt-jsx'
+import {
   ownProjected,
   provideProjectedScope,
   sameProjectedObject,
-  symbolIcon,
   useProjected,
-} from 'dynwinrt-jsx'
+} from 'dynwinrt-jsx/native'
 
 onBeforeCleanup(() => {})
 const ownedTextBlock: TypeTextBlock = ownProjected(new TypeTextBlock())
@@ -2866,11 +2856,6 @@ const CustomV2UI = layeredCreateWinUIControls(
 
 // v2 PR 6: Explicit DynWinRTRuntime injection and Window Close FSM types.
 import type { DynWinRTRuntime } from 'dynwinrt-jsx'
-import {
-  installWinUIWindowLifecycle,
-  type WinUIWindowClosePhase,
-  type WinUIWindowCloseState,
-} from 'dynwinrt-jsx/worker'
 
 const v2ExplicitRuntime: DynWinRTRuntime = {
   WinAppSdkInitializeOptions: { OnPackageIdentityNoop: 16 },
@@ -2945,6 +2930,46 @@ const v2FsmController = installWinUIWindowLifecycle({
 const v2CloseState: WinUIWindowCloseState = v2FsmController.state
 const v2ClosePhase: WinUIWindowClosePhase = v2CloseState.phase
 void v2ClosePhase
+
+// v2 PR 7: runApp(), plugins, stateless defineWinUIHost(), and diagnostics inspectReactiveScopes().
+const v2StatelessHost = defineWinUIHost({
+  rootDirectory: 'C:\\app',
+  runtime: v2ExplicitRuntime,
+})
+void v2StatelessHost
+
+declare const v2RunAppBindings: WinUIAppBindingNamespace & {
+  readonly StackPanel: new () => V2StackPanel
+}
+const v2RunAppPromise: Promise<number> = runApp({
+  bindings: v2RunAppBindings,
+  runtime: v2ExplicitRuntime,
+  title: 'Counter',
+  size: { width: 800, height: 600 },
+  backdrop: 'mica',
+  plugins: [
+    hotReloadPlugin({
+      load: () => null,
+    }),
+    persistencePlugin({
+      path: 'C:\\app\\state.json',
+      defaultState: () => ({ count: 0 }),
+      validate: (value): value is { count: number } =>
+        typeof value === 'object' && value !== null,
+      getState: () => ({ count: 1 }),
+    }),
+  ],
+  root: ({ ui: RunUI, close }) => {
+    void close
+    return <RunUI.StackPanel spacing={8} />
+  },
+})
+void v2RunAppPromise
+void stateBridgePlugin
+
+const v2ReactiveInspection: ReactiveGraphInspection =
+  inspectReactiveScopes([])
+void v2ReactiveInspection
 
 
 

@@ -1,4 +1,9 @@
-import { Show, computed, formatRendererDiagnostics, styles } from 'dynwinrt-jsx'
+import {
+  Show,
+  computed,
+  styles,
+} from 'dynwinrt-jsx'
+import { formatRendererDiagnostics } from 'dynwinrt-jsx/diagnostics'
 import { TextWrapping } from '#winapp/bindings'
 import { type AppContext, UI } from '../gallery-ui'
 import { Card, Page } from '../components/gallery-components'

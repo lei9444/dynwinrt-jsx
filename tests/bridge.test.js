@@ -6,7 +6,7 @@ const test = require('node:test')
 const {
   createMessageTransport,
   createStateBridge,
-} = require('../dist')
+} = require('../dist/host')
 
 class FakeEndpoint {
   peer = null

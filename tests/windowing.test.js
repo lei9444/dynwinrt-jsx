@@ -4,11 +4,13 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 
 const {
-  createRenderer,
   createSecondaryWindowManager,
-  native,
   onCleanup,
 } = require('../dist/index.js')
+const {
+  createRenderer,
+  native,
+} = require('../dist/native.js')
 
 class FakeEvent {
   entries = []

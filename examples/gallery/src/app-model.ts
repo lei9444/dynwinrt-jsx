@@ -5,10 +5,10 @@ import {
   effect,
   signal,
   type Cleanup,
-  type RendererInspectionSnapshot,
-  type RendererDiagnostics,
   type Signal,
 } from 'dynwinrt-jsx'
+import type { RendererDiagnostics } from 'dynwinrt-jsx/native'
+import type { RendererInspectionSnapshot } from 'dynwinrt-jsx/diagnostics'
 import {
   findGalleryPage,
   searchGalleryPages,

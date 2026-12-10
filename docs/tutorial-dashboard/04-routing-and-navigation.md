@@ -8,7 +8,7 @@ import {
   RouterProvider,
   createRouter,
   type RouteDefinition,
-} from 'dynwinrt-jsx/core'
+} from 'dynwinrt-jsx'
 
 type DashboardRoute = 'dashboard' | 'tasks' | 'settings'
 
@@ -53,7 +53,7 @@ items:
 import {
   createNavigationViewControl,
   createRouterNavigationViewShell,
-} from 'dynwinrt-jsx/controls'
+} from 'dynwinrt-jsx'
 ```
 
 `createRouterNavigationViewShell()` maps route handles to

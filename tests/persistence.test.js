@@ -6,9 +6,7 @@ const os = require('node:os')
 const path = require('node:path')
 const test = require('node:test')
 
-const {
-  createJsonStateStore,
-} = require('../dist/index.js')
+const { createJsonStateStore } = require('../dist/host.js')
 
 function createStore(t) {
   const directory = fs.mkdtempSync(

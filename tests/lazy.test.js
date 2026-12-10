@@ -6,9 +6,9 @@ const test = require('node:test')
 const {
   createControls,
   createLazyComponent,
-  createRenderer,
   onCleanup,
 } = require('../dist')
+const { createRenderer } = require('../dist/native')
 const { jsx } = require('../dist/jsx-runtime')
 const {
   FakeTextBlock,
