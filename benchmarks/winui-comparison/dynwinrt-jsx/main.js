@@ -25,7 +25,7 @@ function parseArguments(arguments_) {
     editsPerSecond: 4,
     iterations: 1000,
     reps: 5,
-    inspectorMode: 'full',
+    inspectorMode: 'off',
     cellBindingMode: 'split',
     outputPath: path.join(
       __dirname,
@@ -94,11 +94,11 @@ function parseArguments(arguments_) {
       '--scenario must be stock-grid, keyed-list, virtual-list, micro, or startup.',
     )
   }
-  if (!['full', 'minimal'].includes(
+  if (!['off', 'minimal', 'full'].includes(
     options.inspectorMode,
   )) {
     throw new RangeError(
-      '--inspector must be full or minimal.',
+      '--inspector must be off, minimal, or full.',
     )
   }
   if (!['split', 'grouped'].includes(

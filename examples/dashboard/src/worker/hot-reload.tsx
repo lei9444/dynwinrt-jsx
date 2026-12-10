@@ -11,11 +11,10 @@ import type {
   RenderHandle,
 } from 'dynwinrt-jsx/native'
 import {
-  createFileHotReloadController,
-  type FileHotReloadController,
-  type FileHotReloadDispatcherQueue,
-  type FileHotReloadFileSystem,
-  type FileHotReloadMessage,
+  createHotReloadController,
+  type HotReloadController,
+  type HotReloadDispatcherQueue,
+  type HotReloadMessage,
 } from 'dynwinrt-jsx/worker'
 import * as WinUIBindings from '#winapp/bindings'
 import type {
@@ -39,9 +38,8 @@ export interface DashboardAppLoader {
 }
 
 export interface DashboardHotReloadOptions {
-  readonly statePath: string | null
-  readonly dispatcherQueue: FileHotReloadDispatcherQueue
-  readonly fileSystem: FileHotReloadFileSystem
+  readonly enabled: boolean
+  readonly dispatcherQueue: HotReloadDispatcherQueue
   readonly renderHandle: RenderHandle
   readonly context: DashboardAppContext
   readonly model: DashboardModel
@@ -86,11 +84,13 @@ export function createDashboardErrorTree(error: unknown): Child {
 
 export function createDashboardHotReload(
   options: DashboardHotReloadOptions,
-): FileHotReloadController | undefined {
-  return createFileHotReloadController({
-    statePath: options.statePath,
+): HotReloadController | undefined {
+  if (!options.enabled) {
+    return undefined
+  }
+  return createHotReloadController({
+    port: options.parentPort,
     dispatcherQueue: options.dispatcherQueue,
-    fileSystem: options.fileSystem,
     renderHandle: options.renderHandle,
     fallback: createDashboardErrorTree,
     beforeReload(message) {
@@ -99,7 +99,7 @@ export function createDashboardHotReload(
           ? 'build error'
           : 'reloading'
     },
-    load(message: FileHotReloadMessage) {
+    load(message: HotReloadMessage) {
       if (message.type === 'hot-build-error') {
         throw new Error(
           message.message ?? 'TypeScript build failed.',
@@ -135,17 +135,6 @@ export function createDashboardHotReload(
         status: 'error',
         version,
         message: options.model.lastError.value,
-      })
-    },
-    onPollError(error, version) {
-      options.parentPort.postMessage({
-        type: 'hot-reload',
-        status: 'error',
-        version,
-        message:
-          error instanceof Error
-            ? error.stack ?? error.message
-            : String(error),
       })
     },
   })

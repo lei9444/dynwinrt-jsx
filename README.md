@@ -213,18 +213,19 @@ host.run().then(
 
 Set `bootstrap: false` only when another host already initialized the Windows
 App SDK. `workerData` can add application-specific transferred configuration;
-the Host always owns `statePort`, `initialState`, and `hotStatePath`.
+the Host always owns `statePort`, `initialState`, and `hotReloadEnabled`.
 The evidence preset additionally injects `heartbeatEnabled`,
 `heartbeatState`, `inspectorExportPath`, and `diagnosticsExportPath`; it
 handles Worker heartbeat, inspector-export, diagnostics-export, timeout, and
-final-evidence messages with atomic writes.
+final-evidence messages with atomic writes and pushes host-status updates to
+the Worker over IPC.
 
-Worker entry points can reuse deterministic Window teardown and file-backed hot
-reload without copying the lifecycle implementation:
+Worker entry points can reuse deterministic Window teardown and event-driven
+IPC hot reload without copying the lifecycle implementation:
 
 ```ts
 import {
-  createFileHotReloadController,
+  createHotReloadController,
   defineWinUIApp,
   installWinUIWindowLifecycle,
   runWinUIWorkerApp,
@@ -583,7 +584,9 @@ Contrast modes:
 resources (or `themeResource<T>(key, fallback?)` for typed non-brush theme
 resources). Theme references resolve from the target element's nearest resource
 dictionaries, respect the nearest explicit `requestedTheme`, and update from
-`ActualThemeChanged` and High Contrast notifications. Use `resource<T>()` or
+`ActualThemeChanged` and event-driven `UISettings.onColorValuesChanged` system
+theme / High Contrast notifications (dispatched onto the UI thread via
+`dispatcherQueue.tryEnqueue`). Use `resource<T>()` or
 `staticResource<T>()` for static resource lookup. `ResourceReference<Value>` is
 typed against the target property value so mismatched resources (such as a brush
 token on a numeric or boolean prop) fail typechecking.
@@ -604,9 +607,10 @@ template:
 </UI.Button>
 ```
 
-Overrides update transactionally, preserve existing local values, and restore
-them when the owning JSX scope is disposed. Prefer theme references inside
-overrides; literal brushes do not adapt to High Contrast automatically.
+Overrides update transactionally, notify only the target element and its
+descendants, preserve existing local values, and restore them when the owning
+JSX scope is disposed. Prefer theme references inside overrides; literal
+brushes do not adapt to High Contrast automatically.
 
 ### Design tokens and style recipes
 
@@ -1749,26 +1753,31 @@ and are passed to `releaseNative()` on replacement or disposal. Custom text
 factories must return a fresh owned object for each call. Primitive children
 without a text factory remain plain values and are not released as objects.
 
-Every renderer also exposes a structured runtime inspector:
+Every renderer also exposes an opt-in structured runtime inspector (disabled by
+default for zero hot-path overhead):
 
 ```ts
 const renderer = createRenderer({
-  inspector: { maxOperations: 200 },
+  inspector: { enabled: true, maxOperations: 200 },
 })
 const snapshot = renderer.inspector.snapshot()
 ```
 
-Snapshots include active renderer nodes, scope ownership, signal/effect
-dependency edges, event and resource subscriptions, renderer counters, and a
-bounded recent-operation log. Operation records contain only type names,
+When disabled (the default), `renderer.inspector.enabled` is `false` and
+`renderer.inspector.snapshot()` returns a clean disabled snapshot (`enabled: false`,
+live `diagnostics` counters, and empty `nodes`, `reactive`, `subscriptions`, and
+`operations`). When enabled via `inspector: { enabled: true }`, snapshots
+include active renderer nodes, scope ownership, signal/effect dependency edges,
+event and resource subscriptions, renderer counters, and a bounded
+recent-operation log. Operation records contain only type names,
 property/event/resource identifiers, counts, sequence numbers, and error types;
 property values, signal values, application state, and error messages are never
 captured.
 
 Use `renderer.inspector.getOperations()` for the current bounded log and
-`clearOperations()` after collecting evidence. `maxOperations` defaults to 200,
-is capped at 10,000, and can be set to `0` to disable operation recording while
-retaining live snapshots.
+`clearOperations()` after collecting evidence. When enabled, `maxOperations`
+defaults to 200, is capped at 10,000, and can be set to `0` to disable
+operation recording while retaining live snapshots.
 
 Use the optional Worker heartbeat when the Host must detect a blocked WinUI UI
 thread. `createRendererHeartbeatController()` emits inspector snapshots from a

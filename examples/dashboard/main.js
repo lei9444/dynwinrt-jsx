@@ -223,23 +223,13 @@ const hotEnabled = process.env.DYNWINRT_JSX_HOT === '1'
 const selfTestEnabled = process.env.DYNWINRT_JSX_SELFTEST === '1'
 const selfTestFailure =
   process.env.DYNWINRT_JSX_SELFTEST_FAILURE ?? null
-const hotStatePath = path.join(
-  os.tmpdir(),
-  `dynwinrt-jsx-hot-${process.pid}.json`,
-)
-if (hotEnabled) {
-  fs.writeFileSync(
-    hotStatePath,
-    JSON.stringify({ type: 'ready', version: 0 }),
-  )
-}
 const workerCreationStartedAt = performance.now()
 const worker = new Worker(
   path.join(__dirname, 'dist', 'winui-worker.js'),
   {
     workerData: {
       statePort: port2,
-      hotStatePath: hotEnabled ? hotStatePath : null,
+      hotReloadEnabled: hotEnabled,
       heartbeatEnabled,
       heartbeatState: heartbeatStateBuffer,
       diagnosticsExportPath,
@@ -251,6 +241,42 @@ const worker = new Worker(
     transferList: [port2],
   },
 )
+function postHostStatus() {
+  try {
+    worker.postMessage({
+      type: 'host-status',
+      value: {
+        timeoutCount: Atomics.load(
+          heartbeatState,
+          rendererHeartbeatSharedStateIndex.timeoutCount,
+        ),
+        timeoutAt: Atomics.load(
+          heartbeatState,
+          rendererHeartbeatSharedStateIndex.timeoutAt,
+        ),
+        acknowledgedSequence: Atomics.load(
+          heartbeatState,
+          rendererHeartbeatSharedStateIndex.acknowledgedSequence,
+        ),
+        acknowledgedAt: Atomics.load(
+          heartbeatState,
+          rendererHeartbeatSharedStateIndex.acknowledgedAt,
+        ),
+        exportRevision: Atomics.load(
+          heartbeatState,
+          rendererHeartbeatSharedStateIndex.exportRevision,
+        ),
+        exportStatus: Atomics.load(
+          heartbeatState,
+          rendererHeartbeatSharedStateIndex.exportStatus,
+        ),
+      },
+    })
+  }
+  catch {
+    // Ignore postMessage failures after worker exit/termination.
+  }
+}
 const heartbeatMonitor = heartbeatEnabled
   ? createRendererHeartbeatMonitor({
       timeoutMs: heartbeatTimeoutMs,
@@ -271,6 +297,7 @@ const heartbeatMonitor = heartbeatEnabled
           rendererHeartbeatSharedStateIndex.timeoutCount,
           BigInt(status.timeoutCount),
         )
+        postHostStatus()
         const timeoutSummary =
           summarizeRendererHeartbeatTimeout(status)
         try {
@@ -316,43 +343,84 @@ recordStartup('worker.created', {
     (performance.now() - workerCreationStartedAt) * 10,
   ) / 10,
 })
-const hotWatchedFiles = []
+let hotWatcher = null
+let hotDebounceTimer = null
 let hotVersion = 0
+let workerExited = false
 
 function postHotMessage(type, value = {}) {
+  if (workerExited) {
+    return
+  }
   hotVersion += 1
-  const message = {
+  worker.postMessage({
     type,
     version: hotVersion,
     ...value,
-  }
-  const temporaryPath = `${hotStatePath}.tmp`
-  fs.writeFileSync(temporaryPath, JSON.stringify(message))
-  fs.renameSync(temporaryPath, hotStatePath)
+  })
 }
 
 if (hotEnabled) {
   const distDirectory = path.join(__dirname, 'dist')
-  const watchHotFile = (filename, callback) => {
-    const filePath = path.join(distDirectory, filename)
-    hotWatchedFiles.push(filePath)
-    fs.watchFile(filePath, { interval: 100 }, (current, previous) => {
-      if (current.mtimeMs === previous.mtimeMs) {
-        return
-      }
-      callback(filename)
-    })
-  }
-  watchHotFile('dashboard-app.js', (filename) => {
-    postHotMessage('hot-reload', {
-      changedFiles: [filename],
-    })
-  })
-  for (const boundary of ['winui-worker.js', 'dashboard-model.js']) {
-    watchHotFile(boundary, (filename) => {
+  const reloadFiles = new Map([
+    ['dashboard-app.js', 'dashboard-app.js'],
+  ])
+  const restartFiles = new Map([
+    ['winui-worker.js', 'winui-worker.js'],
+    ['dashboard-model.js', 'dashboard-model.js'],
+  ])
+  const pendingReloadFiles = new Set()
+  const pendingRestartFiles = new Set()
+  const flushWatched = () => {
+    hotDebounceTimer = null
+    for (const filename of pendingRestartFiles) {
       console.log(
         `Hot reload boundary changed (${filename}); restart the Worker.`,
       )
+    }
+    pendingRestartFiles.clear()
+    if (pendingReloadFiles.size === 0) {
+      return
+    }
+    const changedFiles = [...pendingReloadFiles]
+    pendingReloadFiles.clear()
+    postHotMessage('hot-reload', { changedFiles })
+  }
+  const scheduleFlush = () => {
+    if (hotDebounceTimer !== null) {
+      clearTimeout(hotDebounceTimer)
+    }
+    hotDebounceTimer = setTimeout(flushWatched, 50)
+    hotDebounceTimer.unref()
+  }
+  if (fs.existsSync(distDirectory)) {
+    const watchDirectory =
+      typeof fs.realpathSync?.native === 'function'
+        ? fs.realpathSync.native(distDirectory)
+        : typeof fs.realpathSync === 'function'
+          ? fs.realpathSync(distDirectory)
+          : distDirectory
+    hotWatcher = fs.watch(
+      watchDirectory,
+      { recursive: true },
+      (_eventType, rawFilename) => {
+        if (hotWatcher === null || workerExited || !rawFilename) {
+          return
+        }
+        const normalized = String(rawFilename).replaceAll('\\', '/')
+        const key = normalized.toLowerCase()
+        if (reloadFiles.has(key)) {
+          pendingReloadFiles.add(reloadFiles.get(key))
+          scheduleFlush()
+        }
+        else if (restartFiles.has(key)) {
+          pendingRestartFiles.add(restartFiles.get(key))
+          scheduleFlush()
+        }
+      },
+    )
+    hotWatcher.on('error', (error) => {
+      console.error(error)
     })
   }
   process.on('message', (message) => {
@@ -493,6 +561,7 @@ worker.on('message', (message) => {
         rendererHeartbeatSharedStateIndex.acknowledgedSequence,
         BigInt(status.lastSequence),
       )
+      postHostStatus()
     }
   } else if (message?.type === 'heartbeat-error') {
     console.error(message.message)
@@ -523,6 +592,7 @@ worker.on('message', (message) => {
         rendererHeartbeatSharedStateIndex.exportRevision,
         1n,
       )
+      postHostStatus()
       console.log(
         `Dashboard diagnostics exported: ${diagnosticsExportPath}`,
       )
@@ -539,6 +609,7 @@ worker.on('message', (message) => {
         rendererHeartbeatSharedStateIndex.exportRevision,
         1n,
       )
+      postHostStatus()
       process.exitCode = 1
     }
   }
@@ -550,15 +621,16 @@ worker.on('error', (error) => {
 })
 
 worker.on('exit', (code) => {
-  for (const filePath of hotWatchedFiles) {
-    fs.unwatchFile(filePath)
+  workerExited = true
+  if (hotDebounceTimer !== null) {
+    clearTimeout(hotDebounceTimer)
+    hotDebounceTimer = null
   }
+  hotWatcher?.close()
+  hotWatcher = null
   stateBridge.dispose()
   port1.close()
   heartbeatMonitor?.dispose()
-  if (hotEnabled) {
-    fs.rmSync(hotStatePath, { force: true })
-  }
   let finalCode = code !== 0
     ? code
     : Number(process.exitCode ?? 0)

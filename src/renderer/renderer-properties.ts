@@ -438,12 +438,14 @@ export class RendererPropertyService {
 
       try {
         const callback = (...args: unknown[]) => {
-          this.inspector.record('event.invoke', {
-            scopeId:
-              getReactiveScopeInspectionId(scope),
-            target: describeInspectionTarget(target),
-            name: property,
-          })
+          if (this.inspector.recordsOperations) {
+            this.inspector.record('event.invoke', {
+              scopeId:
+                getReactiveScopeInspectionId(scope),
+              target: describeInspectionTarget(target),
+              name: property,
+            })
+          }
           const current = isSignal(callbackSource)
             ? callbackSource.peek()
             : callbackSource
@@ -474,25 +476,31 @@ export class RendererPropertyService {
         ).call(target, callback)
         if (typeof unsubscribe === 'function') {
           const subscriptionId =
-            this.inspector.registerSubscription(
-              'event',
-              scope,
-              target,
-              property,
-            )
+            this.inspector.trackSubscriptions
+              ? this.inspector.registerSubscription(
+                  'event',
+                  scope,
+                  target,
+                  property,
+                )
+              : 0
           runInScope(scope, () => {
             onCleanup(() => {
               try {
                 ;(unsubscribe as () => void)()
-                this.inspector.releaseSubscription(
-                  subscriptionId,
-                )
+                if (subscriptionId !== 0) {
+                  this.inspector.releaseSubscription(
+                    subscriptionId,
+                  )
+                }
               }
               catch (error) {
-                this.inspector.failSubscription(
-                  subscriptionId,
-                  error,
-                )
+                if (subscriptionId !== 0) {
+                  this.inspector.failSubscription(
+                    subscriptionId,
+                    error,
+                  )
+                }
                 throw error
               }
             })
@@ -585,12 +593,14 @@ export class RendererPropertyService {
                 )
               if (typeof cleanup === 'function') {
                 resourceSubscriptionId =
-                  this.inspector.registerSubscription(
-                    'resource',
-                    scope,
-                    target,
-                    `${property}:${observationKind}`,
-                  )
+                  this.inspector.trackSubscriptions
+                    ? this.inspector.registerSubscription(
+                        'resource',
+                        scope,
+                        target,
+                        `${property}:${observationKind}`,
+                      )
+                    : undefined
                 unsubscribe = cleanup
               }
             }
@@ -822,12 +832,14 @@ export class RendererPropertyService {
     scope: ReactiveScope,
     phase: NativePropertyPhase,
   ): void {
-    this.inspector.record('property.apply', {
-      scopeId: getReactiveScopeInspectionId(scope),
-      target: describeInspectionTarget(target),
-      property,
-      name: phase,
-    })
+    if (this.inspector.recordsOperations) {
+      this.inspector.record('property.apply', {
+        scopeId: getReactiveScopeInspectionId(scope),
+        target: describeInspectionTarget(target),
+        property,
+        name: phase,
+      })
+    }
     const previousOwned =
       this.ownedProperties.get(target)?.get(property)
     let resolved: {
@@ -1008,12 +1020,14 @@ export class RendererPropertyService {
     let value = source
 
     if (isResourceReference(value)) {
-      this.inspector.record('resource.resolve', {
-        scopeId: getReactiveScopeInspectionId(scope),
-        target: describeInspectionTarget(target),
-        property,
-        name: `${value.kind}:${value.key}`,
-      })
+      if (this.inspector.recordsOperations) {
+        this.inspector.record('resource.resolve', {
+          scopeId: getReactiveScopeInspectionId(scope),
+          target: describeInspectionTarget(target),
+          property,
+          name: `${value.kind}:${value.key}`,
+        })
+      }
       if (!this.options.resolveResource) {
         if (value.fallback !== undefined) {
           value = value.fallback
@@ -1173,12 +1187,14 @@ export class RendererPropertyService {
         const cleanup = controlled.subscribe(
           target,
           () => {
-            this.inspector.record('event.invoke', {
-              scopeId:
-                getReactiveScopeInspectionId(scope),
-              target: describeInspectionTarget(target),
-              name: controlled.changeProperty,
-            })
+            if (this.inspector.recordsOperations) {
+              this.inspector.record('event.invoke', {
+                scopeId:
+                  getReactiveScopeInspectionId(scope),
+                target: describeInspectionTarget(target),
+                name: controlled.changeProperty,
+              })
+            }
             const value = controlled.read(target)
             if (suppressor.consume(value)) {
               return
@@ -1264,25 +1280,31 @@ export class RendererPropertyService {
         runInScope(scope, () => {
           if (typeof cleanup === 'function') {
             const subscriptionId =
-              this.inspector.registerSubscription(
-                'event',
-                scope,
-                target,
-                controlled.changeProperty,
-              )
+              this.inspector.trackSubscriptions
+                ? this.inspector.registerSubscription(
+                    'event',
+                    scope,
+                    target,
+                    controlled.changeProperty,
+                  )
+                : 0
             onCleanup(() => {
               try {
                 suppressor.clear()
                 cleanup()
-                this.inspector.releaseSubscription(
-                  subscriptionId,
-                )
+                if (subscriptionId !== 0) {
+                  this.inspector.releaseSubscription(
+                    subscriptionId,
+                  )
+                }
               }
               catch (error) {
-                this.inspector.failSubscription(
-                  subscriptionId,
-                  error,
-                )
+                if (subscriptionId !== 0) {
+                  this.inspector.failSubscription(
+                    subscriptionId,
+                    error,
+                  )
+                }
                 throw error
               }
             })

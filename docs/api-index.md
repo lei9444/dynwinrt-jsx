@@ -92,7 +92,7 @@ Source: `src/index.ts`
 | `createProjectedValueOwner` | function | `<Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): import("<repo>/src/runtime/projected-owner").ProjectedValueOwner<Valu…` | `src/runtime/projected-owner.ts:186` |
 | `createReferenceBoxing` | function | `<Value, Boxed>(box: (value: Value) => unknown, referenceType: import("<repo>/src/winui/values").ReferenceType<Boxed>): import("<repo>/src/winui/values").ReferenceBoxing<Value, Boxed>` | `src/winui/values.ts:153` |
 | `createRelativeUri` | function | `<Instance>(constructorType: import("<repo>/src/winui/values").RelativeUriConstructor<Instance>, baseUri: string, relativeUri: string): Instance` | `src/winui/values.ts:46` |
-| `createRenderer` | function | `<ReleaseValue = object>(options?: import("<repo>/src/renderer/renderer").RendererOptions<ReleaseValue>): import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:1638` |
+| `createRenderer` | function | `<ReleaseValue = object>(options?: import("<repo>/src/renderer/renderer").RendererOptions<ReleaseValue>): import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:1694` |
 | `createRendererOwnershipCounts` | function | `(snapshot: import("<repo>/src/renderer/inspector").RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostics").RendererOwnershipCounts` | `src/runtime/diagnostics.ts:503` |
 | `createRoot` | function | `<T>(callback: (dispose: import("<repo>/src/core/reactive").Cleanup) => T): T` | `src/core/reactive.ts:1574` |
 | `createRouter` | function | `<State = unknown, Handle = unknown>(options: import("<repo>/src/core/router").RouterOptions<State, Handle>): import("<repo>/src/core/router").Router<State, Handle>` | `src/core/router.ts:313` |
@@ -299,19 +299,19 @@ Source: `src/index.ts`
 | `ReferenceType` | interface | `import("<repo>/src/winui/values").ReferenceType<Boxed>` | `src/winui/values.ts:143` |
 | `RefObject` | interface | `import("<repo>/src/renderer/native").RefObject<Value>` | `src/renderer/native.ts:38` |
 | `RelativeUriConstructor` | interface | `import("<repo>/src/winui/values").RelativeUriConstructor<Instance>` | `src/winui/values.ts:34` |
-| `Renderer` | class | `typeof import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:559` |
+| `Renderer` | class | `typeof import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:564` |
 | `RendererDiagnostics` | interface | `import("<repo>/src/renderer/renderer").RendererDiagnostics` | `src/renderer/renderer.ts:180` |
 | `RendererErrorContext` | interface | `import("<repo>/src/renderer/renderer").RendererErrorContext` | `src/renderer/renderer.ts:85` |
 | `RendererInspectionIdleSummary` | interface | `import("<repo>/src/runtime/diagnostic-evidence").RendererInspectionIdleSummary` | `src/runtime/diagnostic-evidence.ts:58` |
-| `RendererInspectionNode` | interface | `import("<repo>/src/renderer/inspector").RendererInspectionNode` | `src/renderer/inspector.ts:63` |
-| `RendererInspectionNodeKind` | type | `import("<repo>/src/renderer/inspector").RendererInspectionNodeKind` | `src/renderer/inspector.ts:57` |
-| `RendererInspectionSnapshot` | interface | `import("<repo>/src/renderer/inspector").RendererInspectionSnapshot` | `src/renderer/inspector.ts:83` |
-| `RendererInspectionSubscription` | interface | `import("<repo>/src/renderer/inspector").RendererInspectionSubscription` | `src/renderer/inspector.ts:74` |
-| `RendererInspectionSubscriptionKind` | type | `import("<repo>/src/renderer/inspector").RendererInspectionSubscriptionKind` | `src/renderer/inspector.ts:70` |
-| `RendererInspector` | interface | `import("<repo>/src/renderer/inspector").RendererInspector` | `src/renderer/inspector.ts:93` |
+| `RendererInspectionNode` | interface | `import("<repo>/src/renderer/inspector").RendererInspectionNode` | `src/renderer/inspector.ts:64` |
+| `RendererInspectionNodeKind` | type | `import("<repo>/src/renderer/inspector").RendererInspectionNodeKind` | `src/renderer/inspector.ts:58` |
+| `RendererInspectionSnapshot` | interface | `import("<repo>/src/renderer/inspector").RendererInspectionSnapshot` | `src/renderer/inspector.ts:84` |
+| `RendererInspectionSubscription` | interface | `import("<repo>/src/renderer/inspector").RendererInspectionSubscription` | `src/renderer/inspector.ts:75` |
+| `RendererInspectionSubscriptionKind` | type | `import("<repo>/src/renderer/inspector").RendererInspectionSubscriptionKind` | `src/renderer/inspector.ts:71` |
+| `RendererInspector` | interface | `import("<repo>/src/renderer/inspector").RendererInspector` | `src/renderer/inspector.ts:95` |
 | `RendererInspectorOptions` | interface | `import("<repo>/src/renderer/inspector").RendererInspectorOptions` | `src/renderer/inspector.ts:16` |
-| `RendererOperationKind` | type | `import("<repo>/src/renderer/inspector").RendererOperationKind` | `src/renderer/inspector.ts:23` |
-| `RendererOperationRecord` | interface | `import("<repo>/src/renderer/inspector").RendererOperationRecord` | `src/renderer/inspector.ts:45` |
+| `RendererOperationKind` | type | `import("<repo>/src/renderer/inspector").RendererOperationKind` | `src/renderer/inspector.ts:24` |
+| `RendererOperationRecord` | interface | `import("<repo>/src/renderer/inspector").RendererOperationRecord` | `src/renderer/inspector.ts:46` |
 | `RendererOptions` | interface | `import("<repo>/src/renderer/renderer").RendererOptions<ReleaseValue>` | `src/renderer/renderer.ts:119` |
 | `RendererOwnershipCounts` | type | `Readonly<Record<string, number> & { readonly nativeCreated: number; readonly nativeDisposed: number; readonly activeNative: number; readonly componentsMounted: number; readonly componentsDisposed: number; readonly activ…` | `src/runtime/diagnostics.ts:104` |
 | `RenderHandle` | interface | `import("<repo>/src/renderer/renderer").RenderHandle` | `src/renderer/renderer.ts:172` |
@@ -479,7 +479,7 @@ Source: `src/index.ts`
 | `WinUIRendererCapability` | type | `import("<repo>/src/winui/winui").WinUIRendererCapability` | `src/winui/winui.ts:93` |
 | `WinUIRendererOptions` | interface | `import("<repo>/src/winui/winui").WinUIRendererOptions<ReleaseValue>` | `src/winui/winui.ts:112` |
 | `WinUIRendererPreset` | interface | `import("<repo>/src/winui/winui").WinUIRendererPreset` | `src/winui/winui.ts:118` |
-| `WinUIResourceOverrides` | type | `Readonly<Record<string, unknown>>` | `src/winui/winui-resources.ts:102` |
+| `WinUIResourceOverrides` | type | `Readonly<Record<string, unknown>>` | `src/winui/winui-resources.ts:105` |
 | `WinUISelectedIndexProps` | interface | `import("<repo>/src/winui/controls").WinUISelectedIndexProps<Instance>` | `src/winui/controls.ts:168` |
 | `WinUISemanticZoomProps` | interface | `import("<repo>/src/winui/controls").WinUISemanticZoomProps<Instance>` | `src/winui/controls.ts:225` |
 | `WinUISliderProps` | interface | `import("<repo>/src/winui/controls").WinUISliderProps<Instance>` | `src/winui/controls.ts:262` |
@@ -882,7 +882,7 @@ Source: `src/winui.ts`
 | `WinUIRendererCapability` | type | `import("<repo>/src/winui/winui").WinUIRendererCapability` | `src/winui/winui.ts:93` |
 | `WinUIRendererOptions` | interface | `import("<repo>/src/winui/winui").WinUIRendererOptions<ReleaseValue>` | `src/winui/winui.ts:112` |
 | `WinUIRendererPreset` | interface | `import("<repo>/src/winui/winui").WinUIRendererPreset` | `src/winui/winui.ts:118` |
-| `WinUIResourceOverrides` | type | `Readonly<Record<string, unknown>>` | `src/winui/winui-resources.ts:102` |
+| `WinUIResourceOverrides` | type | `Readonly<Record<string, unknown>>` | `src/winui/winui-resources.ts:105` |
 | `WinUIThemeController` | interface | `import("<repo>/src/winui/theme-controller").WinUIThemeController<ElementTheme>` | `src/winui/theme-controller.ts:100` |
 | `WinUIThemeControllerBindingOptions` | type | `import("<repo>/src/winui/theme-controller").WinUIThemeControllerBindingOptions<ApplicationTheme, ElementTheme, TitleBarTheme>` | `src/winui/theme-controller.ts:65` |
 | `WinUIThemeControllerOptions` | type | `import("<repo>/src/winui/theme-controller").WinUIThemeControllerOptions<ApplicationTheme, ElementTheme, TitleBarTheme>` | `src/winui/theme-controller.ts:39` |
@@ -921,7 +921,7 @@ Source: `src/native.ts`
 | `createNativeResourceOwner` | function | `<ReleaseValue = object>(options?: import("<repo>/src/runtime/native-resource").NativeResourceOwnerOptions<ReleaseValue>): import("<repo>/src/runtime/native-resource").NativeResourceOwner` | `src/runtime/native-resource.ts:39` |
 | `createProjectedOwnership` | function | `<ReleaseValue = object, Result = void>(release: Extract<Result, PromiseLike<unknown>> extends never ? import("<repo>/src/runtime/projected-owner").ProjectedReleaseCallback<ReleaseValue, Result> : never): import("<repo>/…` | `src/runtime/projected-owner.ts:480` |
 | `createProjectedValueOwner` | function | `<Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): import("<repo>/src/runtime/projected-owner").ProjectedValueOwner<Valu…` | `src/runtime/projected-owner.ts:186` |
-| `createRenderer` | function | `<ReleaseValue = object>(options?: import("<repo>/src/renderer/renderer").RendererOptions<ReleaseValue>): import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:1638` |
+| `createRenderer` | function | `<ReleaseValue = object>(options?: import("<repo>/src/renderer/renderer").RendererOptions<ReleaseValue>): import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:1694` |
 | `createWinUIAttachedPropertyRegistrations` | function | `(bindings: import("<repo>/src/winui/winui").WinUIBindings): import("<repo>/src/winui/winui").AttachedPropertyRegistrations` | `src/winui/winui.ts:304` |
 | `createWinUIPropertyConverters` | function | `(bindings: import("<repo>/src/winui/winui").WinUIBindings): Record<string, import("<repo>/src/renderer/renderer").NativePropertyConverter>` | `src/winui/winui.ts:570` |
 | `createWinUIRenderer` | function | `<ReleaseValue = object>(bindings: import("<repo>/src/winui/winui").WinUIBindings, options?: import("<repo>/src/winui/winui").WinUIRendererOptions<ReleaseValue>): import("<repo>/src/renderer/renderer").Renderer` | `src/winui/winui.ts:1018` |
@@ -971,7 +971,7 @@ Source: `src/native.ts`
 | `provideProjectedScope` | function | `(runtime: import("<repo>/src/runtime/projected-owner").ProjectedScopeRuntime): void` | `src/runtime/projected-owner.ts:115` |
 | `Ref` | type | `import("<repo>/src/renderer/native").Ref<Value>` | `src/renderer/native.ts:46` |
 | `RefObject` | interface | `import("<repo>/src/renderer/native").RefObject<Value>` | `src/renderer/native.ts:38` |
-| `Renderer` | class | `typeof import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:559` |
+| `Renderer` | class | `typeof import("<repo>/src/renderer/renderer").Renderer` | `src/renderer/renderer.ts:564` |
 | `RendererDiagnostics` | interface | `import("<repo>/src/renderer/renderer").RendererDiagnostics` | `src/renderer/renderer.ts:180` |
 | `RendererErrorContext` | interface | `import("<repo>/src/renderer/renderer").RendererErrorContext` | `src/renderer/renderer.ts:85` |
 | `RendererOptions` | interface | `import("<repo>/src/renderer/renderer").RendererOptions<ReleaseValue>` | `src/renderer/renderer.ts:119` |
@@ -1044,15 +1044,15 @@ Source: `src/diagnostics.ts`
 | `ReactiveScopeInspection` | interface | `import("<repo>/src/core/reactive").ReactiveScopeInspection` | `src/core/reactive.ts:85` |
 | `RendererDiagnostics` | interface | `import("<repo>/src/renderer/renderer").RendererDiagnostics` | `src/renderer/renderer.ts:180` |
 | `RendererInspectionIdleSummary` | interface | `import("<repo>/src/runtime/diagnostic-evidence").RendererInspectionIdleSummary` | `src/runtime/diagnostic-evidence.ts:58` |
-| `RendererInspectionNode` | interface | `import("<repo>/src/renderer/inspector").RendererInspectionNode` | `src/renderer/inspector.ts:63` |
-| `RendererInspectionNodeKind` | type | `import("<repo>/src/renderer/inspector").RendererInspectionNodeKind` | `src/renderer/inspector.ts:57` |
-| `RendererInspectionSnapshot` | interface | `import("<repo>/src/renderer/inspector").RendererInspectionSnapshot` | `src/renderer/inspector.ts:83` |
-| `RendererInspectionSubscription` | interface | `import("<repo>/src/renderer/inspector").RendererInspectionSubscription` | `src/renderer/inspector.ts:74` |
-| `RendererInspectionSubscriptionKind` | type | `import("<repo>/src/renderer/inspector").RendererInspectionSubscriptionKind` | `src/renderer/inspector.ts:70` |
-| `RendererInspector` | interface | `import("<repo>/src/renderer/inspector").RendererInspector` | `src/renderer/inspector.ts:93` |
+| `RendererInspectionNode` | interface | `import("<repo>/src/renderer/inspector").RendererInspectionNode` | `src/renderer/inspector.ts:64` |
+| `RendererInspectionNodeKind` | type | `import("<repo>/src/renderer/inspector").RendererInspectionNodeKind` | `src/renderer/inspector.ts:58` |
+| `RendererInspectionSnapshot` | interface | `import("<repo>/src/renderer/inspector").RendererInspectionSnapshot` | `src/renderer/inspector.ts:84` |
+| `RendererInspectionSubscription` | interface | `import("<repo>/src/renderer/inspector").RendererInspectionSubscription` | `src/renderer/inspector.ts:75` |
+| `RendererInspectionSubscriptionKind` | type | `import("<repo>/src/renderer/inspector").RendererInspectionSubscriptionKind` | `src/renderer/inspector.ts:71` |
+| `RendererInspector` | interface | `import("<repo>/src/renderer/inspector").RendererInspector` | `src/renderer/inspector.ts:95` |
 | `RendererInspectorOptions` | interface | `import("<repo>/src/renderer/inspector").RendererInspectorOptions` | `src/renderer/inspector.ts:16` |
-| `RendererOperationKind` | type | `import("<repo>/src/renderer/inspector").RendererOperationKind` | `src/renderer/inspector.ts:23` |
-| `RendererOperationRecord` | interface | `import("<repo>/src/renderer/inspector").RendererOperationRecord` | `src/renderer/inspector.ts:45` |
+| `RendererOperationKind` | type | `import("<repo>/src/renderer/inspector").RendererOperationKind` | `src/renderer/inspector.ts:24` |
+| `RendererOperationRecord` | interface | `import("<repo>/src/renderer/inspector").RendererOperationRecord` | `src/renderer/inspector.ts:46` |
 | `RendererOwnershipCounts` | type | `Readonly<Record<string, number> & { readonly nativeCreated: number; readonly nativeDisposed: number; readonly activeNative: number; readonly componentsMounted: number; readonly componentsDisposed: number; readonly activ…` | `src/runtime/diagnostics.ts:104` |
 | `summarizeDiagnosticProtocolRecord` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord): import("<repo>/src/runtime/diagnostic-evidence").DiagnosticProtocolRecordSummary` | `src/runtime/diagnostic-evidence.ts:204` |
 | `summarizeRendererInspectionIdle` | function | `(snapshot: import("<repo>/src/renderer/inspector").RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostic-evidence").RendererInspectionIdleSummary` | `src/runtime/diagnostic-evidence.ts:245` |
@@ -1079,9 +1079,9 @@ Source: `src/host.ts`
 | `createRendererHeartbeatSharedState` | function | `(): SharedArrayBuffer` | `src/runtime/heartbeat.ts:23` |
 | `createRendererOwnershipCounts` | function | `(snapshot: import("<repo>/src/diagnostics").RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostics").RendererOwnershipCounts` | `src/runtime/diagnostics.ts:503` |
 | `createStateBridge` | function | `<State, Patch = never, Command = never, Event = never>(transport: import("<repo>/src/runtime/bridge").MessageTransport, options: import("<repo>/src/runtime/bridge").StateBridgeOptions<State, Patch, Command, Event>): imp…` | `src/runtime/bridge.ts:286` |
-| `DefinedWinUIHost` | interface | `import("<repo>/src/runtime/host-app").DefinedWinUIHost<State, Patch, Command, Event>` | `src/runtime/host-app.ts:232` |
-| `defineWinUIHost` | function | `<State, PersistedState, Patch = never, Command = never, Event = never>(options: import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>): import("<repo>/src/runtime/hos…` | `src/runtime/host-app.ts:434` |
-| `DefineWinUIHostOptions` | interface | `import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>` | `src/runtime/host-app.ts:198` |
+| `DefinedWinUIHost` | interface | `import("<repo>/src/runtime/host-app").DefinedWinUIHost<State, Patch, Command, Event>` | `src/runtime/host-app.ts:247` |
+| `defineWinUIHost` | function | `<State, PersistedState, Patch = never, Command = never, Event = never>(options: import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>): import("<repo>/src/runtime/hos…` | `src/runtime/host-app.ts:443` |
+| `DefineWinUIHostOptions` | interface | `import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>` | `src/runtime/host-app.ts:213` |
 | `describeDiagnosticError` | function | `(error: unknown, detail?: import("<repo>/src/runtime/diagnostics").DiagnosticErrorDetail): import("<repo>/src/runtime/diagnostics").DiagnosticErrorDescription` | `src/runtime/diagnostics.ts:461` |
 | `DiagnosticBuffer` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBuffer` | `src/runtime/diagnostic-evidence.ts:35` |
 | `DiagnosticBufferOptions` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBufferOptions` | `src/runtime/diagnostic-evidence.ts:21` |
@@ -1158,17 +1158,17 @@ Source: `src/host.ts`
 | `summarizeRendererHeartbeatTimeout` | function | `(status: import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitorStatus): import("<repo>/src/runtime/heartbeat").RendererHeartbeatTimeoutSummary` | `src/runtime/heartbeat.ts:99` |
 | `summarizeRendererInspectionIdle` | function | `(snapshot: import("<repo>/src/diagnostics").RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostic-evidence").RendererInspectionIdleSummary` | `src/runtime/diagnostic-evidence.ts:245` |
 | `UnavailableCapability` | interface | `import("<repo>/src/runtime/capability").UnavailableCapability<Details>` | `src/runtime/capability.ts:10` |
-| `WinUIHostBootstrapOptions` | interface | `import("<repo>/src/runtime/host-app").WinUIHostBootstrapOptions` | `src/runtime/host-app.ts:140` |
+| `WinUIHostBootstrapOptions` | interface | `import("<repo>/src/runtime/host-app").WinUIHostBootstrapOptions` | `src/runtime/host-app.ts:156` |
 | `WinUIHostEvidenceFileOptions` | interface | `import("<repo>/src/runtime/host-evidence").WinUIHostEvidenceFileOptions` | `src/runtime/host-evidence.ts:56` |
 | `WinUIHostEvidenceOptions` | interface | `import("<repo>/src/runtime/host-evidence").WinUIHostEvidenceOptions` | `src/runtime/host-evidence.ts:73` |
 | `WinUIHostEvidencePaths` | interface | `import("<repo>/src/runtime/host-evidence").WinUIHostEvidencePaths` | `src/runtime/host-evidence.ts:93` |
 | `WinUIHostFinalEvidenceOptions` | interface | `import("<repo>/src/runtime/host-evidence").WinUIHostFinalEvidenceOptions` | `src/runtime/host-evidence.ts:67` |
 | `WinUIHostHeartbeatEvidenceOptions` | interface | `import("<repo>/src/runtime/host-evidence").WinUIHostHeartbeatEvidenceOptions` | `src/runtime/host-evidence.ts:60` |
-| `WinUIHostHotReloadOptions` | interface | `import("<repo>/src/runtime/host-app").WinUIHostHotReloadOptions` | `src/runtime/host-app.ts:182` |
-| `WinUIHostLogger` | interface | `import("<repo>/src/runtime/host-app").WinUIHostLogger` | `src/runtime/host-app.ts:130` |
-| `WinUIHostStateOptions` | interface | `import("<repo>/src/runtime/host-app").WinUIHostStateOptions<State, PersistedState, Patch, Command, Event>` | `src/runtime/host-app.ts:154` |
-| `WinUIHostWorker` | interface | `import("<repo>/src/runtime/host-app").WinUIHostWorker` | `src/runtime/host-app.ts:79` |
-| `WinUIHostWorkerContext` | interface | `import("<repo>/src/runtime/host-app").WinUIHostWorkerContext<State>` | `src/runtime/host-app.ts:191` |
+| `WinUIHostHotReloadOptions` | interface | `import("<repo>/src/runtime/host-app").WinUIHostHotReloadOptions` | `src/runtime/host-app.ts:198` |
+| `WinUIHostLogger` | interface | `import("<repo>/src/runtime/host-app").WinUIHostLogger` | `src/runtime/host-app.ts:146` |
+| `WinUIHostStateOptions` | interface | `import("<repo>/src/runtime/host-app").WinUIHostStateOptions<State, PersistedState, Patch, Command, Event>` | `src/runtime/host-app.ts:170` |
+| `WinUIHostWorker` | interface | `import("<repo>/src/runtime/host-app").WinUIHostWorker` | `src/runtime/host-app.ts:94` |
+| `WinUIHostWorkerContext` | interface | `import("<repo>/src/runtime/host-app").WinUIHostWorkerContext<State>` | `src/runtime/host-app.ts:206` |
 
 ## `dynwinrt-jsx/worker`
 
@@ -1181,15 +1181,15 @@ Source: `src/worker.ts`
 | `createDiagnosticBuffer` | function | `(options?: import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBufferOptions): import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBuffer` | `src/runtime/diagnostic-evidence.ts:123` |
 | `createDiagnosticChannel` | function | `(options: import("<repo>/src/runtime/diagnostics").DiagnosticChannelOptions): DiagnosticChannel` | `src/runtime/diagnostics.ts:530` |
 | `createDiagnosticEvidenceBundle` | function | `(options: import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundleOptions): import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundle` | `src/runtime/diagnostic-evidence.ts:282` |
-| `createFileHotReloadController` | function | `(options: FileHotReloadOptions): FileHotReloadController \| undefined` | `src/worker.ts:2049` |
+| `createHotReloadController` | function | `(options: HotReloadControllerOptions): HotReloadController` | `src/worker.ts:2064` |
 | `createProjectedOwnership` | function | `<ReleaseValue = object, Result = void>(release: Extract<Result, PromiseLike<unknown>> extends never ? ProjectedReleaseCallback<ReleaseValue, Result> : never): ProjectedOwnership` | `src/runtime/projected-owner.ts:480` |
 | `createProjectedValueOwner` | function | `<Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): import("<repo>/src/runtime/projected-owner").ProjectedValueOwner<Valu…` | `src/runtime/projected-owner.ts:186` |
-| `createRendererHeartbeatController` | function | `(options: RendererHeartbeatOptions): RendererHeartbeatController` | `src/worker.ts:1914` |
+| `createRendererHeartbeatController` | function | `(options: RendererHeartbeatOptions): RendererHeartbeatController` | `src/worker.ts:1903` |
 | `createRendererOwnershipCounts` | function | `(snapshot: RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostics").RendererOwnershipCounts` | `src/runtime/diagnostics.ts:503` |
 | `createWinUIAsyncCleanup` | function | `(cleanups: readonly import("<repo>/src/runtime/cleanup").WinUIAsyncCleanup[], label?: string): () => Promise<void>` | `src/runtime/cleanup.ts:88` |
 | `createWinUICleanup` | function | `(cleanups: readonly import("<repo>/src/runtime/cleanup").WinUICleanup[], label?: string): import("<repo>/src/runtime/cleanup").WinUICleanup` | `src/runtime/cleanup.ts:42` |
-| `createWinUIWorkerRuntime` | function | `<State, Extra extends object = Record<string, never>, Patch = never, Command = never, Event = never>(options: CreateWinUIWorkerRuntimeOptions<State, Patch, Command, Event>): WinUIWorkerRuntime<State, WinUIWorkerRuntimeD…` | `src/worker.ts:2157` |
-| `CreateWinUIWorkerRuntimeOptions` | interface | `CreateWinUIWorkerRuntimeOptions<State, Patch, Command, Event>` | `src/runtime/worker-session.ts:222` |
+| `createWinUIWorkerRuntime` | function | `<State, Extra extends object = Record<string, never>, Patch = never, Command = never, Event = never>(options: CreateWinUIWorkerRuntimeOptions<State, Patch, Command, Event>): WinUIWorkerRuntime<State, WinUIWorkerRuntimeD…` | `src/worker.ts:2166` |
+| `CreateWinUIWorkerRuntimeOptions` | interface | `CreateWinUIWorkerRuntimeOptions<State, Patch, Command, Event>` | `src/runtime/worker-session.ts:221` |
 | `DefinedWinUIApp` | interface | `DefinedWinUIApp<Bindings>` | `src/worker.ts:438` |
 | `DefinedWinUIAppContext` | type | `DefinedWinUIAppContext<Bindings>` | `src/worker.ts:356` |
 | `DefinedWinUIAppMountedApp` | interface | `DefinedWinUIAppMountedApp<Bindings>` | `src/worker.ts:394` |
@@ -1232,18 +1232,17 @@ Source: `src/worker.ts`
 | `DiagnosticRouteSmokeResult` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticRouteSmokeResult` | `src/runtime/diagnostic-evidence.ts:63` |
 | `DiagnosticRouteTrigger` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticRouteTrigger` | `src/runtime/diagnostics.ts:138` |
 | `DiagnosticSnapshotEvent` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticSnapshotEvent` | `src/runtime/diagnostics.ts:185` |
-| `FileHotReloadController` | interface | `FileHotReloadController` | `src/worker.ts:2043` |
-| `FileHotReloadDispatcherQueue` | interface | `FileHotReloadDispatcherQueue` | `src/worker.ts:1891` |
-| `FileHotReloadFileSystem` | interface | `FileHotReloadFileSystem` | `src/worker.ts:1876` |
-| `FileHotReloadMessage` | interface | `FileHotReloadMessage` | `src/worker.ts:1870` |
-| `FileHotReloadOptions` | interface | `FileHotReloadOptions` | `src/worker.ts:2024` |
-| `FileHotReloadTimer` | interface | `FileHotReloadTimer` | `src/worker.ts:1881` |
 | `formatDiagnosticEvidenceBundle` | function | `(evidence: import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundle): string` | `src/runtime/diagnostic-evidence.ts:333` |
 | `formatDiagnosticProtocolRecord` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord): string` | `src/runtime/diagnostics.ts:1006` |
 | `formatDiagnosticProtocolRecordSummary` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord): string` | `src/runtime/diagnostic-evidence.ts:237` |
 | `getRendererHeartbeatSharedState` | function | `(buffer: SharedArrayBuffer): BigInt64Array` | `src/runtime/heartbeat.ts:31` |
 | `getWindowHandle` | function | `(target: import("<repo>/src/winui/windowing").WinUIWindowLike \| import("<repo>/src/winui/windowing").WinUIWindowId, interop?: Pick<import("<repo>/src/winui/windowing").WinUIWindowInterop, "getWindowFromWindowId">): bigi…` | `src/winui/windowing.ts:66` |
 | `hasActiveRendererInspection` | function | `(snapshot: RendererInspectionSnapshot): boolean` | `src/runtime/diagnostic-evidence.ts:264` |
+| `HotReloadController` | interface | `HotReloadController` | `src/worker.ts:2048` |
+| `HotReloadControllerOptions` | interface | `HotReloadControllerOptions` | `src/worker.ts:2035` |
+| `HotReloadDispatcherQueue` | interface | `HotReloadDispatcherQueue` | `src/worker.ts:2031` |
+| `HotReloadMessage` | interface | `HotReloadMessage` | `src/worker.ts:2013` |
+| `HotReloadMessagePort` | interface | `HotReloadMessagePort` | `src/worker.ts:2020` |
 | `installWinUIWindowLifecycle` | function | `(options: WinUIWindowLifecycleOptions): WinUIWindowLifecycleController` | `src/worker.ts:1350` |
 | `isDiagnosticProtocolRecord` | function | `(value: unknown): value is import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord` | `src/runtime/diagnostics.ts:807` |
 | `ownProjected` | function | `<Value extends object>(value: Value): Value \| <Value extends object, Result = void>(value: Value, release: Extract<Result, PromiseLike<unknown>> extends never ? (value: Value) => Result : never): Value` | `src/runtime/projected-owner.ts:287` |
@@ -1254,10 +1253,12 @@ Source: `src/worker.ts`
 | `ProjectedValueOwner` | interface | `import("<repo>/src/runtime/projected-owner").ProjectedValueOwner<Value>` | `src/runtime/projected-owner.ts:10` |
 | `provideProjectedScope` | function | `(runtime: import("<repo>/src/runtime/projected-owner").ProjectedScopeRuntime): void` | `src/runtime/projected-owner.ts:115` |
 | `RendererHeartbeat` | interface | `RendererHeartbeat` | `src/runtime/heartbeat.ts:5` |
-| `RendererHeartbeatController` | interface | `RendererHeartbeatController` | `src/worker.ts:1906` |
-| `RendererHeartbeatOptions` | interface | `RendererHeartbeatOptions` | `src/worker.ts:1895` |
+| `RendererHeartbeatController` | interface | `RendererHeartbeatController` | `src/worker.ts:1895` |
+| `RendererHeartbeatDispatcherQueue` | interface | `RendererHeartbeatDispatcherQueue` | `src/worker.ts:1880` |
+| `RendererHeartbeatOptions` | interface | `RendererHeartbeatOptions` | `src/worker.ts:1884` |
 | `rendererHeartbeatSharedStateIndex` | value | `Readonly<{ readonly acknowledgedSequence: 0; readonly acknowledgedAt: 1; readonly timeoutAt: 2; readonly timeoutCount: 3; readonly exportStatus: 4; readonly exportRevision: 5; }>` | `src/runtime/heartbeat.ts:11` |
 | `rendererHeartbeatSharedStateLength` | value | `6` | `src/runtime/heartbeat.ts:21` |
+| `RendererHeartbeatTimer` | interface | `RendererHeartbeatTimer` | `src/worker.ts:1870` |
 | `RendererInspectionIdleSummary` | interface | `import("<repo>/src/runtime/diagnostic-evidence").RendererInspectionIdleSummary` | `src/runtime/diagnostic-evidence.ts:58` |
 | `RendererOwnershipCounts` | type | `Readonly<Record<string, number> & { readonly nativeCreated: number; readonly nativeDisposed: number; readonly activeNative: number; readonly componentsMounted: number; readonly componentsDisposed: number; readonly activ…` | `src/runtime/diagnostics.ts:104` |
 | `runWinUIWorkerApp` | function | `<Window extends WinUIWorkerActivatableWindow<AppWindow>, AppWindow extends WinUIWorkerAppWindow, ProjectionScope extends { readonly disposed?: boolean; dispose(): void; disposeAsync?(timeoutMs?: number): Promise<void>; …` | `src/worker.ts:919` |
@@ -1285,18 +1286,18 @@ Source: `src/worker.ts`
 | `WinUIWorkerApplicationHost` | interface | `WinUIWorkerApplicationHost` | `src/worker.ts:180` |
 | `WinUIWorkerAppWindow` | interface | `WinUIWorkerAppWindow` | `src/worker.ts:154` |
 | `WinUIWorkerClosingArgs` | interface | `WinUIWorkerClosingArgs` | `src/worker.ts:150` |
-| `WinUIWorkerHostStatus` | interface | `import("<repo>/src/runtime/worker-session").WinUIWorkerHostStatus` | `src/runtime/worker-session.ts:77` |
+| `WinUIWorkerHostStatus` | interface | `import("<repo>/src/runtime/worker-session").WinUIWorkerHostStatus` | `src/runtime/worker-session.ts:80` |
 | `WinUIWorkerMountedApp` | interface | `WinUIWorkerMountedApp<Window, AppWindow, ProjectionScope>` | `src/worker.ts:231` |
 | `WinUIWorkerRenderedContext` | interface | `WinUIWorkerRenderedContext<Window, AppWindow, ProjectionScope>` | `src/worker.ts:204` |
 | `WinUIWorkerRenderedHooks` | interface | `WinUIWorkerRenderedHooks` | `src/worker.ts:220` |
-| `WinUIWorkerRenderedRuntimeOptions` | interface | `import("<repo>/src/runtime/worker-session").WinUIWorkerRenderedRuntimeOptions` | `src/runtime/worker-session.ts:153` |
-| `WinUIWorkerRuntime` | interface | `WinUIWorkerRuntime<State, Data, Patch, Command, Event>` | `src/runtime/worker-session.ts:189` |
+| `WinUIWorkerRenderedRuntimeOptions` | interface | `import("<repo>/src/runtime/worker-session").WinUIWorkerRenderedRuntimeOptions` | `src/runtime/worker-session.ts:154` |
+| `WinUIWorkerRuntime` | interface | `WinUIWorkerRuntime<State, Data, Patch, Command, Event>` | `src/runtime/worker-session.ts:188` |
 | `WinUIWorkerRuntimeCleanup` | type | `WinUIWorkerRuntimeCleanup` | `src/worker.ts:322` |
-| `WinUIWorkerRuntimeData` | interface | `WinUIWorkerRuntimeData<State>` | `src/runtime/worker-session.ts:38` |
-| `WinUIWorkerRuntimeDispatcherQueue` | interface | `import("<repo>/src/runtime/worker-session").WinUIWorkerRuntimeDispatcherQueue` | `src/runtime/worker-session.ts:94` |
-| `WinUIWorkerRuntimeHotReloadMessage` | interface | `import("<repo>/src/runtime/worker-session").WinUIWorkerRuntimeHotReloadMessage` | `src/runtime/worker-session.ts:98` |
+| `WinUIWorkerRuntimeData` | interface | `WinUIWorkerRuntimeData<State>` | `src/runtime/worker-session.ts:41` |
+| `WinUIWorkerRuntimeDispatcherQueue` | interface | `import("<repo>/src/runtime/worker-session").WinUIWorkerRuntimeDispatcherQueue` | `src/runtime/worker-session.ts:97` |
+| `WinUIWorkerRuntimeHotReloadMessage` | interface | `import("<repo>/src/runtime/worker-session").WinUIWorkerRuntimeHotReloadMessage` | `src/runtime/worker-session.ts:102` |
 | `WinUIWorkerStage` | type | `WinUIWorkerStage` | `src/worker.ts:258` |
-| `WinUIWorkerStatePort` | interface | `import("<repo>/src/runtime/worker-session").WinUIWorkerStatePort` | `src/runtime/worker-session.ts:33` |
+| `WinUIWorkerStatePort` | interface | `import("<repo>/src/runtime/worker-session").WinUIWorkerStatePort` | `src/runtime/worker-session.ts:36` |
 | `WinUIWorkerWindow` | interface | `WinUIWorkerWindow` | `src/worker.ts:164` |
 
 ## `dynwinrt-jsx/jsx-runtime`

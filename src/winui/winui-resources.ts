@@ -43,15 +43,7 @@ interface FrameworkElement {
   requestedTheme?: unknown
   actualTheme?: unknown
   dispatcherQueue?: {
-    createTimer(): {
-      interval: { duration: bigint }
-      isRepeating: boolean
-      onTick(
-        callback: (sender: unknown, args: unknown) => void,
-      ): (() => void) | void
-      start(): void
-      stop(): void
-    }
+    tryEnqueue?(callback: () => void): boolean
   }
   onLoaded?(
     callback: (sender: unknown, args: unknown) => void,
@@ -67,6 +59,16 @@ interface AccessibilitySettings {
 
 interface AccessibilitySettingsConstructor {
   new (): AccessibilitySettings
+}
+
+interface UISettings {
+  onColorValuesChanged(
+    callback: (sender: unknown, args: unknown) => void,
+  ): (() => void) | void
+}
+
+interface UISettingsConstructor {
+  new (): UISettings
 }
 
 interface ResourceDictionaryConstructor {
@@ -91,6 +93,7 @@ interface EnumType {
 
 export interface WinUIResourceBindings {
   readonly AccessibilitySettings?: AccessibilitySettingsConstructor
+  readonly UISettings?: UISettingsConstructor
   readonly Application?: ApplicationType
   readonly ApplicationTheme?: EnumType
   readonly ElementTheme?: EnumType
@@ -482,6 +485,31 @@ function getResourceDictionaries(
   return dictionaries
 }
 
+function isInSubtree(
+  candidate: object,
+  ancestor: object,
+  sameWinrtObject: SameWinrtObjectComparator | undefined,
+): boolean {
+  const visited: object[] = []
+  let current: unknown = candidate
+  while (
+    isObject(current) &&
+    !hasVisitedObject(visited, current, sameWinrtObject)
+  ) {
+    if (sameProjectedObject(current, ancestor, sameWinrtObject)) {
+      return true
+    }
+    visited.push(current)
+    current = (current as FrameworkElement).parent
+  }
+  return false
+}
+
+interface ResourceListenerEntry {
+  readonly target: object
+  readonly callback: () => void
+}
+
 function normalizeOverrides(value: unknown): WinUIResourceOverrides {
   if (!isObject(value) || Array.isArray(value) || isResourceReference(value)) {
     throw new TypeError('resourceOverrides must be an object keyed by resource name.')
@@ -521,25 +549,32 @@ export function createWinUIResourceRuntime(
       : (key) => key
 
   let accessibilitySettings: AccessibilitySettings | undefined
-  let highContrastTimer:
-    | ReturnType<
-        NonNullable<FrameworkElement['dispatcherQueue']>['createTimer']
-      >
+  let uiSettings: UISettings | undefined
+  let uiSettingsSubscription: (() => void) | undefined
+  let observationDispatcherQueue:
+    | NonNullable<FrameworkElement['dispatcherQueue']>
     | undefined
-  let highContrastTimerSubscription: (() => void) | undefined
-  let lastHighContrast: boolean | undefined
-  const allListeners = new Set<() => void>()
-  const themeListeners = new Set<() => void>()
+  let observationGeneration = 0
+  let colorValuesChangeQueued = false
+  const allListeners = new Set<ResourceListenerEntry>()
+  const themeListeners = new Set<ResourceListenerEntry>()
 
-  const notifyAll = () => {
-    for (const callback of [...allListeners]) {
-      callback()
+  const notifySubtree = (rootTarget: object) => {
+    for (const entry of [...allListeners]) {
+      if (
+        allListeners.has(entry) &&
+        isInSubtree(entry.target, rootTarget, sameWinrtObject)
+      ) {
+        entry.callback()
+      }
     }
   }
 
   const notifyThemeListeners = () => {
-    for (const callback of [...themeListeners]) {
-      callback()
+    for (const entry of [...themeListeners]) {
+      if (themeListeners.has(entry)) {
+        entry.callback()
+      }
     }
   }
 
@@ -550,97 +585,145 @@ export function createWinUIResourceRuntime(
     return accessibilitySettings
   }
 
-  const ensureHighContrastObservation = (target: object) => {
-    if (highContrastTimer || themeListeners.size === 0) {
+  const ensureSystemThemeObservation = (target: object) => {
+    if (themeListeners.size === 0 || !bindings.UISettings) {
       return
     }
-    const settings = getAccessibilitySettings()
-    const dispatcherQueue =
-      (target as FrameworkElement).dispatcherQueue
-    if (!settings || !dispatcherQueue) {
+    let capturedDispatcherQueue:
+      | NonNullable<FrameworkElement['dispatcherQueue']>
+      | undefined
+    if (!observationDispatcherQueue) {
+      const dispatcherQueue =
+        (target as FrameworkElement).dispatcherQueue
+      if (typeof dispatcherQueue?.tryEnqueue === 'function') {
+        observationDispatcherQueue = dispatcherQueue
+        capturedDispatcherQueue = dispatcherQueue
+      }
+    }
+    if (uiSettings) {
       return
     }
-    lastHighContrast = settings.highContrast
-    const createdTimer = dispatcherQueue.createTimer()
+    let createdUiSettings: UISettings | undefined
+    const generation = observationGeneration
+    const handleColorValuesChanged = () => {
+      if (
+        generation !== observationGeneration ||
+        !uiSettings ||
+        themeListeners.size === 0
+      ) {
+        return
+      }
+      getAccessibilitySettings()?.highContrast
+      notifyThemeListeners()
+    }
     let subscription: (() => void) | undefined
     try {
-      createdTimer.interval = { duration: 2_500_000n }
-      createdTimer.isRepeating = true
-      const unsubscribe = createdTimer.onTick(() => {
-        const current = getAccessibilitySettings()?.highContrast
+      createdUiSettings = new bindings.UISettings()
+      const unsubscribe = createdUiSettings.onColorValuesChanged(() => {
         if (
-          current !== undefined &&
-          current !== lastHighContrast
+          generation !== observationGeneration ||
+          !uiSettings ||
+          themeListeners.size === 0
         ) {
-          lastHighContrast = current
-          notifyThemeListeners()
+          return
         }
+        const dispatcherQueue = observationDispatcherQueue
+        if (dispatcherQueue?.tryEnqueue) {
+          if (colorValuesChangeQueued) {
+            return
+          }
+          colorValuesChangeQueued = true
+          let queued = false
+          try {
+            queued = dispatcherQueue.tryEnqueue(() => {
+              if (generation !== observationGeneration) {
+                return
+              }
+              colorValuesChangeQueued = false
+              handleColorValuesChanged()
+            })
+          }
+          catch {
+            if (generation === observationGeneration) {
+              colorValuesChangeQueued = false
+            }
+            return
+          }
+          if (!queued && generation === observationGeneration) {
+            colorValuesChangeQueued = false
+          }
+          return
+        }
+        handleColorValuesChanged()
       })
       if (typeof unsubscribe === 'function') {
         subscription = unsubscribe
       }
-      createdTimer.start()
-      highContrastTimer = createdTimer
-      highContrastTimerSubscription = subscription
+      uiSettings = createdUiSettings
+      uiSettingsSubscription = subscription
     }
     catch (error) {
       let rollbackError: unknown
       try {
-        createdTimer.stop()
+        subscription?.()
       }
       catch (failure) {
         rollbackError = failure
       }
-      try {
-        subscription?.()
-      }
-      catch (failure) {
-        rollbackError ??= failure
-      }
-      const timerReleaseError = releaseResourceObject(
-        createdTimer,
+      const uiSettingsReleaseError = releaseResourceObject(
+        createdUiSettings,
         releaseProjected,
       )
-      rollbackError ??= timerReleaseError
+      rollbackError ??= uiSettingsReleaseError
+      if (capturedDispatcherQueue) {
+        observationDispatcherQueue = undefined
+        const dqReleaseError = releaseResourceObject(
+          capturedDispatcherQueue,
+          releaseProjected,
+        )
+        rollbackError ??= dqReleaseError
+      }
       if (rollbackError !== undefined) {
         throw new AggregateError(
           [error, rollbackError],
-          'High contrast timer setup and rollback both failed.',
+          'System theme observer setup and rollback both failed.',
         )
       }
       throw error
     }
   }
 
-  const releaseHighContrastObservation = () => {
+  const releaseSystemThemeObservation = () => {
     if (themeListeners.size !== 0) {
       return
     }
-    const timer = highContrastTimer
-    const subscription = highContrastTimerSubscription
+    observationGeneration += 1
+    colorValuesChangeQueued = false
+    const currentUiSettings = uiSettings
+    const subscription = uiSettingsSubscription
+    const dispatcherQueue = observationDispatcherQueue
     const settings = accessibilitySettings
-    highContrastTimer = undefined
-    highContrastTimerSubscription = undefined
-    lastHighContrast = undefined
+    uiSettings = undefined
+    uiSettingsSubscription = undefined
+    observationDispatcherQueue = undefined
     accessibilitySettings = undefined
     let firstError: unknown
-    try {
-      timer?.stop()
-    }
-    catch (error) {
-      firstError = error
-    }
     try {
       subscription?.()
     }
     catch (error) {
-      firstError ??= error
+      firstError = error
     }
-    const timerReleaseError = releaseResourceObject(
-      timer,
+    const uiSettingsReleaseError = releaseResourceObject(
+      currentUiSettings,
       releaseProjected,
     )
-    firstError ??= timerReleaseError
+    firstError ??= uiSettingsReleaseError
+    const dispatcherQueueReleaseError = releaseResourceObject(
+      dispatcherQueue,
+      releaseProjected,
+    )
+    firstError ??= dispatcherQueueReleaseError
     const settingsReleaseError = releaseResourceObject(
       settings,
       releaseProjected,
@@ -811,9 +894,13 @@ export function createWinUIResourceRuntime(
       callback,
       kind,
     ) => {
-      allListeners.add(callback)
+      const entry: ResourceListenerEntry = {
+        target,
+        callback,
+      }
+      allListeners.add(entry)
       if (kind === 'theme') {
-        themeListeners.add(callback)
+        themeListeners.add(entry)
       }
       const unsubscribes: Array<() => void> = []
       let active = true
@@ -822,8 +909,8 @@ export function createWinUIResourceRuntime(
           return
         }
         active = false
-        allListeners.delete(callback)
-        themeListeners.delete(callback)
+        allListeners.delete(entry)
+        themeListeners.delete(entry)
         let firstError: unknown
         for (const unsubscribe of unsubscribes.reverse()) {
           try {
@@ -834,7 +921,7 @@ export function createWinUIResourceRuntime(
           }
         }
         try {
-          releaseHighContrastObservation()
+          releaseSystemThemeObservation()
         }
         catch (error) {
           firstError ??= error
@@ -858,7 +945,7 @@ export function createWinUIResourceRuntime(
           if (typeof actualThemeChanged === 'function') {
             unsubscribes.push(actualThemeChanged)
           }
-          ensureHighContrastObservation(target)
+          ensureSystemThemeObservation(target)
         }
       }
       catch (error) {
@@ -1088,7 +1175,7 @@ export function createWinUIResourceRuntime(
     state.currentValues = resolved
     state.source = overrides
     if (inputChanged) {
-      notifyAll()
+      notifySubtree(target)
     }
   }
 

@@ -12,7 +12,6 @@ import {
   defineWinUIApp,
   getRendererHeartbeatSharedState,
   rendererHeartbeatSharedStateIndex,
-  type FileHotReloadFileSystem,
   type RendererHeartbeat,
 } from 'dynwinrt-jsx/worker'
 import * as WinUIBindings from '#winapp/bindings'
@@ -74,7 +73,6 @@ export function runDashboardApplication(
     postStartupStage,
   } = options
   const loader = createDashboardAppLoader()
-  const fileSystem = require('node:fs') as FileHotReloadFileSystem
   const diagnosticBuffer = createDiagnosticBuffer({
     maxRecords: 500,
   })
@@ -338,9 +336,8 @@ export function runDashboardApplication(
           }
           const hotReloadController =
             createDashboardHotReload({
-              statePath: workerData.hotStatePath,
+              enabled: workerData.hotReloadEnabled,
               dispatcherQueue: window.dispatcherQueue,
-              fileSystem,
               renderHandle,
               context,
               model,
@@ -350,31 +347,26 @@ export function runDashboardApplication(
           if (hotReloadController) {
             postStartupStage('hot-session-created')
           }
-          let statusTimer:
-            | ReturnType<
-                typeof window.dispatcherQueue.createTimer
-              >
-            | undefined
-          let statusTimerSubscription:
-            | (() => void)
-            | undefined
-          let statusTimerStopped = false
-          let statusTimerUnsubscribed = false
-          if (!workerData.heartbeatEnabled) {
-            statusTimer =
-              window.dispatcherQueue.createTimer()
-            statusTimer.interval = { duration: 2_500_000n }
-            statusTimer.isRepeating = true
-            statusTimerSubscription =
-              statusTimer.onTick(refreshHostDiagnostics)
-            try {
-              statusTimer.start()
+          let hostStatusDisposed = false
+          const handleHostStatusMessage = (
+            raw: unknown,
+          ) => {
+            if (
+              hostStatusDisposed ||
+              typeof raw !== 'object' ||
+              raw === null ||
+              (raw as { type?: unknown }).type !==
+                'host-status'
+            ) {
+              return
             }
-            catch (error) {
-              statusTimerSubscription()
-              throw error
-            }
+            window.dispatcherQueue.tryEnqueue(() => {
+              if (!hostStatusDisposed) {
+                refreshHostDiagnostics()
+              }
+            })
           }
+          parentPort.on('message', handleHostStatusMessage)
           const heartbeatController =
             workerData.heartbeatEnabled
               ? createRendererHeartbeatController({
@@ -420,34 +412,15 @@ export function runDashboardApplication(
                 }
               }
               attempt(() => hotReloadController?.dispose())
-              if (statusTimer && !statusTimerStopped) {
-                try {
-                  statusTimer.stop()
-                  statusTimerStopped = true
+              attempt(() => {
+                if (!hostStatusDisposed) {
+                  hostStatusDisposed = true
+                  parentPort.off(
+                    'message',
+                    handleHostStatusMessage,
+                  )
                 }
-                catch (error) {
-                  firstError ??= error
-                }
-              }
-              if (
-                statusTimerSubscription &&
-                !statusTimerUnsubscribed
-              ) {
-                try {
-                  statusTimerSubscription()
-                  statusTimerUnsubscribed = true
-                }
-                catch (error) {
-                  firstError ??= error
-                }
-              }
-              if (
-                statusTimerStopped &&
-                statusTimerUnsubscribed
-              ) {
-                statusTimer = undefined
-                statusTimerSubscription = undefined
-              }
+              })
               attempt(() => heartbeatController?.dispose())
               if (firstError !== undefined) {
                 throw firstError

@@ -52,8 +52,21 @@ void runtime.run({
       reloaded = runtime.loadModule(true)
     }
     let cleanupAttempts = 0
+    let pushedStatus = null
+    let hostStatusResolve
+    const hostStatusReceived = workerData.expectHostStatusPush
+      ? new Promise((resolve) => {
+          hostStatusResolve = resolve
+        })
+      : Promise.resolve()
+    let enqueueCalls = 0
     const hooks = runtime.createRenderedHooks({
       dispatcherQueue: {
+        tryEnqueue(callback) {
+          enqueueCalls += 1
+          callback()
+          return true
+        },
         createTimer() {
           throw new Error('Timer should not be created.')
         },
@@ -61,6 +74,19 @@ void runtime.run({
       renderer: {},
       renderHandle: {},
       load: () => null,
+      ...(workerData.expectHostStatusPush
+        ? {
+            onHostStatus(status) {
+              if (status.exportRevision > 0n) {
+                pushedStatus = {
+                  exportRevision: Number(status.exportRevision),
+                  exportStatus: Number(status.exportStatus),
+                }
+                hostStatusResolve()
+              }
+            },
+          }
+        : {}),
       beforeDispose() {
         cleanupAttempts += 1
         if (cleanupAttempts === 1) {
@@ -68,6 +94,32 @@ void runtime.run({
         }
       },
     })
+    if (workerData.expectHostStatusPush) {
+      runtime.requestInspectorExport({
+        enabled: false,
+        timestamp: Date.now(),
+        diagnostics: {
+          nativeCreated: 0,
+          nativeDisposed: 0,
+          activeNative: 0,
+          componentsMounted: 0,
+          componentsDisposed: 0,
+          activeComponents: 0,
+          listEntriesCreated: 0,
+          listEntriesReused: 0,
+        },
+        nodes: [],
+        reactive: {
+          rootScopeIds: [],
+          scopes: [],
+          observers: [],
+          dependencies: [],
+        },
+        subscriptions: [],
+        operations: [],
+      })
+      await hostStatusReceived
+    }
     try {
       hooks.disposeBeforeRender()
       return 1
@@ -84,6 +136,12 @@ void runtime.run({
         module: loaded.value,
         reloadedModule: reloaded?.value,
         cleanupAttempts,
+        ...(workerData.expectHostStatusPush
+          ? {
+              pushedStatus,
+              enqueueCalls,
+            }
+          : {}),
       },
     })
     return 0

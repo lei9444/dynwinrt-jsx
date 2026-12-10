@@ -69,7 +69,7 @@ export interface BenchmarkOptions {
   readonly editsPerSecond: number
   readonly iterations: number
   readonly reps: number
-  readonly inspectorMode: 'full' | 'minimal'
+  readonly inspectorMode: 'off' | 'minimal' | 'full'
   readonly cellBindingMode: 'split' | 'grouped'
 }
 

@@ -461,6 +461,43 @@ preserves a row scope while its key remains stable.
   (`WinUIIconDescriptor`), and `NativePropertyProps` supports optional upstream
   `__writableProps` companion declarations.
 
+## v2 event-driven runtime & opt-in inspector
+
+- **Event-driven system theme / High Contrast refresh**: `winui-resources`
+  replaces the 250ms `DispatcherQueueTimer` polling loop with native
+  `Windows.UI.ViewManagement.UISettings.onColorValuesChanged`, marshalling
+  callbacks back to the UI thread through `dispatcherQueue.tryEnqueue()`. Add
+  `UISettings` under `Windows.UI.ViewManagement` in `additionalWinmds` when
+  generating WinUI bindings; namespaces without `UISettings` degrade gracefully
+  without polling.
+- **Subtree-local `resourceOverrides`**: Updating `resourceOverrides` on an
+  element now notifies only resource bindings on that element and its
+  descendants (`isInSubtree` using `sameProjectedObject`) instead of globally
+  notifying every resource-bound element in the application.
+- **Event-driven IPC hot reload & host status**:
+  - `defineWinUIHost()` replaces 100ms `fs.watchFile` + temp JSON files
+    (`hotStatePath`) with debounced `fs.watch` (`debounceMs`, default 50ms) and
+    pushes `hot-reload`, `hot-build-error`, and `host-status` messages directly
+    to the Worker via `worker.postMessage()`. `WinUIHostWorkerContext` and
+    `WinUIWorkerRuntimeData` now expose `hotReloadEnabled: boolean` instead of
+    `hotStatePath`.
+  - `dynwinrt-jsx/worker` replaces `createFileHotReloadController()` (which
+    polled `fs.existsSync`/`fs.readFileSync` every 250ms) with
+    `createHotReloadController({ port, dispatcherQueue, ... })` driven by
+    `MessagePort` push + `dispatcherQueue.tryEnqueue()`.
+  - `createWinUIWorkerRuntime()` removes the 250ms `SharedArrayBuffer` polling
+    timer (`hostStatusIntervalDuration` and `hotReloadIntervalDuration`) and
+    delivers `onHostStatus` updates via pushed IPC messages +
+    `dispatcherQueue.tryEnqueue()`.
+- **Opt-in `RendererInspectorRuntime`**: Inspector recording now defaults to
+  `enabled: false` for zero hot-path overhead (no `Date.now()`,
+  `Object.freeze()`, node/subscription tracking, or operation log allocations).
+  Pass `inspector: { enabled: true, ... }` to opt into full recording. When
+  disabled, `renderer.inspector.enabled` is `false` and
+  `renderer.inspector.snapshot()` returns a clean disabled snapshot (`enabled:
+  false` with live `diagnostics` counters and empty `nodes`, `reactive`,
+  `subscriptions`, and `operations`).
+
 ## Compatibility with `@microsoft/dynwinrt` `0.1.0-preview.25`
 
 - `NativeValueForProperty` widens asymmetric WinRT property setters (accepting

@@ -1867,18 +1867,7 @@ export function installWinUIWindowLifecycle(
   }
 }
 
-export interface FileHotReloadMessage {
-  readonly type?: string
-  readonly version?: number
-  readonly message?: string
-}
-
-export interface FileHotReloadFileSystem {
-  existsSync(path: string): boolean
-  readFileSync(path: string, encoding: 'utf8'): string
-}
-
-export interface FileHotReloadTimer {
+export interface RendererHeartbeatTimer {
   interval: {
     duration: bigint
   }
@@ -1888,12 +1877,12 @@ export interface FileHotReloadTimer {
   stop(): void
 }
 
-export interface FileHotReloadDispatcherQueue {
-  createTimer(): FileHotReloadTimer
+export interface RendererHeartbeatDispatcherQueue {
+  createTimer(): RendererHeartbeatTimer
 }
 
 export interface RendererHeartbeatOptions {
-  readonly dispatcherQueue: FileHotReloadDispatcherQueue
+  readonly dispatcherQueue: RendererHeartbeatDispatcherQueue
   readonly renderer: Renderer
   readonly onHeartbeat: (
     heartbeat: RendererHeartbeat,
@@ -2021,38 +2010,60 @@ export function createRendererHeartbeatController(
   }
 }
 
-export interface FileHotReloadOptions {
-  readonly statePath: string | null
-  readonly dispatcherQueue: FileHotReloadDispatcherQueue
-  readonly fileSystem: FileHotReloadFileSystem
+export interface HotReloadMessage {
+  readonly type?: string
+  readonly version?: number
+  readonly changedFiles?: readonly string[]
+  readonly message?: string
+}
+
+export interface HotReloadMessagePort {
+  on(
+    type: 'message',
+    listener: (message: unknown) => void,
+  ): unknown
+  off(
+    type: 'message',
+    listener: (message: unknown) => void,
+  ): unknown
+}
+
+export interface HotReloadDispatcherQueue {
+  tryEnqueue(callback: () => void): boolean
+}
+
+export interface HotReloadControllerOptions {
+  readonly port: HotReloadMessagePort
+  readonly dispatcherQueue?: HotReloadDispatcherQueue
   readonly renderHandle: RenderHandle
-  readonly load: (message: FileHotReloadMessage) => Child
+  readonly load: (message: HotReloadMessage) => Child
   readonly fallback?: (error: unknown) => Child
   readonly beforeReload?: (
-    message: FileHotReloadMessage,
+    message: HotReloadMessage,
   ) => void
   readonly onReload?: (version: number) => void
   readonly onError: (error: unknown, version: number) => void
-  readonly onPollError?: (
-    error: unknown,
-    version: number,
-  ) => void
-  readonly intervalDuration?: bigint
 }
 
-export interface FileHotReloadController {
+export interface HotReloadController {
   readonly version: number
   readonly disposed: boolean
   dispose(): void
 }
 
-export function createFileHotReloadController(
-  options: FileHotReloadOptions,
-): FileHotReloadController | undefined {
-  if (!options.statePath) {
-    return undefined
+function isHotReloadMessage(
+  value: unknown,
+): value is HotReloadMessage {
+  if (typeof value !== 'object' || value === null) {
+    return false
   }
+  const type = (value as { type?: unknown }).type
+  return type === 'hot-reload' || type === 'hot-build-error'
+}
 
+export function createHotReloadController(
+  options: HotReloadControllerOptions,
+): HotReloadController {
   const session: HotReloadSession = createHotReloadSession(
     options.renderHandle,
     {
@@ -2061,29 +2072,17 @@ export function createFileHotReloadController(
       onError: options.onError,
     },
   )
-  const timer = options.dispatcherQueue.createTimer()
-  timer.interval = {
-    duration: options.intervalDuration ?? 2_500_000n,
-  }
-  timer.isRepeating = true
   let disposed = false
 
-  const handleTick = () => {
-    if (
-      disposed ||
-      !options.fileSystem.existsSync(options.statePath!)
-    ) {
+  const applyMessage = (message: HotReloadMessage) => {
+    if (disposed) {
       return
     }
-
     try {
-      const message = JSON.parse(
-        options.fileSystem.readFileSync(
-          options.statePath!,
-          'utf8',
-        ),
-      ) as FileHotReloadMessage
-      const version = message.version ?? 0
+      const version =
+        typeof message.version === 'number'
+          ? message.version
+          : 0
       if (version <= session.version) {
         return
       }
@@ -2091,32 +2090,43 @@ export function createFileHotReloadController(
       void session.reload(version, () => options.load(message))
     }
     catch (error) {
-      ;(options.onPollError ?? options.onError)(
-        error,
-        session.version,
-      )
+      options.onError(error, session.version)
     }
   }
 
-  const timerSubscription = timer.onTick(handleTick)
+  const handleMessage = (raw: unknown) => {
+    if (disposed || !isHotReloadMessage(raw)) {
+      return
+    }
+    const message = raw
+    if (options.dispatcherQueue) {
+      try {
+        const queued =
+          options.dispatcherQueue.tryEnqueue(() => {
+            applyMessage(message)
+          })
+        if (!queued && !disposed) {
+          options.onError(
+            new Error(
+              'Hot reload update could not be queued on the UI dispatcher.',
+            ),
+            session.version,
+          )
+        }
+      }
+      catch (error) {
+        options.onError(error, session.version)
+      }
+      return
+    }
+    applyMessage(message)
+  }
+
   try {
-    timer.start()
+    options.port.on('message', handleMessage)
   }
   catch (error) {
-    let cleanupError: unknown
-    try {
-      timerSubscription()
-    }
-    catch (failure) {
-      cleanupError = failure
-    }
     session.dispose()
-    if (cleanupError !== undefined) {
-      throw new AggregateError(
-        [error, cleanupError],
-        'Hot reload timer failed to start and roll back.',
-      )
-    }
     throw error
   }
 
@@ -2135,8 +2145,7 @@ export function createFileHotReloadController(
 
       let firstError: unknown
       for (const cleanup of [
-        () => timer.stop(),
-        timerSubscription,
+        () => options.port.off('message', handleMessage),
         () => session.dispose(),
       ]) {
         try {
@@ -2182,7 +2191,7 @@ export function createWinUIWorkerRuntime<
     Event
   >(options, {
     createHotReload:
-      createFileHotReloadController,
+      createHotReloadController,
     createHeartbeat:
       createRendererHeartbeatController,
   })
