@@ -1,7 +1,6 @@
 import {
   computed,
   signal,
-  type RefObject,
 } from 'dynwinrt-jsx'
 import {
   Orientation,
@@ -10,17 +9,11 @@ import {
 } from '#winapp/bindings'
 import {
   type AppContext,
-  type NumberBoxInstance,
-  type SliderInstance,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
 
 export function SliderPage(context: AppContext) {
-  const basicSlider: RefObject<SliderInstance> = { current: null }
-  const rangeSlider: RefObject<SliderInstance> = { current: null }
-  const tickSlider: RefObject<SliderInstance> = { current: null }
-  const verticalSlider: RefObject<SliderInstance> = { current: null }
   const basicValue = signal(25)
   const rangeValue = signal(800)
   const minimum = signal(500)
@@ -31,15 +24,13 @@ export function SliderPage(context: AppContext) {
   const verticalValue = signal(0)
   const snapToTicks = signal(true)
 
-  const updateNumber = (
-    sender: NumberBoxInstance,
+  const commitNumber = (
+    next: number,
     current: { value: number },
     isValid: (value: number) => boolean,
     beforeCommit?: (value: number) => void,
   ) => {
-    const next = sender.value
     if (!Number.isFinite(next) || !isValid(next)) {
-      sender.value = current.value
       return
     }
     beforeCommit?.(next)
@@ -47,15 +38,12 @@ export function SliderPage(context: AppContext) {
     context.model.recordInteraction()
   }
 
-  const update = (
-    slider: RefObject<SliderInstance>,
+  const commitSlider = (
     value: { value: number },
+    next: number,
   ) => {
-    const next = slider.current?.value
-    if (next !== undefined && next !== value.value) {
-      value.value = next
-      context.model.recordInteraction()
-    }
+    value.value = next
+    context.model.recordInteraction()
   }
 
   return (
@@ -69,26 +57,25 @@ export function SliderPage(context: AppContext) {
       <SampleCard
         automationId="GalleryBasicInputSliderSample"
         title="Basic value"
-        description="ValueChanged reads the native value into a signal."
+        description="Controlled onValueChange keeps the signal synchronized without manual refs."
         code={`
 const value = signal(25)
 <UI.Slider
   value={value}
   minimum={0}
   maximum={100}
-  onValueChanged={() => value.value = slider.current?.value ?? value.value}
+  onValueChange={(next) => { value.value = next }}
 />
         `}
       >
         <UI.StackPanel spacing={10}>
           <UI.Slider
             automationId="GalleryBasicInputSliderControl"
-            ref={basicSlider}
             header="Volume"
             value={basicValue}
             minimum={0}
             maximum={100}
-            onValueChanged={() => update(basicSlider, basicValue)}
+            onValueChange={(next) => commitSlider(basicValue, next)}
           />
           <UI.TextBlock
             text={computed(
@@ -107,19 +94,19 @@ const value = signal(25)
   maximum={maximum}
   stepFrequency={stepFrequency}
   smallChange={smallChange}
+  onValueChange={(next) => { rangeValue.value = next }}
 />
         `}
       >
         <UI.StackPanel spacing={10}>
           <UI.Slider
-            ref={rangeSlider}
             header="Control header"
             value={rangeValue}
             minimum={minimum}
             maximum={maximum}
             stepFrequency={stepFrequency}
             smallChange={smallChange}
-            onValueChanged={() => update(rangeSlider, rangeValue)}
+            onValueChange={(next) => commitSlider(rangeValue, next)}
           />
           <UI.TextBlock
             text={computed(() => `Value: ${rangeValue.value}`)}
@@ -129,14 +116,14 @@ const value = signal(25)
               header="Minimum"
               value={minimum}
               minWidth={160}
-              onValueChanged={(sender) =>
-                updateNumber(
-                  sender,
+              onValueChange={(next) =>
+                commitNumber(
+                  next,
                   minimum,
-                  (next) => next < maximum.value,
-                  (next) => {
-                    if (rangeValue.value < next) {
-                      rangeValue.value = next
+                  (candidate) => candidate < maximum.value,
+                  (candidate) => {
+                    if (rangeValue.value < candidate) {
+                      rangeValue.value = candidate
                     }
                   },
                 )
@@ -146,14 +133,14 @@ const value = signal(25)
               header="Maximum"
               value={maximum}
               minWidth={160}
-              onValueChanged={(sender) =>
-                updateNumber(
-                  sender,
+              onValueChange={(next) =>
+                commitNumber(
+                  next,
                   maximum,
-                  (next) => next > minimum.value,
-                  (next) => {
-                    if (rangeValue.value > next) {
-                      rangeValue.value = next
+                  (candidate) => candidate > minimum.value,
+                  (candidate) => {
+                    if (rangeValue.value > candidate) {
+                      rangeValue.value = candidate
                     }
                   },
                 )
@@ -164,11 +151,11 @@ const value = signal(25)
               value={stepFrequency}
               minimum={1}
               minWidth={160}
-              onValueChanged={(sender) =>
-                updateNumber(
-                  sender,
+              onValueChange={(next) =>
+                commitNumber(
+                  next,
                   stepFrequency,
-                  (next) => next > 0,
+                  (candidate) => candidate > 0,
                 )
               }
             />
@@ -177,11 +164,11 @@ const value = signal(25)
               value={smallChange}
               minimum={1}
               minWidth={160}
-              onValueChanged={(sender) =>
-                updateNumber(
-                  sender,
+              onValueChange={(next) =>
+                commitNumber(
+                  next,
                   smallChange,
-                  (next) => next > 0,
+                  (candidate) => candidate > 0,
                 )
               }
             />
@@ -193,16 +180,17 @@ const value = signal(25)
         description="TickFrequency, StepFrequency, and SnapsTo configure discrete values."
         code={`
 <UI.Slider
+  value={tickValue}
   tickFrequency={20}
   stepFrequency={10}
   tickPlacement={TickPlacement.Outside}
   snapsTo={SliderSnapsTo.Ticks}
+  onValueChange={(next) => { tickValue.value = next }}
 />
         `}
       >
         <UI.StackPanel spacing={10}>
           <UI.Slider
-            ref={tickSlider}
             value={tickValue}
             minimum={0}
             maximum={100}
@@ -214,15 +202,12 @@ const value = signal(25)
                 ? SliderSnapsTo.Ticks
                 : SliderSnapsTo.StepValues,
             )}
-            onValueChanged={() => update(tickSlider, tickValue)}
+            onValueChange={(next) => commitSlider(tickValue, next)}
           />
           <UI.CheckBox
             isChecked={snapToTicks}
-            onChecked={() => {
-              snapToTicks.value = true
-            }}
-            onUnchecked={() => {
-              snapToTicks.value = false
+            onIsCheckedChange={(next) => {
+              snapToTicks.value = next === true
             }}
           >
             Snap to ticks
@@ -243,15 +228,16 @@ const value = signal(25)
         code={`
 <UI.Slider
   orientation={Orientation.Vertical}
+  value={verticalValue}
   minimum={-50}
   maximum={50}
   tickFrequency={10}
+  onValueChange={(next) => { verticalValue.value = next }}
 />
         `}
       >
         <UI.StackPanel spacing={10}>
           <UI.Slider
-            ref={verticalSlider}
             automationName="Vertical slider"
             orientation={Orientation.Vertical}
             value={verticalValue}
@@ -261,9 +247,7 @@ const value = signal(25)
             tickPlacement={TickPlacement.Outside}
             height={220}
             width={100}
-            onValueChanged={() =>
-              update(verticalSlider, verticalValue)
-            }
+            onValueChange={(next) => commitSlider(verticalValue, next)}
           />
           <UI.TextBlock
             text={computed(() => `Value: ${verticalValue.value}`)}

@@ -1,36 +1,41 @@
 import {
   createControls,
+  runApp,
   thickness,
   type Child,
-  createWinUIAsyncCleanup,
-  createWinUICleanup,
-  defineWinUIApp,
 } from 'dynwinrt-jsx'
 import {
+  createWinUIAsyncCleanup,
+  createWinUICleanup,
   createWinUIWorkerRuntime,
+  workerRuntimePlugin,
   type WinUIWorkerHostStatus,
   type WinUIWorkerRuntimeHotReloadMessage,
 } from 'dynwinrt-jsx/host'
+import { ownProjected } from 'dynwinrt-jsx/native'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {
-  ApplicationTheme,
   AppNotificationManager,
   DispatchingDispatcherQueuePriority as DispatcherQueuePriority,
   StackPanel,
   TextBlock,
   TextWrapping,
   TitleBarHeightOption,
-  TitleBarTheme,
 } from '#winapp/bindings'
 import {
   createAppModel,
+  type AppModel,
   type AppState,
 } from './app-model'
 import { isAppState } from './app-state'
-import { createAppNotificationOwner } from './app-notification-owner'
+import {
+  createAppNotificationOwner,
+  type AppNotificationOwner,
+} from './app-notification-owner'
 import {
   createGallerySecondaryWindowManager,
+  type GallerySecondaryWindowManager,
 } from './secondary-window-manager'
 import type { AppContext } from './app'
 
@@ -84,75 +89,139 @@ const errorTree = (error: unknown): Child => (
   </FallbackUI.StackPanel>
 )
 
-const app = defineWinUIApp({
+let galleryModel: AppModel | undefined
+let galleryContext: AppContext | undefined
+let galleryNotifications: AppNotificationOwner | undefined
+let gallerySecondaryWindows: GallerySecondaryWindowManager | undefined
+let galleryDisposeAfterRender: (() => void) | undefined
+let galleryBeforeCloseAsync: (() => Promise<void>) | undefined
+let lastTimeoutCount = 0n
+let lastExportRevision = 0n
+
+const refreshHostDiagnostics = (
+  status: WinUIWorkerHostStatus | null = runtime.readHostStatus(),
+) => {
+  if (!status || !galleryModel) {
+    return
+  }
+  if (
+    status.timeoutCount > lastTimeoutCount &&
+    status.timeoutAt > 0n
+  ) {
+    lastTimeoutCount = status.timeoutCount
+    galleryModel.heartbeatTimedOut(Number(status.timeoutAt))
+  }
+  if (
+    status.acknowledgedSequence > 0n &&
+    status.acknowledgedAt >= status.timeoutAt
+  ) {
+    galleryModel.heartbeatAcknowledged(
+      Number(status.acknowledgedSequence),
+      Number(status.acknowledgedAt),
+      status.timeoutCount > 0n,
+    )
+  }
+  if (status.exportRevision > lastExportRevision) {
+    lastExportRevision = status.exportRevision
+    if (status.exportStatus === 1n) {
+      galleryModel.inspectorExported(
+        runtime.inspectorExportPath ?? 'inspector snapshot',
+      )
+    }
+    else if (status.exportStatus === -1n) {
+      galleryModel.inspectorExportFailed(
+        'The Host could not write the snapshot.',
+      )
+    }
+  }
+}
+
+void runApp({
   bindings: WinUIBindings,
   runtime: WinUIRuntime,
+  title: 'dynwinrt-jsx Gallery',
+  size: { width: 1280, height: 820 },
+  theme: workerData.initialState.darkTheme ? 'dark' : 'light',
+  extendsContentIntoTitleBar: true,
+  backdrop: 'mica',
   rendererOptions: {
     inspector: {
       enabled: true,
     },
   },
-  initializeRuntime() {
-    return WinUIRuntime.enterRoApartment(0)
+  configureWindow({ appWindow }) {
+    const titleBar = ownProjected(appWindow.titleBar)
+    titleBar.preferredHeightOption = TitleBarHeightOption.Tall
   },
-  configureWindow({
-    bindings,
-    releaseProjected,
-    window,
-  }) {
-    let application:
-      | typeof bindings.Application.current
-      | undefined
-    let configuredAppWindow:
-      | typeof window.appWindow
-      | undefined
-    let titleBar:
-      | typeof window.appWindow.titleBar
-      | undefined
-    try {
-      window.extendsContentIntoTitleBar = true
-      application = bindings.Application.current
-      application.requestedTheme =
-        workerData.initialState.darkTheme
-          ? ApplicationTheme.Dark
-          : ApplicationTheme.Light
-      window.title = 'dynwinrt-jsx Gallery'
-      configuredAppWindow = window.appWindow
-      configuredAppWindow.resize({
-        width: 1280,
-        height: 820,
-      })
-      titleBar = configuredAppWindow.titleBar
-      titleBar.preferredTheme =
-        workerData.initialState.darkTheme
-          ? TitleBarTheme.Dark
-          : TitleBarTheme.Light
-      titleBar.preferredHeightOption =
-        TitleBarHeightOption.Tall
-    }
-    finally {
-      releaseProjected(
-        titleBar,
-        configuredAppWindow,
-        application,
-      )
-    }
-  },
-  mount({
-    bindings,
+  plugins: [
+    workerRuntimePlugin({
+      runtime,
+      fallback: errorTree,
+      beforeReload(message) {
+        if (galleryModel) {
+          galleryModel.hotStatus.value =
+            message.type === 'hot-build-error'
+              ? 'build error'
+              : 'reloading'
+        }
+      },
+      load(message: WinUIWorkerRuntimeHotReloadMessage) {
+        if (message.type === 'hot-build-error') {
+          throw new Error(
+            message.message ?? 'TypeScript build failed.',
+          )
+        }
+        return loadApp(true).renderApp(galleryContext!)
+      },
+      onReload(version, { renderer }) {
+        if (galleryModel) {
+          galleryModel.hotStatus.value = 'ready'
+          galleryModel.hotVersion.value = version
+          galleryModel.lastError.value = null
+          galleryModel.diagnostics.value = renderer.diagnostics
+        }
+      },
+      onReloadError(error, version) {
+        if (galleryModel) {
+          galleryModel.hotStatus.value = 'error'
+          galleryModel.hotVersion.value = version
+          galleryModel.lastError.value =
+            error instanceof Error
+              ? error.stack ?? error.message
+              : String(error)
+        }
+      },
+      onHeartbeat(heartbeat) {
+        galleryModel?.heartbeatSent(
+          heartbeat.sequence,
+          heartbeat.sentAt,
+          heartbeat.snapshot,
+        )
+      },
+      onHeartbeatError(error) {
+        if (galleryModel) {
+          galleryModel.lastError.value =
+            error instanceof Error
+              ? error.stack ?? error.message
+              : String(error)
+        }
+      },
+      onHostStatus: refreshHostDiagnostics,
+      beforeDispose() {
+        galleryModel?.heartbeatDisabled()
+      },
+    }),
+  ],
+  root({
     window,
     renderer,
     createProjectedOwner,
-    ownProjected,
+    ownProjected: contextOwnProjected,
     createProjected,
   }) {
-    window.systemBackdrop =
-      new bindings.MicaBackdrop()
-    const appNotifications =
-      createAppNotificationOwner({
-        getManager: () =>
-          AppNotificationManager.default_,
-      })
+    const appNotifications = createAppNotificationOwner({
+      getManager: () => AppNotificationManager.default_,
+    })
     const secondaryWindows =
       createGallerySecondaryWindowManager(renderer)
     const model = createAppModel(
@@ -162,182 +231,66 @@ const app = defineWinUIApp({
     if (!workerData.heartbeatEnabled) {
       model.heartbeatDisabled()
     }
+    galleryNotifications = appNotifications
+    gallerySecondaryWindows = secondaryWindows
+    galleryModel = model
 
-    let lastTimeoutCount = 0n
-    let lastExportRevision = 0n
-    const refreshHostDiagnostics = (
-      status:
-        WinUIWorkerHostStatus | null =
-          runtime.readHostStatus(),
-    ) => {
-      if (!status) {
-        return
-      }
-      if (
-        status.timeoutCount > lastTimeoutCount &&
-        status.timeoutAt > 0n
-      ) {
-        lastTimeoutCount = status.timeoutCount
-        model.heartbeatTimedOut(
-          Number(status.timeoutAt),
-        )
-      }
-      if (
-        status.acknowledgedSequence > 0n &&
-        status.acknowledgedAt >=
-          status.timeoutAt
-      ) {
-        model.heartbeatAcknowledged(
-          Number(status.acknowledgedSequence),
-          Number(status.acknowledgedAt),
-          status.timeoutCount > 0n,
-        )
-      }
-      if (
-        status.exportRevision >
-          lastExportRevision
-      ) {
-        lastExportRevision =
-          status.exportRevision
-        if (status.exportStatus === 1n) {
-          model.inspectorExported(
-            runtime.inspectorExportPath ??
-              'inspector snapshot',
-          )
-        }
-        else if (status.exportStatus === -1n) {
-          model.inspectorExportFailed(
-            'The Host could not write the snapshot.',
-          )
-        }
-      }
-    }
     const context: AppContext = {
       model,
       renderer,
       window,
       appNotifications,
       secondaryWindows,
-      shellCapabilities:
-        workerData.shellCapabilities,
+      shellCapabilities: workerData.shellCapabilities,
       createProjectedOwner,
-      ownProjected,
+      ownProjected: contextOwnProjected,
       createProjected,
       refreshDiagnostics() {
-        model.updateInspection(
-          renderer.inspector.snapshot(),
-        )
+        model.updateInspection(renderer.inspector.snapshot())
       },
       exportDiagnostics() {
         model.inspectorExportStatus.value =
           `Export requested: ${
-            runtime.inspectorExportPath ??
-            'Host evidence path'
+            runtime.inspectorExportPath ?? 'Host evidence path'
           }`
         runtime.requestInspectorExport(
           renderer.inspector.snapshot(),
         )
       },
     }
+    galleryContext = context
 
-    let tree: Child
+    galleryDisposeAfterRender = createWinUICleanup([
+      () => gallerySecondaryWindows?.dispose(),
+      () => galleryModel?.dispose(),
+    ], 'Gallery synchronous cleanup failed.')
+    galleryBeforeCloseAsync = createWinUIAsyncCleanup([
+      () => galleryNotifications?.dispose(),
+      () => gallerySecondaryWindows?.disposeAsync(
+        (callback) =>
+          window.dispatcherQueue.tryEnqueue(
+            DispatcherQueuePriority.Low,
+            callback,
+          ),
+      ),
+    ], 'Gallery asynchronous cleanup failed.')
+
     try {
-      tree = loadApp(false).renderApp(context)
+      return loadApp(false).renderApp(context)
     }
     catch (error) {
-      tree = errorTree(error)
-    }
-
-    const disposeAfterRender =
-      createWinUICleanup([
-        () => secondaryWindows.dispose(),
-        () => model.dispose(),
-      ], 'Gallery synchronous cleanup failed.')
-    const beforeCloseAsync =
-      createWinUIAsyncCleanup([
-        () => appNotifications.dispose(),
-        () => secondaryWindows.disposeAsync(
-          (callback) =>
-            window.dispatcherQueue.tryEnqueue(
-              DispatcherQueuePriority.Low,
-              callback,
-            ),
-        ),
-      ], 'Gallery asynchronous cleanup failed.')
-
-    return {
-      child: tree,
-      beforeClose() {
-        bridge.set(model.snapshot('closed'))
-      },
-      beforeCloseAsync,
-      disposeAfterRender,
-      afterRender({ renderHandle }) {
-        return runtime.createRenderedHooks({
-          dispatcherQueue:
-            window.dispatcherQueue,
-          renderer,
-          renderHandle,
-          fallback: errorTree,
-          beforeReload(message) {
-            model.hotStatus.value =
-              message.type === 'hot-build-error'
-                ? 'build error'
-                : 'reloading'
-          },
-          load(
-            message:
-              WinUIWorkerRuntimeHotReloadMessage,
-          ) {
-            if (
-              message.type ===
-                'hot-build-error'
-            ) {
-              throw new Error(
-                message.message ??
-                'TypeScript build failed.',
-              )
-            }
-            return loadApp(true).renderApp(context)
-          },
-          onReload(version) {
-            model.hotStatus.value = 'ready'
-            model.hotVersion.value = version
-            model.lastError.value = null
-            model.diagnostics.value =
-              renderer.diagnostics
-          },
-          onReloadError(error, version) {
-            model.hotStatus.value = 'error'
-            model.hotVersion.value = version
-            model.lastError.value =
-              error instanceof Error
-                ? error.stack ?? error.message
-                : String(error)
-          },
-          onHeartbeat(heartbeat) {
-            model.heartbeatSent(
-              heartbeat.sequence,
-              heartbeat.sentAt,
-              heartbeat.snapshot,
-            )
-          },
-          onHeartbeatError(error) {
-            model.lastError.value =
-              error instanceof Error
-                ? error.stack ?? error.message
-                : String(error)
-          },
-          onHostStatus:
-            refreshHostDiagnostics,
-          beforeDispose() {
-            model.heartbeatDisabled()
-          },
-        })
-      },
+      return errorTree(error)
     }
   },
-  ...runtime.appCallbacks,
+  beforeClose() {
+    if (galleryModel) {
+      bridge.set(galleryModel.snapshot('closed'))
+    }
+  },
+  beforeCloseAsync() {
+    return galleryBeforeCloseAsync?.()
+  },
+  disposeAfterRender() {
+    galleryDisposeAfterRender?.()
+  },
 })
-
-void runtime.run(app)

@@ -6,7 +6,7 @@ const test = require('node:test')
 const {
   createWinUIAsyncCleanup,
   createWinUICleanup,
-} = require('../dist')
+} = require('../dist/host.js')
 
 test('synchronous cleanup continues and retries failures', () => {
   const calls = []

@@ -11,7 +11,7 @@ import {
   type WinUIThickness,
 } from './winui'
 import { theme, type WinUIBrushResource } from './theme'
-import type { ThemeResourceReference } from './resource'
+import type { ThemeResourceReference } from '../renderer/resource'
 import type { WinUIResourceOverrides } from './winui-resources'
 
 export type StyleValues<Props extends object> = {

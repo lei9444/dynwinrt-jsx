@@ -60,9 +60,9 @@ void runApp({
 
 | Entry point | Normal use |
 |---|---|
-| `dynwinrt-jsx` | Signals, control flow, WinUI controls (`createWinUIControls`), theming/resources, router, `runApp`, `defineWinUIApp` |
-| `dynwinrt-jsx/host` | `defineWinUIHost`, `StateBridge`, persistence, host evidence, worker host primitives |
-| `dynwinrt-jsx/native` | Low-level `Renderer`, `createRenderer`, `native()`, `adapter`, projected ownership, Composition |
+| `dynwinrt-jsx` | Signals, control flow, WinUI controls (`createWinUIControls`), theming/resources, router, `runApp` |
+| `dynwinrt-jsx/host` | `defineWinUIHost`, `StateBridge`, persistence, host evidence, `workerRuntimePlugin`, Worker host primitives |
+| `dynwinrt-jsx/native` | Low-level `Renderer`, `createRenderer`, `createWinUIRendererPreset`, `defineWinUIApp`, `native()`, `adapter`, standalone `create*Control` factories, secondary windows, projected ownership, Composition |
 | `dynwinrt-jsx/diagnostics` | `RendererInspector`, `inspectReactiveScopes`, structured diagnostics, heartbeat & evidence |
 
 ## Create an app
@@ -224,11 +224,10 @@ handles Worker heartbeat, inspector-export, diagnostics-export, timeout, and
 final-evidence messages with atomic writes and pushes host-status updates to
 the Worker over IPC.
 
-Worker entry points can launch minimal apps with one `runApp()` call (plus optional `hotReloadPlugin()`, `stateBridgePlugin()`, and `persistencePlugin()`), or compose full multi-process apps with `defineWinUIApp()` and `dynwinrt-jsx/host` primitives:
+Worker entry points launch both minimal and full multi-process apps with `runApp()` (composing `workerRuntimePlugin()`, `hotReloadPlugin()`, `stateBridgePlugin()`, or `persistencePlugin()`), while `defineWinUIApp()` remains available from `dynwinrt-jsx/native` for custom low-level renderer wiring:
 
 ```ts
 import {
-  defineWinUIApp,
   hotReloadPlugin,
   persistencePlugin,
   runApp,
@@ -239,7 +238,9 @@ import {
   createWinUIWorkerRuntime,
   installWinUIWindowLifecycle,
   runWinUIWorkerApp,
+  workerRuntimePlugin,
 } from 'dynwinrt-jsx/host'
+import { defineWinUIApp } from 'dynwinrt-jsx/native'
 ```
 
 `runApp()` is the zero-boilerplate entry point for single-file WinUI apps and minimal Workers:
@@ -757,7 +758,8 @@ const UI = createWinUIControls(WinUIBindings)
 
 Standalone factories such as `createGridControl()`, `createComboBoxControl()`,
 `createListViewControl()`, `createNavigationViewControl()`, and
-`createItemsRepeaterControl()` remain available for custom wiring.
+`createItemsRepeaterControl()` remain available from `dynwinrt-jsx/native` for
+custom wiring.
 
 Add `RowDefinition` and `ColumnDefinition` from
 `Microsoft.UI.Xaml.Controls` to the application's

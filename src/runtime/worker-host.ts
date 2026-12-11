@@ -23,7 +23,7 @@ import {
 } from './window-lifecycle'
 import type {
   ProjectedReleaseCallback,
-} from './projected-owner'
+} from '../renderer/projected-owner'
 import {
   createWinUIWorkerRuntimeBase,
   type CreateWinUIWorkerRuntimeOptions,

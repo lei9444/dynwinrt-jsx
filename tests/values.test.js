@@ -10,10 +10,12 @@ const {
   createBitmapIcon,
   createFontFamily,
   createSolidColorBrush,
+} = require('../dist/index.js')
+const {
   createReferenceBoxing,
   boxNullable,
   unboxReference,
-} = require('../dist/index.js')
+} = require('../dist/native.js')
 
 class TestUri {
   constructor(a, b) {

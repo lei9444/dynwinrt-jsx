@@ -2,18 +2,18 @@
 
 ## Progressive package entry points
 
-The complete `dynwinrt-jsx` root remains supported. New applications can use
-focused additive entry points:
+`dynwinrt-jsx` exposes four consolidated entry points (plus `./jsx-runtime` and
+`./jsx-dev-runtime`):
 
 ```ts
-import { signal, For } from 'dynwinrt-jsx/core'
-import { createControls } from 'dynwinrt-jsx/controls'
-import { thickness, styles } from 'dynwinrt-jsx/winui'
+import { signal, For, createWinUIControls, runApp, thickness, styles } from 'dynwinrt-jsx'
+import { defineWinUIHost, createWinUIWorkerRuntime, workerRuntimePlugin } from 'dynwinrt-jsx/host'
+import { createRenderer, native, adapter, ownProjected, useProjected } from 'dynwinrt-jsx/native'
+import { createDiagnosticChannel, inspectReactiveScopes } from 'dynwinrt-jsx/diagnostics'
 ```
 
-Advanced APIs are grouped under `dynwinrt-jsx/native` and structured
-diagnostics under `dynwinrt-jsx/diagnostics`. Host and Worker entry points are
-unchanged. No existing root import must be rewritten.
+The earlier `/core`, `/controls`, `/winui`, and `/worker` subpaths were
+consolidated into these four entry points in v2.
 
 Additional compatible ergonomics:
 
@@ -611,7 +611,7 @@ preserves a row scope while its key remains stable.
     `deferredPropertyAssignments` and its flush flag from module-level globals
     onto per-`Renderer` instance state.
   - `twoWay()` (`src/core/binding.ts`) reuses `ChangeEchoSuppressor`
-    (`src/renderer/change-echo.ts`) so coalesced, out-of-order, or mismatched
+    (`src/core/change-echo.ts`) so coalesced, out-of-order, or mismatched
     native events discard superseded writes cleanly instead of shifting only
     the queue head.
 - **Binding pruner AST fix**: `examples/dashboard/scripts/prune-winrt-bindings.js`
@@ -619,4 +619,49 @@ preserves a row scope while its key remains stable.
   tags, cross-file UI exports, `runApp` `ui` destructuring, custom overrides,
   and built-in control companion bindings, and automatically passes native ESM
   bindings through untouched for `esbuild` tree-shaking.
+
+## v2 architecture convergence & root entrypoint slimming
+
+- **Strict 4-layer unidirectional DAG**: Source modules now enforce
+  `core ← renderer ← winui ← runtime` with an automated test in
+  `tests/api-entrypoints.test.js`. WinUI-specific JSX attached properties and
+  property value conversions live in `src/winui/native-extensions.ts` via
+  TypeScript declaration merging on `src/renderer/native.ts`.
+- **Declarative WinUI control descriptors**: Built-in WinUI control adapters are
+  defined as declarative data tables in `src/winui/control-descriptors.ts` and
+  shared by `createWinUIControls()` and `createListViewControl()`.
+- **Unified `runApp()` + Host/Worker protocol**:
+  - `src/runtime/worker-protocol.ts` provides shared Host ↔ Worker protocol
+    types and `readWorkerHostStatus()` / `resetWorkerExportStatus()` /
+    `parseWorkerHostStatus()` / `isWorkerHostStatusMessage()` from
+    `dynwinrt-jsx/host`.
+  - `runApp()` accepts `theme`, `extendsContentIntoTitleBar`, `controls`, and
+    `exitOnComplete`, and supports `beforeStart`, `onDispose`, and
+    `handlesHostReporting` on `RunAppPlugin`.
+  - `workerRuntimePlugin()` (exported from `dynwinrt-jsx/host`) integrates
+    `createWinUIWorkerRuntime()` directly with `runApp()`. `templates/winui`,
+    `examples/dashboard`, and `examples/gallery` now all launch via `runApp()`.
+- **Unified projected ownership & `twoWay()` echo fix**:
+  - `configureWindow()` runs inside a transient reactive scope with
+    `provideProjectedScope()`, so `ownProjected()` and `useProjected()` work
+    during window setup and release in LIFO order automatically.
+  - `createProjectedOwnership()` delegates to the active child
+    `ProjectedLifetimeScope` when called inside a mounted reactive scope.
+  - `twoWay()` no longer leaves stale pending entries after non-echoing
+    user write-backs while still suppressing synchronous/clamped echoes.
+- **Root entrypoint slimming (389 → 248 symbols, still 4 entrypoints)**:
+  - Standalone control factories (`createGridControl`,
+    `createNavigationViewControl`, `createListViewControl`,
+    `createComboBoxControl`, `createPivotControl`, `createSelectorBarControl`,
+    `createItemsRepeaterControl`, `createVirtualizedItemsControl`),
+    `defineWinUIApp`, `createWinUIRendererPreset`,
+    `createSecondaryWindowManager`, `bindWindowOwner`, `getWindowHandle`,
+    `boxNullable`, `unboxReference`, `createReferenceBoxing`, and low-level
+    `Native*` / `WinUI*Props` detail types are now exported from
+    `dynwinrt-jsx/native`.
+  - `createWinUICleanup` and `createWinUIAsyncCleanup` are exported from
+    `dynwinrt-jsx/host`.
+  - `DynWinRTRuntime` and related runtime loader interfaces are exported from
+    `dynwinrt-jsx/host` and `dynwinrt-jsx/native`.
+
 

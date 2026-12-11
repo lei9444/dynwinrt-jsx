@@ -19,12 +19,12 @@ import {
 } from '../core/reactive'
 import {
   type ResourceReference,
-} from '../winui/resource'
+} from './resource'
 import {
   provideProjectedScope,
   type ProjectedLifetimeScopeLike,
   type ProjectedReleaseCallback,
-} from '../runtime/projected-owner'
+} from './projected-owner'
 import {
   Fragment,
   isDynamicNode,

@@ -11,31 +11,21 @@ import {
   VirtualFor,
   AsyncView,
   bind,
-  bindWindowOwner,
-  boxNullable,
   color,
   computed,
   cornerRadius,
   createBitmapIcon,
   createBitmapImage,
   createContext,
-  createComboBoxControl,
-  createPivotControl,
   createControls,
   createFocusTarget,
   createFontFamily,
-  createGridControl,
-  createItemsRepeaterControl,
-  createVirtualizedItemsControl,
   createAsyncAction,
   createLazyComponent,
-  createListViewControl,
   createListViewScrollTarget,
   createLastValueCoalescer,
   createNavigationHost,
   createNavigationItem,
-  createNavigationViewControl,
-  createReferenceBoxing,
   createRelativeUri,
   createRouter,
   createRouterNavigationHost,
@@ -43,20 +33,13 @@ import {
   defineRouteRegistry,
   createScrollViewerController,
   createScopedLastValueCoalescer,
-  createSecondaryWindowManager,
-  createSelectorBarControl,
   createSolidColorBrush,
   createStyleRecipe,
   createSymbolIcon,
   createTeachingTip,
   createUri,
-  createWinUIAsyncCleanup,
-  createWinUICleanup,
   createWinUIControls,
   createWinUIThemeController,
-  createWinUIRendererPreset,
-  defineWinUIApp,
-  getWindowHandle,
   gridLength,
   hotReloadPlugin,
   persistencePlugin,
@@ -79,7 +62,6 @@ import {
   useRouteState,
   useRouter,
   type Child,
-  type DefinedWinUIAppContext,
   type MaybeSignal,
   type ReadonlySignal,
   type ScrollViewerController,
@@ -87,28 +69,43 @@ import {
   type RouteDefinition,
   type RouterLocation,
   type RouterNavigationViewRouteHandle,
-  type WinUIAppBindingNamespace,
-  type WinUIRendererCapability,
   type WinUIGridLength,
-  type WinUIWorkerStage,
 } from 'dynwinrt-jsx'
 import {
   adapter,
+  bindWindowOwner,
+  boxNullable,
   capabilityAvailable,
   capabilityUnavailable,
   createCapabilityOwner,
+  createComboBoxControl,
   createCompositionFrameScheduler,
   createCompositionOwner,
+  createGridControl,
+  createItemsRepeaterControl,
+  createListViewControl,
   createNativeResourceOwner,
+  createNavigationViewControl,
+  createPivotControl,
   createProjectedOwnership,
   createProjectedValueOwner,
+  createReferenceBoxing,
   createRenderer as layeredCreateRenderer,
+  createSecondaryWindowManager,
+  createSelectorBarControl,
+  createVirtualizedItemsControl,
+  createWinUIRendererPreset,
+  defineWinUIApp,
+  getWindowHandle,
   mapCapability,
   native,
   ownProjectedValue,
   type Capability,
+  type DefinedWinUIAppContext,
   type NativePropertyPhase,
   type Renderer,
+  type WinUIAppBindingNamespace,
+  type WinUIRendererCapability,
 } from 'dynwinrt-jsx/native'
 import {
   createDiagnosticBuffer,
@@ -127,12 +124,17 @@ import {
   createJsonStateStore,
   createMessageTransport,
   createStateBridge,
+  createWinUIAsyncCleanup,
+  createWinUICleanup,
   createWinUIWorkerRuntime,
   defineWinUIHost,
   installWinUIWindowLifecycle,
+  readWorkerHostStatus,
   runWinUIWorkerApp,
+  workerRuntimePlugin,
   type WinUIWindowClosePhase,
   type WinUIWindowCloseState,
+  type WinUIWorkerStage,
 } from 'dynwinrt-jsx/host'
 
 const layeredChild: Child = For({
@@ -2855,7 +2857,9 @@ const CustomV2UI = layeredCreateWinUIControls(
 ;<CustomV2UI.CustomBadge />
 
 // v2 PR 6: Explicit DynWinRTRuntime injection and Window Close FSM types.
-import type { DynWinRTRuntime } from 'dynwinrt-jsx'
+import type { DynWinRTRuntime } from 'dynwinrt-jsx/native'
+void readWorkerHostStatus
+void workerRuntimePlugin
 
 const v2ExplicitRuntime: DynWinRTRuntime = {
   WinAppSdkInitializeOptions: { OnPackageIdentityNoop: 16 },
@@ -3001,6 +3005,66 @@ const composableTreeCheck: Child = (
   </>
 )
 void composableTreeCheck
+
+// Specialized WinUI Window bindings must remain compatible with all built-in RunApp plugins.
+declare class SpecializedWinUIAppWindow {
+  readonly id: { readonly value: bigint }
+  readonly titleBar: { preferredTheme: number; preferredHeightOption: number }
+  resize(size: { readonly width: number; readonly height: number }): void
+  onClosing(callback: (sender: unknown, args: { cancel: boolean }) => void): () => void
+}
+declare class SpecializedWinUIWindow {
+  title: string
+  content: unknown
+  systemBackdrop: unknown
+  extendsContentIntoTitleBar: boolean
+  readonly appWindow: SpecializedWinUIAppWindow
+  readonly dispatcherQueue: { tryEnqueue(callback: () => void): boolean }
+  onClosed(callback: () => void): () => void
+  activate(): void
+  close(): void
+}
+declare const specializedWinUIBindings: {
+  readonly Application: WinUIAppBindingNamespace['Application']
+  readonly Window: new () => SpecializedWinUIWindow
+  readonly StackPanel: new () => V2StackPanel
+  readonly createProjectedLifetimeScope: WinUIAppBindingNamespace['createProjectedLifetimeScope']
+  readonly releaseProjected: WinUIAppBindingNamespace['releaseProjected']
+}
+declare const specializedWorkerRuntime: ReturnType<
+  typeof createWinUIWorkerRuntime<{ count: number }>
+>
+const specializedRunAppPromise: Promise<number> = runApp({
+  bindings: specializedWinUIBindings,
+  runtime: v2ExplicitRuntime,
+  title: 'Specialized Window',
+  theme: 'dark',
+  extendsContentIntoTitleBar: true,
+  exitOnComplete: false,
+  plugins: [
+    workerRuntimePlugin({
+      runtime: specializedWorkerRuntime,
+      load: () => null,
+    }),
+    hotReloadPlugin({
+      load: () => null,
+    }),
+    stateBridgePlugin({
+      bridge: specializedWorkerRuntime.bridge,
+    }),
+    persistencePlugin({
+      path: 'C:\\app\\state.json',
+      defaultState: () => ({ count: 0 }),
+      validate: (value): value is { count: number } =>
+        typeof value === 'object' && value !== null,
+    }),
+  ],
+  root: ({ ui: SpecializedUI, window }) => {
+    window.title = 'Updated'
+    return <SpecializedUI.StackPanel spacing={12} />
+  },
+})
+void specializedRunAppPromise
 
 
 

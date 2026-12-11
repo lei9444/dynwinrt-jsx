@@ -1,7 +1,7 @@
 import {
   themeResource,
   type ThemeResourceReference,
-} from './resource'
+} from '../renderer/resource'
 
 export interface WinUIBrushResource {
   readonly __dynwinrtBrushResource: true

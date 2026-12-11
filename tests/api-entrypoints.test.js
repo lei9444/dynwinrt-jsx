@@ -54,7 +54,13 @@ test('consolidated API entrypoints expose their clean v2 responsibilities', () =
   assert.equal(typeof root.createRouter, 'function')
   assert.equal(typeof root.createControls, 'function')
   assert.equal(typeof root.createWinUIControls, 'function')
-  assert.equal(typeof root.createListViewControl, 'function')
+  assert.equal(root.createListViewControl, undefined)
+  assert.equal(root.createComboBoxControl, undefined)
+  assert.equal(root.createGridControl, undefined)
+  assert.equal(typeof nativeLayer.createListViewControl, 'function')
+  assert.equal(typeof nativeLayer.createComboBoxControl, 'function')
+  assert.equal(typeof nativeLayer.createGridControl, 'function')
+  assert.equal(typeof nativeLayer.createItemsRepeaterControl, 'function')
   assert.equal(typeof root.thickness, 'function')
   assert.equal(typeof root.staticResource, 'function')
   assert.equal(typeof root.symbolIcon, 'function')
@@ -64,7 +70,10 @@ test('consolidated API entrypoints expose their clean v2 responsibilities', () =
   assert.equal(typeof root.hotReloadPlugin, 'function')
   assert.equal(typeof root.stateBridgePlugin, 'function')
   assert.equal(typeof root.persistencePlugin, 'function')
-  assert.equal(typeof root.defineWinUIApp, 'function')
+  assert.equal(root.defineWinUIApp, undefined)
+  assert.equal(root.createWinUIRendererPreset, undefined)
+  assert.equal(root.createSecondaryWindowManager, undefined)
+  assert.equal(root.createWinUICleanup, undefined)
   assert.equal(root.createRenderer, undefined)
   assert.equal(root.defineWinUIHost, undefined)
   assert.equal(root.inspectReactiveScopes, undefined)
@@ -75,6 +84,9 @@ test('consolidated API entrypoints expose their clean v2 responsibilities', () =
   assert.equal(typeof host.createMessageTransport, 'function')
   assert.equal(typeof host.createJsonStateStore, 'function')
   assert.equal(typeof host.createWinUIWorkerRuntime, 'function')
+  assert.equal(typeof host.workerRuntimePlugin, 'function')
+  assert.equal(typeof host.readWorkerHostStatus, 'function')
+  assert.equal(typeof host.createWinUICleanup, 'function')
   assert.equal(typeof host.createHotReloadController, 'function')
   assert.equal(typeof host.installWinUIWindowLifecycle, 'function')
   assert.equal(typeof host.runWinUIWorkerApp, 'function')
@@ -82,6 +94,9 @@ test('consolidated API entrypoints expose their clean v2 responsibilities', () =
   // 3. Native entrypoint: low-level Renderer, native(), adapter, projected ownership
   assert.equal(typeof nativeLayer.Renderer, 'function')
   assert.equal(typeof nativeLayer.createRenderer, 'function')
+  assert.equal(typeof nativeLayer.createWinUIRendererPreset, 'function')
+  assert.equal(typeof nativeLayer.defineWinUIApp, 'function')
+  assert.equal(typeof nativeLayer.createSecondaryWindowManager, 'function')
   assert.equal(typeof nativeLayer.native, 'function')
   assert.equal(typeof nativeLayer.adapter, 'object')
   assert.equal(typeof nativeLayer.ownedPropertyValue, 'function')
@@ -137,4 +152,55 @@ test('WinUI controls resolve generated constructors lazily', async () => {
     () => UI.NotAControl,
     /is not a native constructor/,
   )
+})
+
+test('source modules preserve a strict unidirectional 4-layer DAG (core <- renderer <- winui <- runtime)', () => {
+  const srcRoot = path.join(__dirname, '..', 'src')
+  const layerOrder = {
+    core: 0,
+    renderer: 1,
+    winui: 2,
+    runtime: 3,
+  }
+  const importPattern =
+    /(?:from\s+['"](\.[^'"]+)['"]|import\s+['"](\.[^'"]+)['"])/g
+  const violations = []
+
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = path.join(dir, entry.name)
+      if (entry.isDirectory()) {
+        walk(fullPath)
+        continue
+      }
+      if (!entry.name.endsWith('.ts')) {
+        continue
+      }
+      const relative = path
+        .relative(srcRoot, fullPath)
+        .replaceAll('\\', '/')
+      if (!relative.includes('/')) {
+        continue
+      }
+      const sourceLayer = relative.split('/')[0]
+      const content = fs.readFileSync(fullPath, 'utf8')
+      for (const match of content.matchAll(importPattern)) {
+        const target = match[1] ?? match[2]
+        const resolved = path.posix.normalize(
+          path.posix.join(path.posix.dirname(relative), target),
+        )
+        const targetLayer = resolved.split('/')[0]
+        if (
+          sourceLayer in layerOrder &&
+          targetLayer in layerOrder &&
+          layerOrder[sourceLayer] < layerOrder[targetLayer]
+        ) {
+          violations.push(`${relative} -> ${resolved}`)
+        }
+      }
+    }
+  }
+
+  walk(srcRoot)
+  assert.deepEqual(violations, [])
 })

@@ -2,7 +2,7 @@ import {
   createNativeResourceOwner,
   type NativeResourceOwner,
   type NativeResourceOwnerOptions,
-} from '../runtime/native-resource'
+} from '../renderer/native-resource'
 
 export interface XamlAnimationTarget<
   Animation extends object,

@@ -2,7 +2,7 @@ import type {
   NativeAdapter,
   NativePropertyPhase,
 } from './adapters'
-import { ChangeEchoSuppressor } from './change-echo'
+import { ChangeEchoSuppressor } from '../core/change-echo'
 import {
   afterReactiveFlush,
   effect,
@@ -16,7 +16,7 @@ import {
 import {
   isResourceReference,
   type ResourceReference,
-} from '../winui/resource'
+} from './resource'
 import {
   replaceNativeCollection,
   requireNativeArray,

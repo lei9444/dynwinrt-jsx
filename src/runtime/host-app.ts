@@ -31,7 +31,7 @@ import {
   type DynWinRTRuntime,
   type WinAppSdkContextLike,
   type WinAppSdkEnterOptions,
-} from './dynwinrt-loader'
+} from '../renderer/dynwinrt-loader'
 
 interface HostFileWatcher {
   close(): void

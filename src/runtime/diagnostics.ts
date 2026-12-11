@@ -1,3 +1,9 @@
+import type {
+  RouterTransitionAction,
+  RouterTransitionEvent,
+  RouterTransitionPhase,
+  RouterTransitionTrigger,
+} from '../core/router'
 import type { RendererDiagnostics } from '../renderer/renderer'
 import type {
   RendererInspectionSnapshot,
@@ -120,36 +126,13 @@ export type RendererOwnershipCounts = Readonly<
   }
 >
 
-export type DiagnosticRoutePhase =
-  | 'requested'
-  | 'committing'
-  | 'completed'
-  | 'cancelled'
-  | 'failed'
+export type DiagnosticRoutePhase = RouterTransitionPhase
 
-export type DiagnosticRouteAction =
-  | 'push'
-  | 'replace'
-  | 'back'
-  | 'forward'
-  | 'up'
-  | 'synchronize'
+export type DiagnosticRouteAction = RouterTransitionAction
 
-export type DiagnosticRouteTrigger =
-  | 'programmatic'
-  | 'native'
-  | 'history'
-  | 'redirect'
+export type DiagnosticRouteTrigger = RouterTransitionTrigger
 
-export interface DiagnosticRouteEvent {
-  readonly transitionId: string
-  readonly phase: DiagnosticRoutePhase
-  readonly action: DiagnosticRouteAction
-  readonly trigger: DiagnosticRouteTrigger
-  readonly fromRoute: string | null
-  readonly toRoute: string
-  readonly reason?: string
-}
+export type DiagnosticRouteEvent = RouterTransitionEvent
 
 export type DiagnosticErrorDetail =
   | 'name'

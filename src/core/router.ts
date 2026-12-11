@@ -29,12 +29,40 @@ import {
   type CompiledRoute,
   type ResolvedRouteMatch,
 } from './router-matcher'
-import type {
-  DiagnosticChannel,
-  DiagnosticRouteAction,
-  DiagnosticRouteEvent,
-  DiagnosticRouteTrigger,
-} from '../runtime/diagnostics'
+export type RouterTransitionPhase =
+  | 'requested'
+  | 'committing'
+  | 'completed'
+  | 'cancelled'
+  | 'failed'
+
+export type RouterTransitionAction =
+  | 'push'
+  | 'replace'
+  | 'back'
+  | 'forward'
+  | 'up'
+  | 'synchronize'
+
+export type RouterTransitionTrigger =
+  | 'programmatic'
+  | 'native'
+  | 'history'
+  | 'redirect'
+
+export interface RouterTransitionEvent {
+  readonly transitionId: string
+  readonly phase: RouterTransitionPhase
+  readonly action: RouterTransitionAction
+  readonly trigger: RouterTransitionTrigger
+  readonly fromRoute: string | null
+  readonly toRoute: string
+  readonly reason?: string
+}
+
+export interface RouterDiagnosticsSink {
+  route(event: RouterTransitionEvent): void
+}
 
 export {
   parseRouterQuery,
@@ -136,12 +164,12 @@ export type RouterTarget = string | RouterPathTarget
 export interface RouterNavigationOptions<State = unknown> {
   readonly replace?: boolean
   readonly state?: State
-  readonly trigger?: DiagnosticRouteTrigger
+  readonly trigger?: RouterTransitionTrigger
 }
 
 export interface RouterUpOptions {
   readonly replace?: boolean
-  readonly trigger?: DiagnosticRouteTrigger
+  readonly trigger?: RouterTransitionTrigger
 }
 
 export interface RouterOptions<
@@ -157,9 +185,9 @@ export interface RouterOptions<
   readonly initialRouteParams?: Readonly<
     Record<string, string | number | boolean>
   >
-  readonly diagnostics?: DiagnosticChannel
+  readonly diagnostics?: RouterDiagnosticsSink
   readonly onTransition?: (
-    transition: DiagnosticRouteEvent,
+    transition: RouterTransitionEvent,
   ) => void
 }
 
@@ -184,7 +212,7 @@ export interface Router<
   readonly canGoForward: ReadonlySignal<boolean>
   readonly canGoUp: ReadonlySignal<boolean>
   readonly lastTransition: ReadonlySignal<
-    DiagnosticRouteEvent | null
+    RouterTransitionEvent | null
   >
   readonly disposed: boolean
   navigate(
@@ -420,7 +448,7 @@ export function createRouter<
       entries: entries.map(createLocation),
     })
     const lastTransition =
-      signal<DiagnosticRouteEvent | null>(null)
+      signal<RouterTransitionEvent | null>(null)
     const pathname = computed(() => location.value.pathname)
     const query = computed(() => location.value.query)
     const state = computed(() => location.value.state)
@@ -452,7 +480,7 @@ export function createRouter<
     }
 
     const publishTransition = (
-      transition: DiagnosticRouteEvent,
+      transition: RouterTransitionEvent,
     ) => {
       lastTransition.value = transition
       options.diagnostics?.route(transition)
@@ -460,14 +488,14 @@ export function createRouter<
     }
 
     const createTransition = (
-      phase: DiagnosticRouteEvent['phase'],
-      action: DiagnosticRouteAction,
-      trigger: DiagnosticRouteTrigger,
+      phase: RouterTransitionPhase,
+      action: RouterTransitionAction,
+      trigger: RouterTransitionTrigger,
       fromRoute: string | null,
       toRoute: string,
       transitionId: string,
       reason?: string,
-    ): DiagnosticRouteEvent => ({
+    ): RouterTransitionEvent => ({
       transitionId,
       phase,
       action,
@@ -543,8 +571,8 @@ export function createRouter<
 
     const transitionToEntry = (
       entry: HistoryEntry<State>,
-      action: DiagnosticRouteAction,
-      trigger: DiagnosticRouteTrigger,
+      action: RouterTransitionAction,
+      trigger: RouterTransitionTrigger,
       commitHistory: () => void,
     ) => {
       if (transitionInProgress) {

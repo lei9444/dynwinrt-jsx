@@ -1,19 +1,16 @@
 import {
   native,
-  setRef,
   type NativeComponentProps,
   type NativeConstructor,
-  type Ref,
   type RefObject,
 } from '../renderer/native'
 import { adapter } from '../renderer/adapters'
-import { ChangeEchoSuppressor } from '../renderer/change-echo'
 import {
-  readSignal,
   type MaybeSignal,
 } from '../core/reactive'
 import type { NativeCollection } from '../renderer/renderer'
-import { createVNode, type Child, type Component } from '../core/vnode'
+import type { Child, Component } from '../core/vnode'
+import { createControlledAdapter } from './control-descriptors'
 import type { Focusable } from './focus'
 import {
   coerceSelectedIndex,
@@ -57,11 +54,6 @@ export interface ListViewSelectionProps<
   onSelectedIndexChange?: (index: number, sender: Instance) => void
 }
 
-type ListViewSelectionChangedCallback<Instance> = (
-  sender: Instance,
-  ...args: unknown[]
-) => void
-
 export type ListViewProps<Instance extends ListViewInstance> =
   & NativeComponentProps<
       Instance,
@@ -73,29 +65,6 @@ export type ListViewProps<Instance extends ListViewInstance> =
   & ListViewSelectionProps<Instance>
 
 const maxPendingSelections = 8
-const pendingSelections = new WeakMap<
-  object,
-  ChangeEchoSuppressor<number>
->()
-
-function recordPendingSelection(instance: object, value: number): void {
-  let suppressor = pendingSelections.get(instance)
-  if (!suppressor) {
-    suppressor = new ChangeEchoSuppressor<number>({
-      mode: 'synchronous',
-      maxPending: maxPendingSelections,
-    })
-    pendingSelections.set(instance, suppressor)
-  }
-  suppressor.record(value)
-}
-
-function consumePendingSelectionEcho(
-  instance: object,
-  value: number,
-): boolean {
-  return pendingSelections.get(instance)?.consume(value) ?? false
-}
 
 export function createListViewControl<Instance extends ListViewInstance>(
   bindings: ListViewControlBindings<Instance>,
@@ -107,17 +76,14 @@ export function createListViewControl<Instance extends ListViewInstance>(
           label: 'ListView',
           maxPendingWrites: maxPendingSelections,
         })
-      : adapter.withPhase(
-          adapter.coercing<Instance>((value, instance) => {
-            const selectedIndex = coerceSelectedIndex(
-              value,
-              'ListView',
-            )
-            recordPendingSelection(instance, selectedIndex)
-            return selectedIndex
-          }),
-          'afterChildren',
-        )
+      : createControlledAdapter({
+          property: 'selectedIndex',
+          changeProperty: 'onSelectedIndexChange',
+          events: ['onSelectionChanged'],
+          phase: 'afterChildren',
+          coerce: (value) => coerceSelectedIndex(value, 'ListView'),
+          maxPendingWrites: maxPendingSelections,
+        })
 
   const RawListView = native<
     Instance,
@@ -131,70 +97,15 @@ export function createListViewControl<Instance extends ListViewInstance>(
         footer: adapter.slot<ListViewInstance>('footer'),
         selectedIndex: selectedIndexAdapter,
       },
+      children: adapter.collectionSlot<ListViewInstance>('items'),
     },
   )
 
-  const MountedListView = (props: ListViewProps<Instance>): Child => {
-    if (bindings.selectedIndexProperty !== undefined) {
-      return RawListView(props as NativeComponentProps<
-        Instance,
-        ListViewAdapterProps<Instance>
-      >)
-    }
-
-    const {
-      onSelectedIndexChange,
-      onSelectionChanged,
-      ref: userRef,
-      ...rest
-    } = props as ListViewProps<Instance> & {
-      ref?: Ref<Instance>
-      onSelectionChanged?: MaybeSignal<
-        ListViewSelectionChangedCallback<Instance>
-      >
-    }
-
-    let instance: Instance | null = null
-    const handleRef: Ref<Instance> = (value) => {
-      instance = value
-      setRef(userRef, value)
-    }
-
-    const handleControlledSelectionChanged = (current: Instance) => {
-      const next = current.selectedIndex
-      if (consumePendingSelectionEcho(current, next)) {
-        return
-      }
-      onSelectedIndexChange?.(next, current)
-    }
-    const handleSelectionChanged = (
-      sender: Instance,
-      ...args: unknown[]
-    ) => {
-      readSignal(onSelectionChanged)?.(sender, ...args)
-      handleControlledSelectionChanged(instance ?? sender)
-    }
-
-    return RawListView({
-      ...(rest as NativeComponentProps<
-        Instance,
-        ListViewAdapterProps<Instance>
-      >),
-      ref: handleRef,
-      ...(onSelectedIndexChange
-        ? { onSelectionChanged: handleSelectionChanged }
-        : onSelectionChanged === undefined
-          ? {}
-          : { onSelectionChanged }),
-    })
-  }
-
   return function ListView(props: ListViewProps<Instance>): Child {
-    return createVNode(
-      MountedListView,
-      props as ListViewProps<Instance> & Record<string, unknown>,
-      props.key ?? null,
-    )
+    return RawListView(props as NativeComponentProps<
+      Instance,
+      ListViewAdapterProps<Instance>
+    >)
   }
 }
 

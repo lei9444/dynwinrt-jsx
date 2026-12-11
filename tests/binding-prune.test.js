@@ -358,11 +358,13 @@ test('binding pruner retains controls accessed via createWinUIControls aliases, 
     'Button',
     'CheckBox',
     'ColumnDefinition',
+    'DesktopAcrylicBackdrop',
     'Grid',
     'MicaBackdrop',
     'RowDefinition',
     'StackPanel',
     'TextBlock',
+    'TitleBarTheme',
     'UnusedPicker',
   ]
   fs.writeFileSync(
@@ -479,6 +481,8 @@ test('binding pruner retains controls accessed via createWinUIControls aliases, 
   assert.equal(typeof loaded.ColumnDefinition, 'function')
   assert.equal(typeof loaded.CheckBox, 'function')
   assert.equal(typeof loaded.MicaBackdrop, 'function')
+  assert.equal(typeof loaded.DesktopAcrylicBackdrop, 'function')
+  assert.equal(typeof loaded.TitleBarTheme, 'function')
   assert.equal(loaded.UnusedPicker, undefined)
   assert.equal(
     fs.existsSync(

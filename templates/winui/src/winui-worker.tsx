@@ -1,20 +1,17 @@
 import {
   type Child,
   createWinUIControls,
+  runApp,
   thickness,
-  defineWinUIApp,
 } from 'dynwinrt-jsx'
 import { createDiagnosticChannel } from 'dynwinrt-jsx/diagnostics'
 import {
   createWinUIWorkerRuntime,
+  workerRuntimePlugin,
   type WinUIWorkerRuntimeHotReloadMessage,
 } from 'dynwinrt-jsx/host'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
-import {
-  ApplicationTheme,
-  TitleBarTheme,
-} from '#winapp/bindings'
 import {
   createAppModel,
   type AppState,
@@ -75,60 +72,71 @@ const errorTree = (error: unknown): Child => (
   </FallbackUI.StackPanel>
 )
 
-const app = defineWinUIApp({
+let appModel: ReturnType<typeof createAppModel> | undefined
+let appContext: AppContext | undefined
+
+void runApp({
   bindings: WinUIBindings,
   runtime: WinUIRuntime,
+  controls: FallbackUI,
+  title: 'dynwinrt-jsx',
+  theme: workerData.initialState.darkTheme ? 'dark' : 'light',
+  backdrop: 'mica',
   diagnostics,
-  initializeRuntime() {
-    return WinUIRuntime.enterRoApartment(0)
-  },
-  configureWindow({
-    bindings,
-    releaseProjected,
-    window,
-  }) {
-    const application = bindings.Application.current
-    try {
-      application.requestedTheme =
-        workerData.initialState.darkTheme
-          ? ApplicationTheme.Dark
-          : ApplicationTheme.Light
-    }
-    finally {
-      releaseProjected(application)
-    }
-    window.title = 'dynwinrt-jsx'
-    const configuredAppWindow = window.appWindow
-    try {
-      const titleBar = configuredAppWindow.titleBar
-      try {
-        titleBar.preferredTheme =
-          workerData.initialState.darkTheme
-            ? TitleBarTheme.Dark
-            : TitleBarTheme.Light
-      }
-      finally {
-        releaseProjected(titleBar)
-      }
-    }
-    finally {
-      releaseProjected(configuredAppWindow)
-    }
-  },
-  mount({
-    bindings,
+  plugins: [
+    workerRuntimePlugin({
+      runtime,
+      fallback: errorTree,
+      beforeReload(message) {
+        if (appModel) {
+          appModel.hotStatus.value =
+            message.type === 'hot-build-error'
+              ? 'build error'
+              : 'reloading'
+        }
+      },
+      load(
+        message: WinUIWorkerRuntimeHotReloadMessage,
+      ) {
+        if (message.type === 'hot-build-error') {
+          throw new Error(
+            message.message ?? 'TypeScript build failed.',
+          )
+        }
+        return loadApp(true).renderApp(appContext!)
+      },
+      onReload(version, { renderer }) {
+        if (appModel) {
+          appModel.hotStatus.value = 'ready'
+          appModel.hotVersion.value = version
+          appModel.lastError.value = null
+          appModel.diagnostics.value = renderer.diagnostics
+        }
+      },
+      onReloadError(error, version) {
+        if (appModel) {
+          appModel.hotStatus.value = 'error'
+          appModel.hotVersion.value = version
+          appModel.lastError.value =
+            error instanceof Error
+              ? error.stack ?? error.message
+              : String(error)
+        }
+      },
+    }),
+  ],
+  root({
     window,
     renderer,
     createProjectedOwner,
     ownProjected,
     createProjected,
   }) {
-    window.systemBackdrop =
-      new bindings.MicaBackdrop()
     const model = createAppModel(
       bridge,
       workerData.initialState,
     )
+    appModel = model
     const context: AppContext = {
       model,
       renderer,
@@ -137,73 +145,24 @@ const app = defineWinUIApp({
       ownProjected,
       createProjected,
       refreshDiagnostics() {
-        model.diagnostics.value =
-          renderer.diagnostics
+        model.diagnostics.value = renderer.diagnostics
       },
     }
+    appContext = context
 
-    let tree: Child
     try {
-      tree = loadApp(false).renderApp(context)
+      return loadApp(false).renderApp(context)
     }
     catch (error) {
-      tree = errorTree(error)
-    }
-
-    return {
-      child: tree,
-      beforeClose() {
-        bridge.set(model.snapshot('closed'))
-      },
-      disposeAfterRender: model.dispose,
-      afterRender({ renderHandle }) {
-        return runtime.createRenderedHooks({
-          dispatcherQueue:
-            window.dispatcherQueue,
-          renderer,
-          renderHandle,
-          fallback: errorTree,
-          beforeReload(message) {
-            model.hotStatus.value =
-              message.type === 'hot-build-error'
-                ? 'build error'
-                : 'reloading'
-          },
-          load(
-            message:
-              WinUIWorkerRuntimeHotReloadMessage,
-          ) {
-            if (
-              message.type ===
-                'hot-build-error'
-            ) {
-              throw new Error(
-                message.message ??
-                'TypeScript build failed.',
-              )
-            }
-            return loadApp(true).renderApp(context)
-          },
-          onReload(version) {
-            model.hotStatus.value = 'ready'
-            model.hotVersion.value = version
-            model.lastError.value = null
-            model.diagnostics.value =
-              renderer.diagnostics
-          },
-          onReloadError(error, version) {
-            model.hotStatus.value = 'error'
-            model.hotVersion.value = version
-            model.lastError.value =
-              error instanceof Error
-                ? error.stack ?? error.message
-                : String(error)
-          },
-        })
-      },
+      return errorTree(error)
     }
   },
-  ...runtime.appCallbacks,
+  beforeClose() {
+    if (appModel) {
+      bridge.set(appModel.snapshot('closed'))
+    }
+  },
+  disposeAfterRender() {
+    appModel?.dispose()
+  },
 })
-
-void runtime.run(app)

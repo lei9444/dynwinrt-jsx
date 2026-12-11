@@ -1,22 +1,21 @@
-import { type Child, defineWinUIApp } from 'dynwinrt-jsx'
+import { type Child, runApp } from 'dynwinrt-jsx'
 import {
   createDiagnosticBuffer,
   createDiagnosticChannel,
   createDiagnosticEvidenceBundle,
   createRendererHeartbeatController,
   getRendererHeartbeatSharedState,
-  rendererHeartbeatSharedStateIndex,
   type RendererHeartbeat,
 } from 'dynwinrt-jsx/diagnostics'
-import type { StateBridge } from 'dynwinrt-jsx/host'
+import {
+  isWorkerHostStatusMessage,
+  readWorkerHostStatus,
+  resetWorkerExportStatus,
+  type StateBridge,
+} from 'dynwinrt-jsx/host'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
-import {
-  ApplicationTheme,
-  MicaBackdrop,
-  TitleBarTheme,
-  XamlRoot,
-} from '#winapp/bindings'
+import type { XamlRoot } from '#winapp/bindings'
 import type {
   DashboardAppContext,
 } from '../dashboard-shell'
@@ -86,60 +85,65 @@ export function runDashboardApplication(
     workerData.heartbeatState,
   )
 
-  const app = defineWinUIApp({
+  let model: ReturnType<typeof createDashboardModel> | undefined
+  let unsubscribeDiagnostics: (() => void) | undefined
+  let context: DashboardAppContext | undefined
+  let nativeSelfTest: NativeSelfTest | undefined
+  let xamlRoot: XamlRoot | undefined
+  let lastTimeoutCount = 0n
+  let lastExportRevision = 0n
+
+  const refreshHostDiagnostics = () => {
+    const status = readWorkerHostStatus(heartbeatState)
+    if (!status || !model) {
+      return
+    }
+    if (
+      status.timeoutCount > lastTimeoutCount &&
+      status.timeoutAt > 0n
+    ) {
+      lastTimeoutCount = status.timeoutCount
+      model.heartbeatSummary.value =
+        `UI heartbeat timed out ${status.timeoutCount} time(s).`
+    }
+    if (
+      status.acknowledgedSequence > 0n &&
+      status.acknowledgedAt >= status.timeoutAt
+    ) {
+      model.heartbeatSummary.value =
+        `UI heartbeat ${status.acknowledgedSequence} acknowledged.` +
+        (status.timeoutCount > 0n ? ' Recovered.' : '')
+    }
+    if (status.exportRevision > lastExportRevision) {
+      lastExportRevision = status.exportRevision
+      model.diagnosticExportStatus.value =
+        status.exportStatus === 1n
+          ? `Diagnostics exported: ${workerData.diagnosticsExportPath}`
+          : 'Diagnostics export failed in the Host.'
+    }
+  }
+
+  return runApp({
     bindings: WinUIBindings,
     runtime: WinUIRuntime,
     initializeRuntime: false,
+    exitOnComplete: false,
+    title: 'DynWinRT JSX Workspace',
+    theme: workerData.initialState.darkTheme ? 'dark' : 'light',
+    backdrop: 'mica',
     diagnostics,
-    configureWindow({
-      bindings,
-      releaseProjected,
-      window,
-    }) {
-      let application:
-        | typeof bindings.Application.current
-        | undefined
-      let configuredAppWindow:
-        | typeof window.appWindow
-        | undefined
-      let titleBar:
-        | typeof window.appWindow.titleBar
-        | undefined
-      try {
-        application = bindings.Application.current
-        application.requestedTheme =
-          workerData.initialState.darkTheme
-            ? ApplicationTheme.Dark
-            : ApplicationTheme.Light
-        window.title = 'DynWinRT JSX Workspace'
-        configuredAppWindow = window.appWindow
-        titleBar = configuredAppWindow.titleBar
-        titleBar.preferredTheme =
-          workerData.initialState.darkTheme
-            ? TitleBarTheme.Dark
-            : TitleBarTheme.Light
-      }
-      finally {
-        releaseProjected(
-          titleBar,
-          configuredAppWindow,
-          application,
-        )
-      }
-    },
-    mount({
-      bindings,
+    root({
       window,
       renderer,
       createProjectedOwner,
       ownProjected,
       createProjected,
     }) {
-      window.systemBackdrop = new MicaBackdrop()
-      const model = createDashboardModel(
+      const createdModel = createDashboardModel(
         stateBridge,
         workerData.initialState,
       )
+      model = createdModel
       const updateDiagnosticSummary = (
         kind?: string,
       ) => {
@@ -147,84 +151,32 @@ export function runDashboardApplication(
           kind ??
           diagnosticBuffer.snapshot().records.at(-1)?.kind ??
           'none'
-        model.diagnosticSummary.value =
+        createdModel.diagnosticSummary.value =
           `${diagnosticBuffer.size} structured events; ` +
           `${diagnosticBuffer.droppedRecords} dropped; last ${last}.`
       }
       updateDiagnosticSummary()
-      const unsubscribeDiagnostics =
+      unsubscribeDiagnostics =
         diagnosticBuffer.subscribe((record) => {
           updateDiagnosticSummary(record.kind)
         })
       if (!workerData.heartbeatEnabled) {
-        model.heartbeatSummary.value =
+        createdModel.heartbeatSummary.value =
           'UI heartbeat is disabled.'
-      }
-      let lastTimeoutCount = 0n
-      let lastExportRevision = 0n
-      const refreshHostDiagnostics = () => {
-        const timeoutCount = Atomics.load(
-          heartbeatState,
-          rendererHeartbeatSharedStateIndex.timeoutCount,
-        )
-        const timeoutAt = Atomics.load(
-          heartbeatState,
-          rendererHeartbeatSharedStateIndex.timeoutAt,
-        )
-        if (
-          timeoutCount > lastTimeoutCount &&
-          timeoutAt > 0n
-        ) {
-          lastTimeoutCount = timeoutCount
-          model.heartbeatSummary.value =
-            `UI heartbeat timed out ${timeoutCount} time(s).`
-        }
-        const acknowledgedSequence = Atomics.load(
-          heartbeatState,
-          rendererHeartbeatSharedStateIndex.acknowledgedSequence,
-        )
-        const acknowledgedAt = Atomics.load(
-          heartbeatState,
-          rendererHeartbeatSharedStateIndex.acknowledgedAt,
-        )
-        if (
-          acknowledgedSequence > 0n &&
-          acknowledgedAt >= timeoutAt
-        ) {
-          model.heartbeatSummary.value =
-            `UI heartbeat ${acknowledgedSequence} acknowledged.` +
-            (timeoutCount > 0n ? ' Recovered.' : '')
-        }
-        const exportRevision = Atomics.load(
-          heartbeatState,
-          rendererHeartbeatSharedStateIndex.exportRevision,
-        )
-        if (exportRevision > lastExportRevision) {
-          lastExportRevision = exportRevision
-          const exportStatus = Atomics.load(
-            heartbeatState,
-            rendererHeartbeatSharedStateIndex.exportStatus,
-          )
-          model.diagnosticExportStatus.value =
-            exportStatus === 1n
-              ? `Diagnostics exported: ${workerData.diagnosticsExportPath}`
-              : 'Diagnostics export failed in the Host.'
-        }
       }
       parentPort.postMessage({
         type: 'state-initialized',
         value: {
-          taskCount: model.tasks.value.length,
-          darkTheme: model.darkTheme.value,
-          updatedAt: model.updatedAt.value,
-          persistenceError: model.persistenceError.value,
+          taskCount: createdModel.tasks.value.length,
+          darkTheme: createdModel.darkTheme.value,
+          updatedAt: createdModel.updatedAt.value,
+          persistenceError: createdModel.persistenceError.value,
         },
       })
       postStartupStage('state-initialized')
 
-      let xamlRoot: XamlRoot | undefined
-      const context: DashboardAppContext = {
-        model,
+      const appContext: DashboardAppContext = {
+        model: createdModel,
         renderer,
         window,
         diagnostics,
@@ -236,18 +188,14 @@ export function runDashboardApplication(
           return xamlRoot
         },
         refreshDiagnostics() {
-          model.diagnostics.value = renderer.diagnostics
+          createdModel.diagnostics.value = renderer.diagnostics
           updateDiagnosticSummary()
           refreshHostDiagnostics()
         },
         exportDiagnostics() {
-          model.diagnosticExportStatus.value =
+          createdModel.diagnosticExportStatus.value =
             `Export requested: ${workerData.diagnosticsExportPath}`
-          Atomics.store(
-            heartbeatState,
-            rendererHeartbeatSharedStateIndex.exportStatus,
-            0n,
-          )
+          resetWorkerExportStatus(heartbeatState)
           parentPort.postMessage({
             type: 'diagnostics-export',
             value: createDiagnosticEvidenceBundle({
@@ -260,9 +208,8 @@ export function runDashboardApplication(
           })
         },
       }
+      context = appContext
 
-      let nativeSelfTest: NativeSelfTest | undefined
-      let initialTree: Child
       if (workerData.selfTest) {
         const selfTestModuleStartedAt = performance.now()
         const {
@@ -278,169 +225,163 @@ export function runDashboardApplication(
           window,
           failureMode: workerData.selfTestFailure,
         })
-        initialTree = nativeSelfTest.tree
-      }
-      else {
-        const appModuleStartedAt = performance.now()
-        try {
-          initialTree = loader
-            .load(false)
-            .renderDashboardApp(context)
-          postStartupStage('app-module-loaded', {
-            durationMs: Math.round(
-              (performance.now() - appModuleStartedAt) * 10,
-            ) / 10,
-          })
-        }
-        catch (error) {
-          model.hotStatus.value = 'error'
-          model.lastError.value =
-            error instanceof Error
-              ? error.stack ?? error.message
-              : String(error)
-          initialTree = createDashboardErrorTree(error)
-        }
+        return nativeSelfTest.tree
       }
 
+      const appModuleStartedAt = performance.now()
+      try {
+        const tree = loader
+          .load(false)
+          .renderDashboardApp(appContext)
+        postStartupStage('app-module-loaded', {
+          durationMs: Math.round(
+            (performance.now() - appModuleStartedAt) * 10,
+          ) / 10,
+        })
+        return tree
+      }
+      catch (error) {
+        createdModel.hotStatus.value = 'error'
+        createdModel.lastError.value =
+          error instanceof Error
+            ? error.stack ?? error.message
+            : String(error)
+        return createDashboardErrorTree(error)
+      }
+    },
+    beforeClose() {
+      if (model) {
+        model.status.value = 'closed'
+      }
+    },
+    disposeAfterRender() {
+      let firstError: unknown
+      try {
+        unsubscribeDiagnostics?.()
+      }
+      catch (error) {
+        firstError = error
+      }
+      try {
+        model?.dispose()
+      }
+      catch (error) {
+        firstError ??= error
+      }
+      if (firstError !== undefined) {
+        throw firstError
+      }
+    },
+    onProjectionDisposed() {
+      xamlRoot = undefined
+    },
+    afterRender({ window, renderer, renderHandle }) {
+      if (nativeSelfTest || !model || !context) {
+        return
+      }
+      const activeModel = model
+      const activeContext = context
+      const hotReloadController =
+        createDashboardHotReload({
+          enabled: workerData.hotReloadEnabled,
+          dispatcherQueue: window.dispatcherQueue,
+          renderHandle,
+          context: activeContext,
+          model: activeModel,
+          parentPort,
+          loader,
+        })
+      if (hotReloadController) {
+        postStartupStage('hot-session-created')
+      }
+      let hostStatusDisposed = false
+      const handleHostStatusMessage = (
+        raw: unknown,
+      ) => {
+        if (
+          hostStatusDisposed ||
+          !isWorkerHostStatusMessage(raw)
+        ) {
+          return
+        }
+        window.dispatcherQueue.tryEnqueue(() => {
+          if (!hostStatusDisposed) {
+            refreshHostDiagnostics()
+          }
+        })
+      }
+      parentPort.on('message', handleHostStatusMessage)
+      const heartbeatController =
+        workerData.heartbeatEnabled
+          ? createRendererHeartbeatController({
+              dispatcherQueue: window.dispatcherQueue,
+              renderer,
+              onHeartbeat(heartbeat: RendererHeartbeat) {
+                activeModel.heartbeatSummary.value =
+                  `UI heartbeat ${heartbeat.sequence} sent.`
+                refreshHostDiagnostics()
+                parentPort.postMessage({
+                  type: 'heartbeat',
+                  value: heartbeat,
+                })
+              },
+              onError(error) {
+                const message =
+                  error instanceof Error
+                    ? error.stack ?? error.message
+                    : String(error)
+                activeModel.lastError.value = message
+                parentPort.postMessage({
+                  type: 'heartbeat-error',
+                  message,
+                })
+              },
+            })
+          : undefined
       return {
-        child: initialTree,
-        beforeClose() {
-          model.status.value = 'closed'
-        },
-        disposeAfterRender() {
+        disposeBeforeRender() {
+          parentPort.postMessage({
+            type: 'heartbeat-suspend',
+          })
           let firstError: unknown
-          try {
-            unsubscribeDiagnostics()
+          const attempt = (dispose: () => void) => {
+            try {
+              dispose()
+            }
+            catch (error) {
+              firstError ??= error
+            }
           }
-          catch (error) {
-            firstError = error
-          }
-          try {
-            model.dispose()
-          }
-          catch (error) {
-            firstError ??= error
-          }
+          attempt(() => hotReloadController?.dispose())
+          attempt(() => {
+            if (!hostStatusDisposed) {
+              hostStatusDisposed = true
+              parentPort.off(
+                'message',
+                handleHostStatusMessage,
+              )
+            }
+          })
+          attempt(() => heartbeatController?.dispose())
           if (firstError !== undefined) {
             throw firstError
           }
         },
-        onProjectionDisposed() {
-          xamlRoot = undefined
-        },
-        afterRender({ renderHandle }) {
-          if (nativeSelfTest) {
-            return
-          }
-          const hotReloadController =
-            createDashboardHotReload({
-              enabled: workerData.hotReloadEnabled,
-              dispatcherQueue: window.dispatcherQueue,
-              renderHandle,
-              context,
-              model,
-              parentPort,
-              loader,
-            })
-          if (hotReloadController) {
-            postStartupStage('hot-session-created')
-          }
-          let hostStatusDisposed = false
-          const handleHostStatusMessage = (
-            raw: unknown,
-          ) => {
-            if (
-              hostStatusDisposed ||
-              typeof raw !== 'object' ||
-              raw === null ||
-              (raw as { type?: unknown }).type !==
-                'host-status'
-            ) {
-              return
-            }
-            window.dispatcherQueue.tryEnqueue(() => {
-              if (!hostStatusDisposed) {
-                refreshHostDiagnostics()
-              }
-            })
-          }
-          parentPort.on('message', handleHostStatusMessage)
-          const heartbeatController =
-            workerData.heartbeatEnabled
-              ? createRendererHeartbeatController({
-                  dispatcherQueue:
-                    window.dispatcherQueue,
-                  renderer,
-                  onHeartbeat(
-                    heartbeat: RendererHeartbeat,
-                  ) {
-                    model.heartbeatSummary.value =
-                      `UI heartbeat ${heartbeat.sequence} sent.`
-                    refreshHostDiagnostics()
-                    parentPort.postMessage({
-                      type: 'heartbeat',
-                      value: heartbeat,
-                    })
-                  },
-                  onError(error) {
-                    const message =
-                      error instanceof Error
-                        ? error.stack ?? error.message
-                        : String(error)
-                    model.lastError.value = message
-                    parentPort.postMessage({
-                      type: 'heartbeat-error',
-                      message,
-                    })
-                  },
-                })
-              : undefined
-          return {
-            disposeBeforeRender() {
-              parentPort.postMessage({
-                type: 'heartbeat-suspend',
-              })
-              let firstError: unknown
-              const attempt = (dispose: () => void) => {
-                try {
-                  dispose()
-                }
-                catch (error) {
-                  firstError ??= error
-                }
-              }
-              attempt(() => hotReloadController?.dispose())
-              attempt(() => {
-                if (!hostStatusDisposed) {
-                  hostStatusDisposed = true
-                  parentPort.off(
-                    'message',
-                    handleHostStatusMessage,
-                  )
-                }
-              })
-              attempt(() => heartbeatController?.dispose())
-              if (firstError !== undefined) {
-                throw firstError
-              }
-            },
-          }
-        },
-        afterActivate(runtime) {
-          if (!nativeSelfTest) {
-            return
-          }
-          runDashboardSelfTest({
-            nativeSelfTest,
-            renderer,
-            window,
-            parentPort,
-            disposeRender: runtime.disposeRender,
-            setExitCode: runtime.setExitCode,
-            exitApplication: runtime.exitApplication,
-          })
-        },
       }
+    },
+    afterActivate(runtime) {
+      if (!nativeSelfTest) {
+        return
+      }
+      runDashboardSelfTest({
+        nativeSelfTest,
+        renderer: runtime.renderer,
+        window: runtime.window,
+        parentPort,
+        disposeRender: runtime.disposeRender,
+        setExitCode: runtime.setExitCode,
+        exitApplication: runtime.exitApplication,
+      })
     },
     onDiagnostics(diagnostics) {
       parentPort.postMessage({
@@ -470,5 +411,4 @@ export function runDashboardApplication(
       }
     },
   })
-  return app.run()
 }

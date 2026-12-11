@@ -73,12 +73,94 @@ export {
 
 export {
   bindWindowOwner,
+  createSecondaryWindowManager,
   getWindowHandle,
+  type OpenSecondaryAppWindowOptions,
+  type OpenSecondaryXamlWindowOptions,
+  type SecondaryAppWindowHandle,
+  type SecondaryAppWindowInstance,
+  type SecondaryWindowAsyncDisposal,
+  type SecondaryWindowClosingArgs,
+  type SecondaryWindowManager,
+  type SecondaryWindowManagerOptions,
+  type SecondaryWindowScope,
+  type SecondaryWindowSize,
+  type SecondaryXamlWindowHandle,
+  type SecondaryXamlWindowInstance,
   type WinUIWindowHandleInput,
   type WinUIWindowId,
   type WinUIWindowInterop,
   type WinUIWindowLike,
 } from './winui/windowing'
+
+export {
+  boxNullable,
+  createReferenceBoxing,
+  unboxReference,
+  type ReferenceBoxing,
+  type ReferenceType,
+} from './winui/values'
+
+export {
+  defineWinUIApp,
+  type DefinedWinUIApp,
+  type DefinedWinUIAppContext,
+  type DefinedWinUIAppMountedApp,
+  type DefinedWinUIAppRenderedContext,
+  type DefinedWinUIProjectedOwnership,
+  type DefineWinUIAppOptions,
+  type WinUIAppBindingNamespace,
+} from './runtime/winui-app'
+
+export type {
+  DynamicNode,
+  ErrorBoundaryNode,
+  ListNode,
+  MatchNode,
+  PortalNode,
+  SwitchBranch,
+  SwitchNode,
+} from './core/vnode'
+
+export type {
+  WinUIAnnotatedScrollBarProps,
+  WinUIBreadcrumbBarProps,
+  WinUICalendarDatePickerProps,
+  WinUICheckBoxProps,
+  WinUIColorPickerProps,
+  WinUIComboBoxProps,
+  WinUICommandBarFlyoutProps,
+  WinUICommandBarProps,
+  WinUIComponentWithDisplayName,
+  WinUIContentDialogProps,
+  WinUIControlAdapterOverrides,
+  WinUIDatePickerProps,
+  WinUIExpanderProps,
+  WinUIHeaderFooterSlotProps,
+  WinUIHeaderSlotProps,
+  WinUIInfoBarProps,
+  WinUINavigationViewProps,
+  WinUINumberBoxProps,
+  WinUIPasswordBoxProps,
+  WinUIPipsPagerProps,
+  WinUIPivotProps,
+  WinUIRatingControlProps,
+  WinUISelectedIndexProps,
+  WinUISemanticZoomProps,
+  WinUISliderProps,
+  WinUISplitViewProps,
+  WinUISwipeControlProps,
+  WinUISwipeItemsProps,
+  WinUITabViewProps,
+  WinUITeachingTipProps,
+  WinUITextBoxProps,
+  WinUITimePickerProps,
+  WinUITitleBarProps,
+  WinUIToggleSplitButtonProps,
+  WinUIToggleSwitchProps,
+  WinUITreeViewProps,
+  WinUIVirtualizedControlComponent,
+} from './winui/controls'
 
 export type {
   DynWinRTRuntime,
@@ -86,7 +168,7 @@ export type {
   WinAppSdkContextLike,
   WinAppSdkEnterOptions,
   WinAppSdkInitializeOptionsLike,
-} from './runtime/dynwinrt-loader'
+} from './renderer/dynwinrt-loader'
 
 export {
   createProjectedOwnership,
@@ -100,13 +182,13 @@ export {
   type ProjectedOwnership,
   type ProjectedScopeRuntime,
   type ProjectedValueOwner,
-} from './runtime/projected-owner'
+} from './renderer/projected-owner'
 
 export {
   createNativeResourceOwner,
   type NativeResourceOwner,
   type NativeResourceOwnerOptions,
-} from './runtime/native-resource'
+} from './renderer/native-resource'
 
 export {
   createCompositionFrameScheduler,
@@ -130,3 +212,60 @@ export {
   type CapabilityOwner,
   type UnavailableCapability,
 } from './runtime/capability'
+
+export {
+  createGridControl,
+  type GridControlBindings,
+  type GridDefinitionInput,
+  type GridLayoutProps,
+} from './winui/grid'
+
+export {
+  createNavigationViewControl,
+  type NavigationViewCollectionProps,
+  type NavigationViewControlBindings,
+} from './winui/navigation'
+
+export {
+  createListViewControl,
+  type ListViewControlBindings,
+  type ListViewInstance,
+  type ListViewProps,
+  type ListViewSelectionProps,
+} from './winui/list-view'
+
+export {
+  createComboBoxControl,
+  type ComboBoxControlBindings,
+  type ComboBoxInstance,
+  type ComboBoxProps,
+} from './winui/combo-box'
+
+export {
+  createPivotControl,
+  type PivotControlBindings,
+  type PivotInstance,
+  type PivotProps,
+} from './winui/pivot'
+
+export {
+  createSelectorBarControl,
+  type SelectorBarControlBindings,
+  type SelectorBarInstance,
+  type SelectorBarProps,
+} from './winui/selector-bar'
+
+export {
+  createItemsRepeaterControl,
+  createVirtualizedItemsControl,
+  type ItemsRepeaterControlBindings,
+  type ItemsRepeaterInstance,
+  type ItemsRepeaterItemHost,
+  type ItemsRepeaterProps,
+  type VirtualizedItemsBoxing,
+  type VirtualizedItemsControlBindings,
+  type VirtualizedItemsHost,
+  type VirtualizedItemsInstance,
+  type VirtualizedItemsMountHost,
+  type VirtualizedItemsProps,
+} from './winui/items-repeater'

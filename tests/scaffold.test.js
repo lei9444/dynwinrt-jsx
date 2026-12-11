@@ -34,6 +34,25 @@ function generatedClasses(manifest, namespace) {
 }
 
 function assertLifetimeTeardownSource(workerSource) {
+  if (/runApp\(/.test(workerSource)) {
+    assert.match(workerSource, /bindings: WinUIBindings/)
+    assert.match(workerSource, /beforeClose\(\)/)
+    assert.match(workerSource, /disposeAfterRender/)
+    if (/workerRuntimePlugin/.test(workerSource)) {
+      assert.match(workerSource, /createWinUIWorkerRuntime/)
+      assert.match(workerSource, /workerRuntimePlugin\(/)
+      return
+    }
+    assert.match(
+      workerSource,
+      /disposeBeforeRender\(\) \{[\s\S]*hotReloadController\?\.dispose\(\)/s,
+    )
+    assert.match(
+      workerSource,
+      /onDiagnostics\(diagnostics\) \{[\s\S]*type: 'diagnostics'/s,
+    )
+    return
+  }
   if (/defineWinUIApp/.test(workerSource)) {
     assert.match(workerSource, /bindings: WinUIBindings/)
     assert.match(workerSource, /beforeClose\(\)/)
@@ -153,10 +172,10 @@ test('create scaffolds a WinUI project with pinned dependencies', (t) => {
   )
   assertLifetimeTeardownSource(workerSource)
   assert.match(workerSource, /import \* as WinUIBindings/)
-  assert.match(workerSource, /defineWinUIApp/)
+  assert.match(workerSource, /runApp\(/)
+  assert.match(workerSource, /workerRuntimePlugin/)
   assert.match(workerSource, /bindings: WinUIBindings/)
   assert.match(workerSource, /runtime: WinUIRuntime/)
-  assert.match(workerSource, /enterRoApartment\(0\)/)
   assert.doesNotMatch(workerSource, /roInitialize/)
   assert.match(workerSource, /createDiagnosticChannel/)
   assert.match(workerSource, /createWinUIControls/)
@@ -757,7 +776,11 @@ test('Gallery uses the signal-native router', () => {
   )
   assert.match(
     galleryWorker,
-    /runtime\.createRenderedHooks/,
+    /runApp\(/,
+  )
+  assert.match(
+    galleryWorker,
+    /workerRuntimePlugin\(/,
   )
   assert.doesNotMatch(
     galleryWorker,

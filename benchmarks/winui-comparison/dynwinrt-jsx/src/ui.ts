@@ -1,7 +1,5 @@
-import {
-  createControls,
-  createGridControl,
-} from 'dynwinrt-jsx'
+import { createControls } from 'dynwinrt-jsx'
+import { createGridControl } from 'dynwinrt-jsx/native'
 import {
   Button,
   Border,

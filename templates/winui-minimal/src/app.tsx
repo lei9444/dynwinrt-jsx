@@ -38,6 +38,7 @@ function App(props: { readonly close: () => void }) {
 void runApp({
   bindings: WinUIBindings,
   runtime: WinUIRuntime,
+  controls: UI,
   title: 'dynwinrt-jsx minimal',
   root: ({ close }) => <App close={close} />,
 })
