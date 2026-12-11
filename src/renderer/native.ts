@@ -1,18 +1,10 @@
 import type { MaybeSignal } from '../core/reactive'
-import type { WinUIIconDescriptor } from '../winui/icons'
-import type { ResourceReference } from '../winui/resource'
-import type { WinUIBrushResource } from '../winui/theme'
-import type {
-  WinUIColor,
-  WinUIDateTime,
-  WinUITimeSpan,
-} from '../winui/winui'
-import type { WinUIResourceOverrides } from '../winui/winui-resources'
 import { createVNode, type Child, type Key, type VNode } from '../core/vnode'
 import type {
   NativeAdapter,
   NativeSlotAdapter,
 } from './adapters'
+import type { ResourceReference } from './resource'
 
 export type NativeConstructor<Instance = object> = new (...args: never[]) => Instance
 
@@ -109,30 +101,20 @@ type NativeSetterWideningNonNull<NonNullValue> =
 type NativeSetterWidening<Value> =
   NativeSetterWideningNonNull<NonNullable<Value>>
 
-type PrimitiveTextPropertyKey =
-  | 'content'
-  | 'header'
-  | 'onContent'
-  | 'offContent'
-  | 'toolTip'
+export interface NativeBrushPropertyKeyMap {}
 
-type BrushPropertyKey =
-  | 'background'
-  | 'foreground'
-  | 'borderBrush'
-  | 'fill'
-  | 'stroke'
+export interface NativeBrushResourceTypeMap {}
 
-type IconPropertyKey =
-  | 'icon'
-  | 'queryIcon'
+export interface NativeAnyPropertyValueMap {}
 
-type DateTimePropertyKey =
-  | 'date'
-  | 'selectedDate'
+export interface NativeObjectPropertyValueMap {}
 
-type TimeSpanPropertyKey =
-  | 'selectedTime'
+export interface NativeChildContainerKeyMap {
+  children: true
+  child: true
+  content: true
+  items: true
+}
 
 type WinUIBrushLike = {
   readonly opacity: number
@@ -149,13 +131,16 @@ type IsBrushProperty<Key extends string, Value> =
     ? false
     : [NonNullable<Value>] extends [WinUIBrushLike]
       ? true
-      : Key extends BrushPropertyKey
+      : Key extends keyof NativeBrushPropertyKeyMap & string
         ? AcceptsObjectValue<Value>
         : false
 
+type NativeBrushResourceExtension =
+  NativeBrushResourceTypeMap[keyof NativeBrushResourceTypeMap]
+
 type NativeResourceValue<Key extends string, Value> =
   IsBrushProperty<Key, Value> extends true
-    ? Value | WinUIBrushResource
+    ? Value | NativeBrushResourceExtension
     : Value
 
 export type NativeValueForProperty<
@@ -165,44 +150,15 @@ export type NativeValueForProperty<
   | Value
   | ResourceReference<NativeResourceValue<Key, Value>>
   | NativeSetterWidening<Value>
-  | (Key extends 'isChecked' ? boolean : never)
   | (
-      Key extends PrimitiveTextPropertyKey
-        ? string | number | bigint
+      Key extends keyof NativeAnyPropertyValueMap & string
+        ? NativeAnyPropertyValueMap[Key]
         : never
     )
   | (
-      Key extends BrushPropertyKey
+      Key extends keyof NativeObjectPropertyValueMap & string
         ? AcceptsObjectValue<Value> extends true
-          ? WinUIColor
-          : never
-        : never
-    )
-  | (
-      Key extends 'fontFamily'
-        ? AcceptsObjectValue<Value> extends true
-          ? string
-          : never
-        : never
-    )
-  | (
-      Key extends IconPropertyKey
-        ? AcceptsObjectValue<Value> extends true
-          ? WinUIIconDescriptor
-          : never
-        : never
-    )
-  | (
-      Key extends DateTimePropertyKey
-        ? AcceptsObjectValue<Value> extends true
-          ? WinUIDateTime
-          : never
-        : never
-    )
-  | (
-      Key extends TimeSpanPropertyKey
-        ? AcceptsObjectValue<Value> extends true
-          ? WinUITimeSpan
+          ? NativeObjectPropertyValueMap[Key]
           : never
         : never
     )
@@ -244,66 +200,10 @@ export interface NativeChildrenProps {
   children?: Child
 }
 
-export interface NativeUIElementAttachedProps {
-  gridRow?: MaybeSignal<number>
-  gridColumn?: MaybeSignal<number>
-  gridRowSpan?: MaybeSignal<number>
-  gridColumnSpan?: MaybeSignal<number>
-  canvasLeft?: MaybeSignal<number>
-  canvasTop?: MaybeSignal<number>
-  canvasZIndex?: MaybeSignal<number>
-  relativePanelAbove?: MaybeSignal<object>
-  relativePanelBelow?: MaybeSignal<object>
-  relativePanelLeftOf?: MaybeSignal<object>
-  relativePanelRightOf?: MaybeSignal<object>
-  relativePanelAlignHorizontalCenterWith?: MaybeSignal<object>
-  relativePanelAlignVerticalCenterWith?: MaybeSignal<object>
-  relativePanelAlignLeftWith?: MaybeSignal<object>
-  relativePanelAlignTopWith?: MaybeSignal<object>
-  relativePanelAlignRightWith?: MaybeSignal<object>
-  relativePanelAlignBottomWith?: MaybeSignal<object>
-  relativePanelAlignLeftWithPanel?: MaybeSignal<boolean>
-  relativePanelAlignTopWithPanel?: MaybeSignal<boolean>
-  relativePanelAlignRightWithPanel?: MaybeSignal<boolean>
-  relativePanelAlignBottomWithPanel?: MaybeSignal<boolean>
-  relativePanelAlignHorizontalCenterWithPanel?: MaybeSignal<boolean>
-  relativePanelAlignVerticalCenterWithPanel?: MaybeSignal<boolean>
-  variableSizedWrapGridRowSpan?: MaybeSignal<number>
-  variableSizedWrapGridColumnSpan?: MaybeSignal<number>
-  toolTip?: MaybeSignal<
-    NativeValue<string | number | bigint | object | null>
-  >
-  toolTipPlacement?: MaybeSignal<number>
-  toolTipPlacementTarget?: MaybeSignal<object>
-  automationId?: MaybeSignal<string>
-  automationName?: MaybeSignal<string>
-  automationHelpText?: MaybeSignal<string>
-  automationAcceleratorKey?: MaybeSignal<string>
-  automationFullDescription?: MaybeSignal<string>
-  automationAccessibilityView?: MaybeSignal<number>
-  automationLabeledBy?: MaybeSignal<object | null>
-  automationHeadingLevel?: MaybeSignal<number>
-  automationPositionInSet?: MaybeSignal<number>
-  automationSizeOfSet?: MaybeSignal<number>
-  automationLiveSetting?: MaybeSignal<number>
-  automationIsDialog?: MaybeSignal<boolean>
-  automationControlType?: MaybeSignal<number>
-  resourceOverrides?: MaybeSignal<WinUIResourceOverrides>
-}
+export interface NativeUIElementAttachedProps {}
 
 type NativeChildContainerKey =
-  | 'children'
-  | 'child'
-  | 'content'
-  | 'items'
-  | 'inlines'
-  | 'blocks'
-  | 'menuItems'
-  | 'footerMenuItems'
-  | 'tabItems'
-  | 'rootNodes'
-  | 'primaryCommands'
-  | 'panes'
+  keyof NativeChildContainerKeyMap & string
 
 type AcceptsNativeChildren<Value> =
   Extract<keyof Value, NativeChildContainerKey> extends never

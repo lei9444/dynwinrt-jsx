@@ -8,8 +8,9 @@ import {
   type Renderer,
   type RendererOptions,
 } from '../renderer/renderer'
-import type { DynWinRTRuntime } from '../runtime/dynwinrt-loader'
-import type { ProjectedReleaseCallback } from '../runtime/projected-owner'
+import './native-extensions'
+import type { DynWinRTRuntime } from '../renderer/dynwinrt-loader'
+import type { ProjectedReleaseCallback } from '../renderer/projected-owner'
 import {
   createSymbolIcon,
   isIconDescriptor,

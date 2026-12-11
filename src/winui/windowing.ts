@@ -31,7 +31,7 @@ export type WinUIWindowLike =
   | { readonly id?: WinUIWindowId | null }
   | { readonly appWindow: { readonly id?: WinUIWindowId | null } }
 
-import { loadConsumerDynWinRT } from '../runtime/dynwinrt-loader'
+import { loadConsumerDynWinRT } from '../renderer/dynwinrt-loader'
 
 function loadDefaultWindowInterop(): WinUIWindowInterop {
   return loadConsumerDynWinRT() as WinUIWindowInterop

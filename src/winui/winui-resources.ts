@@ -1,14 +1,14 @@
 import {
   isResourceReference,
   isThemeResourceReference,
-} from './resource'
+} from '../renderer/resource'
 import {
   onCleanup,
   runInScope,
 } from '../core/reactive'
 import {
   sameProjectedObject,
-} from '../runtime/projected-owner'
+} from '../renderer/projected-owner'
 import type {
   NativePropertySetter,
   RendererOptions,

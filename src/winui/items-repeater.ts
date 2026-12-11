@@ -13,7 +13,7 @@ import type { Child, Key } from '../core/vnode'
 import {
   resolveDynWinRTRuntime,
   type DynWinRTRuntime,
-} from '../runtime/dynwinrt-loader'
+} from '../renderer/dynwinrt-loader'
 
 export interface VirtualizedItemsInstance {
   itemsSource: unknown

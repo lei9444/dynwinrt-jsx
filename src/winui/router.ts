@@ -16,7 +16,7 @@ import {
   createProjectedValueOwner,
   type ProjectedReleaseCallback,
   type ProjectedValueOwner,
-} from '../runtime/projected-owner'
+} from '../renderer/projected-owner'
 
 export interface RouterNavigationHostOptions {
   readonly enqueue: (callback: () => void) => boolean

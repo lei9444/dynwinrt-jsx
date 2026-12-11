@@ -291,7 +291,9 @@ test('ListView selectedIndex is controlled and suppresses its own SelectionChang
 
   control.selectedIndex = 2
   assert.deepEqual(changes, [2])
-  assert.deepEqual(rawEvents, ['raw', 'raw'])
+  // Rejected native change is reasserted back to the controlled value (1).
+  assert.equal(control.selectedIndex, 1)
+  assert.deepEqual(rawEvents, ['raw', 'raw', 'raw'])
 
   handle.dispose()
 })

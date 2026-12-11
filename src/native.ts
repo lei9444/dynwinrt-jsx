@@ -86,7 +86,7 @@ export type {
   WinAppSdkContextLike,
   WinAppSdkEnterOptions,
   WinAppSdkInitializeOptionsLike,
-} from './runtime/dynwinrt-loader'
+} from './renderer/dynwinrt-loader'
 
 export {
   createProjectedOwnership,
@@ -100,13 +100,13 @@ export {
   type ProjectedOwnership,
   type ProjectedScopeRuntime,
   type ProjectedValueOwner,
-} from './runtime/projected-owner'
+} from './renderer/projected-owner'
 
 export {
   createNativeResourceOwner,
   type NativeResourceOwner,
   type NativeResourceOwnerOptions,
-} from './runtime/native-resource'
+} from './renderer/native-resource'
 
 export {
   createCompositionFrameScheduler,

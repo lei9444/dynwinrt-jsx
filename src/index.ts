@@ -294,7 +294,7 @@ export type {
   WinAppSdkContextLike,
   WinAppSdkEnterOptions,
   WinAppSdkInitializeOptionsLike,
-} from './runtime/dynwinrt-loader'
+} from './renderer/dynwinrt-loader'
 
 export {
   color,
@@ -402,7 +402,7 @@ export {
   type ResourceReference,
   type StaticResourceReference,
   type ThemeResourceReference,
-} from './winui/resource'
+} from './renderer/resource'
 
 export {
   theme,

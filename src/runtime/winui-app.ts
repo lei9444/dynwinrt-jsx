@@ -13,7 +13,7 @@ import type {
 import type { Child } from '../core/vnode'
 import type {
   DynWinRTRuntime,
-} from './dynwinrt-loader'
+} from '../renderer/dynwinrt-loader'
 import type {
   WinUIAsyncCloseOperation,
   WinUIWorkerAppWindow,
@@ -28,7 +28,7 @@ import {
   createProjectedOwnership,
   type ProjectedOwnership,
   type ProjectedReleaseCallback,
-} from './projected-owner'
+} from '../renderer/projected-owner'
 import {
   runWinUIWorkerApp,
   type WinUIProjectedLifetimeScope,

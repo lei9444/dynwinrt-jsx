@@ -12,7 +12,7 @@ import {
   createWinUICleanup,
 } from './cleanup'
 import type { DiagnosticChannel } from './diagnostics'
-import type { DynWinRTRuntime } from './dynwinrt-loader'
+import type { DynWinRTRuntime } from '../renderer/dynwinrt-loader'
 import {
   createJsonStateStore,
   type JsonStateLoadResult,

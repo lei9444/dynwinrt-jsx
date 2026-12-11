@@ -1,5 +1,5 @@
 import type { ReadonlySignal, Signal } from './reactive'
-import { ChangeEchoSuppressor } from '../renderer/change-echo'
+import { ChangeEchoSuppressor } from './change-echo'
 
 export type BindingEquals<Value> = (
   expected: Value,

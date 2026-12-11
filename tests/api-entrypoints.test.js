@@ -138,3 +138,54 @@ test('WinUI controls resolve generated constructors lazily', async () => {
     /is not a native constructor/,
   )
 })
+
+test('source modules preserve a strict unidirectional 4-layer DAG (core <- renderer <- winui <- runtime)', () => {
+  const srcRoot = path.join(__dirname, '..', 'src')
+  const layerOrder = {
+    core: 0,
+    renderer: 1,
+    winui: 2,
+    runtime: 3,
+  }
+  const importPattern =
+    /(?:from\s+['"](\.[^'"]+)['"]|import\s+['"](\.[^'"]+)['"])/g
+  const violations = []
+
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = path.join(dir, entry.name)
+      if (entry.isDirectory()) {
+        walk(fullPath)
+        continue
+      }
+      if (!entry.name.endsWith('.ts')) {
+        continue
+      }
+      const relative = path
+        .relative(srcRoot, fullPath)
+        .replaceAll('\\', '/')
+      if (!relative.includes('/')) {
+        continue
+      }
+      const sourceLayer = relative.split('/')[0]
+      const content = fs.readFileSync(fullPath, 'utf8')
+      for (const match of content.matchAll(importPattern)) {
+        const target = match[1] ?? match[2]
+        const resolved = path.posix.normalize(
+          path.posix.join(path.posix.dirname(relative), target),
+        )
+        const targetLayer = resolved.split('/')[0]
+        if (
+          sourceLayer in layerOrder &&
+          targetLayer in layerOrder &&
+          layerOrder[sourceLayer] < layerOrder[targetLayer]
+        ) {
+          violations.push(`${relative} -> ${resolved}`)
+        }
+      }
+    }
+  }
+
+  walk(srcRoot)
+  assert.deepEqual(violations, [])
+})

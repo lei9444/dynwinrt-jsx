@@ -114,7 +114,7 @@ export type {
   WinAppSdkContextLike,
   WinAppSdkEnterOptions,
   WinAppSdkInitializeOptionsLike,
-} from './runtime/dynwinrt-loader'
+} from './renderer/dynwinrt-loader'
 
 export {
   defineWinUIHost,
