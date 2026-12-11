@@ -130,3 +130,60 @@ export {
   type CapabilityOwner,
   type UnavailableCapability,
 } from './runtime/capability'
+
+export {
+  createGridControl,
+  type GridControlBindings,
+  type GridDefinitionInput,
+  type GridLayoutProps,
+} from './winui/grid'
+
+export {
+  createNavigationViewControl,
+  type NavigationViewCollectionProps,
+  type NavigationViewControlBindings,
+} from './winui/navigation'
+
+export {
+  createListViewControl,
+  type ListViewControlBindings,
+  type ListViewInstance,
+  type ListViewProps,
+  type ListViewSelectionProps,
+} from './winui/list-view'
+
+export {
+  createComboBoxControl,
+  type ComboBoxControlBindings,
+  type ComboBoxInstance,
+  type ComboBoxProps,
+} from './winui/combo-box'
+
+export {
+  createPivotControl,
+  type PivotControlBindings,
+  type PivotInstance,
+  type PivotProps,
+} from './winui/pivot'
+
+export {
+  createSelectorBarControl,
+  type SelectorBarControlBindings,
+  type SelectorBarInstance,
+  type SelectorBarProps,
+} from './winui/selector-bar'
+
+export {
+  createItemsRepeaterControl,
+  createVirtualizedItemsControl,
+  type ItemsRepeaterControlBindings,
+  type ItemsRepeaterInstance,
+  type ItemsRepeaterItemHost,
+  type ItemsRepeaterProps,
+  type VirtualizedItemsBoxing,
+  type VirtualizedItemsControlBindings,
+  type VirtualizedItemsHost,
+  type VirtualizedItemsInstance,
+  type VirtualizedItemsMountHost,
+  type VirtualizedItemsProps,
+} from './winui/items-repeater'

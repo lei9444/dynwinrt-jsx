@@ -112,9 +112,7 @@ export {
 } from './winui/controls'
 
 export {
-  createGridControl,
   gridLength,
-  type GridControlBindings,
   type GridDefinitionInput,
   type GridLayoutProps,
   type WinUIGridLength,
@@ -125,13 +123,11 @@ export {
 export {
   createNavigationHost,
   createNavigationItem,
-  createNavigationViewControl,
   type NavigationHost,
   type NavigationHostOptions,
   type NavigationItemBindings,
   type NavigationItemOptions,
   type NavigationViewCollectionProps,
-  type NavigationViewControlBindings,
 } from './winui/navigation'
 
 export {
@@ -171,28 +167,10 @@ export {
 } from './winui/windowing'
 
 export {
-  createListViewControl,
   createListViewScrollTarget,
-  type ListViewControlBindings,
   type ListViewInstance,
-  type ListViewProps,
   type ListViewScrollTarget,
-  type ListViewSelectionProps,
 } from './winui/list-view'
-
-export {
-  createComboBoxControl,
-  type ComboBoxControlBindings,
-  type ComboBoxInstance,
-  type ComboBoxProps,
-} from './winui/combo-box'
-
-export {
-  createPivotControl,
-  type PivotControlBindings,
-  type PivotInstance,
-  type PivotProps,
-} from './winui/pivot'
 
 export {
   createScrollViewerController,
@@ -202,26 +180,13 @@ export {
   type ScrollViewerSamplingMode,
 } from './winui/scroll-viewer'
 
-export {
-  createSelectorBarControl,
-  type SelectorBarControlBindings,
-  type SelectorBarInstance,
-  type SelectorBarProps,
+export type {
+  SelectorBarProps,
 } from './winui/selector-bar'
 
-export {
-  createItemsRepeaterControl,
-  createVirtualizedItemsControl,
-  type ItemsRepeaterControlBindings,
-  type ItemsRepeaterInstance,
-  type ItemsRepeaterItemHost,
-  type ItemsRepeaterProps,
-  type VirtualizedItemsBoxing,
-  type VirtualizedItemsControlBindings,
-  type VirtualizedItemsHost,
-  type VirtualizedItemsInstance,
-  type VirtualizedItemsMountHost,
-  type VirtualizedItemsProps,
+export type {
+  VirtualizedItemsInstance,
+  VirtualizedItemsProps,
 } from './winui/items-repeater'
 
 export {

@@ -4,11 +4,13 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 
 const {
-  createGridControl,
   gridLength,
   signal,
 } = require('../dist/index.js')
-const { createRenderer } = require('../dist/native.js')
+const {
+  createGridControl,
+  createRenderer,
+} = require('../dist/native.js')
 
 class TestVector {
   values = []

@@ -6,10 +6,12 @@ const test = require('node:test')
 const {
   batch,
   createControls,
-  createSelectorBarControl,
   signal,
 } = require('../dist')
-const { createRenderer } = require('../dist/native')
+const {
+  createRenderer,
+  createSelectorBarControl,
+} = require('../dist/native')
 const { jsx } = require('../dist/jsx-runtime')
 const { FakeWindow } = require('./fakes')
 

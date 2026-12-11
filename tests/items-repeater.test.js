@@ -7,13 +7,15 @@ const {
   computed,
   createContext,
   createControls,
-  createItemsRepeaterControl,
-  createVirtualizedItemsControl,
   onCleanup,
   signal,
   useContext,
 } = require('../dist')
-const { createRenderer } = require('../dist/native')
+const {
+  createItemsRepeaterControl,
+  createRenderer,
+  createVirtualizedItemsControl,
+} = require('../dist/native')
 const { jsx } = require('../dist/jsx-runtime')
 const { FakeWindow } = require('./fakes')
 

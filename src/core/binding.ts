@@ -104,11 +104,18 @@ export function twoWay<
     equals,
     maxPending: maxPendingNativeWrites,
   })
+  let writingFromEvent = 0
+  let activeEventValue: Value | undefined
   const propertySignal: ReadonlySignal<Value> = {
     __dynwinrtSignal: true,
     get value() {
       const value = state.value
-      suppressor.record(value)
+      if (
+        writingFromEvent === 0 ||
+        !equals(activeEventValue as Value, value)
+      ) {
+        suppressor.record(value)
+      }
       return value
     },
     peek() {
@@ -122,6 +129,9 @@ export function twoWay<
   return {
     [property]: propertySignal,
     [event]: (sender: Sender) => {
+      if (writingFromEvent > 0) {
+        return
+      }
       const next = read(sender)
       if (suppressor.consume(next)) {
         return
@@ -129,7 +139,16 @@ export function twoWay<
       if (equals(state.peek(), next)) {
         return
       }
-      state.value = next
+      const previousEventValue = activeEventValue
+      activeEventValue = next
+      writingFromEvent += 1
+      try {
+        state.value = next
+      }
+      finally {
+        writingFromEvent -= 1
+        activeEventValue = previousEventValue
+      }
     },
   } as Record<Property, ReadonlySignal<Value>> &
     Record<Event, (sender: Sender, ...args: unknown[]) => void>

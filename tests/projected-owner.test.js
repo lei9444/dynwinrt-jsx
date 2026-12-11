@@ -306,3 +306,141 @@ test('useProjected falls back to releaseProjected when childScope exposes run() 
   assert.deepEqual(released, [returned])
 })
 
+test('createProjectedOwnership delegates to active projected scope child lifetime when available', () => {
+  const { createRoot } = require('../dist/index.js')
+  const {
+    createProjectedOwnership,
+    provideProjectedScope,
+  } = require('../dist/native.js')
+
+  const tracked = []
+  const fallbackReleased = []
+  let childDisposed = false
+  const rootScope = {
+    disposed: false,
+    dispose() {},
+    createChildScope() {
+      const child = {
+        disposed: false,
+        run(callback) {
+          return callback()
+        },
+        track(value) {
+          tracked.push(value)
+          return value
+        },
+        dispose() {
+          child.disposed = true
+          childDisposed = true
+        },
+      }
+      return child
+    },
+  }
+  const ownership = createProjectedOwnership((value) => {
+    fallbackReleased.push(value)
+  })
+
+  let a
+  let b
+  createRoot((dispose) => {
+    provideProjectedScope({
+      releaseProjected(value) {
+        fallbackReleased.push(value)
+      },
+      projectionScope: rootScope,
+    })
+    a = ownership.ownProjected({ id: 'a' })
+    b = ownership.createProjected(() => ({ id: 'b' }))
+    dispose()
+  })
+
+  assert.equal(childDisposed, true)
+  assert.deepEqual(tracked, [a, b])
+  assert.deepEqual(fallbackReleased, [])
+})
+
+test('defineWinUIApp configureWindow runs inside a transient projected scope and releases in LIFO order', async () => {
+  const { defineWinUIApp } = require('../dist/index.js')
+  const { ownProjected, useProjected } = require('../dist/native.js')
+
+  const released = []
+  const appObj = { kind: 'Application' }
+  const appWindowObj = {
+    kind: 'AppWindow',
+    onClosing(cb) {
+      this._closing = cb
+      return () => {}
+    },
+  }
+  const titleBarObj = { kind: 'TitleBar' }
+  let closedCallback
+
+  class FakeWindow {
+    constructor() {
+      this.content = null
+      this.appWindow = appWindowObj
+    }
+    onClosed(cb) {
+      closedCallback = cb
+      return () => {}
+    }
+    activate() {
+      const args = { cancel: false }
+      appWindowObj._closing?.(appWindowObj, args)
+      if (!args.cancel) {
+        closedCallback?.()
+      }
+    }
+    close() {}
+  }
+
+  const bindings = {
+    Application: {
+      current: { ...appObj, exit() {} },
+      async startScheduled(cb) {
+        cb()
+      },
+      create(cb) {
+        cb()
+      },
+    },
+    Window: FakeWindow,
+    createProjectedLifetimeScope() {
+      return {
+        disposed: false,
+        dispose() {
+          this.disposed = true
+        },
+      }
+    },
+    releaseProjected(value) {
+      if (value) {
+        released.push(value)
+      }
+    },
+  }
+
+  let configuredRef1
+  let configuredRef2
+  const app = defineWinUIApp({
+    bindings,
+    initializeRuntime: false,
+    configureWindow({ bindings: b }) {
+      configuredRef1 = ownProjected({ tag: 'first', app: b.Application.current })
+      configuredRef2 = useProjected(() => ({ tag: 'second', tb: titleBarObj }))
+    },
+    mount() {
+      // By the time mount() runs, configureWindow's transient scope has already disposed LIFO.
+      assert.deepEqual(released.slice(0, 2), [configuredRef2, configuredRef1])
+      return { child: null }
+    },
+    onError(error) {
+      throw error
+    },
+  })
+
+  const exitCode = await app.run()
+  assert.equal(exitCode, 0)
+})
+

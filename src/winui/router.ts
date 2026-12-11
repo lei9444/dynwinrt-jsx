@@ -14,6 +14,7 @@ import type { Child } from '../core/vnode'
 import type { NativeCollection } from '../renderer/renderer'
 import {
   createProjectedValueOwner,
+  getProjectedScopeRuntime,
   type ProjectedReleaseCallback,
   type ProjectedValueOwner,
 } from '../renderer/projected-owner'
@@ -225,12 +226,17 @@ export function createRouterNavigationViewShell<
     ReleaseValue
   >,
 ): RouterNavigationViewShell<RouteId, Item> {
+  const resolvedReleaseProjected =
+    typeof options?.releaseProjected === 'function'
+      ? options.releaseProjected
+      : getProjectedScopeRuntime()?.releaseProjected
+
   if (
     typeof options !== 'object' ||
     options === null ||
     typeof options.enqueue !== 'function' ||
     (
-      typeof options.releaseProjected !== 'function' &&
+      typeof resolvedReleaseProjected !== 'function' &&
       typeof options.createProjectedOwner !== 'function'
     ) ||
     (
@@ -269,7 +275,7 @@ export function createRouterNavigationViewShell<
     }
     return createProjectedValueOwner(
       value,
-      options.releaseProjected as unknown as (
+      resolvedReleaseProjected as unknown as (
         value: Value,
       ) => unknown,
     )

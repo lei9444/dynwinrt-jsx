@@ -1,3 +1,4 @@
+import { createRoot } from '../core/reactive'
 import {
   createRendererOwnershipCounts,
   type DiagnosticChannel,
@@ -26,6 +27,7 @@ import {
 } from '../winui/winui'
 import {
   createProjectedOwnership,
+  provideProjectedScope,
   type ProjectedOwnership,
   type ProjectedReleaseCallback,
 } from '../renderer/projected-owner'
@@ -478,14 +480,44 @@ export function defineWinUIApp<
                   WinUIAppWindow<Bindings>
           },
           configureWindow(context) {
-            options.configureWindow?.({
-              ...context,
-              bindings,
-              runtime,
-              capabilities: rendererPreset.capabilities,
-              releaseProjected: bindings.releaseProjected,
-              ...projectedOwnership,
-              diagnostics,
+            if (!options.configureWindow) {
+              return
+            }
+            createRoot((dispose) => {
+              provideProjectedScope({
+                releaseProjected: releaseProjectedObject,
+                ...(sameWinrtObject !== undefined
+                  ? { sameWinrtObject }
+                  : {}),
+              })
+              let callbackError: unknown
+              try {
+                options.configureWindow!({
+                  ...context,
+                  bindings,
+                  runtime,
+                  capabilities: rendererPreset.capabilities,
+                  releaseProjected: bindings.releaseProjected,
+                  ...projectedOwnership,
+                  diagnostics,
+                })
+              }
+              catch (error) {
+                callbackError = error
+              }
+              if (callbackError !== undefined) {
+                try {
+                  dispose()
+                }
+                catch (cleanupError) {
+                  throw new AggregateError(
+                    [callbackError, cleanupError],
+                    'configureWindow and projected cleanup failed.',
+                  )
+                }
+                throw callbackError
+              }
+              dispose()
             })
           },
           createProjectionScope() {

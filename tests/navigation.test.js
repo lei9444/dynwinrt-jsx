@@ -6,10 +6,10 @@ const test = require('node:test')
 const {
   createNavigationHost,
   createNavigationItem,
-  createNavigationViewControl,
   signal,
 } = require('../dist/index.js')
 const {
+  createNavigationViewControl,
   createRenderer,
   native,
 } = require('../dist/native.js')

@@ -506,6 +506,9 @@ export function createProjectedOwnership(
       )
     },
     ownProjected(value) {
+      if (getCurrentScope() && getProjectedScopeRuntime()) {
+        return ownProjected(value)
+      }
       return ownProjectedValue(value, release)
     },
     createProjected(factory) {
@@ -514,7 +517,10 @@ export function createProjectedOwnership(
           'createProjected() requires a factory.',
         )
       }
-      return ownership.ownProjected(factory())
+      if (getCurrentScope() && getProjectedScopeRuntime()) {
+        return useProjected(factory)
+      }
+      return ownProjectedValue(factory(), release)
     },
   }
   return ownership

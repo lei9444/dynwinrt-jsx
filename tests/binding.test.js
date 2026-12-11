@@ -264,3 +264,113 @@ test('two-way bindings discard superseded pending writes on out-of-order or mism
   binding.onTextChanged({ text: 'd' })
   assert.equal(selected.value, 'd')
 })
+
+test('two-way bindings do not leave stale pending echoes after non-echoing user write-back', () => {
+  class NonEchoingControl {
+    constructor() {
+      this.current = 'init'
+      this.listeners = new Set()
+    }
+
+    get text() {
+      return this.current
+    }
+
+    set text(value) {
+      if (this.current === value) {
+        return
+      }
+      this.current = value
+    }
+
+    onTextChanged(listener) {
+      this.listeners.add(listener)
+      return () => this.listeners.delete(listener)
+    }
+
+    userType(value) {
+      this.current = value
+      for (const listener of this.listeners) {
+        listener(this)
+      }
+    }
+  }
+
+  const UI = createControls({ NonEchoingControl })
+  const renderer = createRenderer()
+  const window = new FakeWindow()
+  const text = signal('init')
+  renderer.render(
+    jsx(UI.NonEchoingControl, {
+      ...bind.twoWay(text, 'text', 'onTextChanged'),
+    }),
+    window,
+  )
+  const control = window.content
+
+  // User types 'alpha'; write-back to control is a no-op (no echo fired).
+  control.userType('alpha')
+  assert.equal(text.value, 'alpha')
+
+  // Later, user types 'beta' then returns to 'alpha' — 'alpha' must NOT be swallowed as a stale echo!
+  control.userType('beta')
+  assert.equal(text.value, 'beta')
+  control.userType('alpha')
+  assert.equal(text.value, 'alpha')
+})
+
+test('two-way bindings still suppress echoes when a reactive validator clamps a user edit', () => {
+  class ClampingControl {
+    constructor() {
+      this.current = 0
+      this.listeners = new Set()
+    }
+
+    get value() {
+      return this.current
+    }
+
+    set value(next) {
+      this.current = next
+      for (const listener of this.listeners) {
+        listener(this)
+      }
+    }
+
+    onValueChanged(listener) {
+      this.listeners.add(listener)
+      return () => this.listeners.delete(listener)
+    }
+
+    userInput(next) {
+      this.current = next
+      for (const listener of this.listeners) {
+        listener(this)
+      }
+    }
+  }
+
+  const UI = createControls({ ClampingControl })
+  const renderer = createRenderer()
+  const window = new FakeWindow()
+  const num = signal(0)
+  const observed = []
+  num.subscribe((v) => {
+    observed.push(v)
+    if (v > 10) {
+      num.value = 10
+    }
+  })
+
+  renderer.render(
+    jsx(UI.ClampingControl, {
+      ...bind.twoWay(num, 'value', 'onValueChanged'),
+    }),
+    window,
+  )
+  const control = window.content
+  control.userInput(50)
+  assert.equal(num.value, 10)
+  assert.equal(control.value, 10)
+  assert.deepEqual(observed, [50, 10])
+})

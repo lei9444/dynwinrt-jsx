@@ -7,11 +7,13 @@ const {
   For,
   batch,
   computed,
-  createComboBoxControl,
   createControls,
   signal,
 } = require('../dist')
-const { createRenderer } = require('../dist/native')
+const {
+  createComboBoxControl,
+  createRenderer,
+} = require('../dist/native')
 const { jsx } = require('../dist/jsx-runtime')
 const { FakeWindow } = require('./fakes')
 
