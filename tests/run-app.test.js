@@ -490,3 +490,102 @@ test('defineWinUIHost works without state or JSON persistence for minimal runApp
   assert.ok(messages.some((m) => m.includes('WinUI app is ready.')))
   assert.ok(messages.some((m) => m.includes('renderer disposed cleanly')))
 })
+
+test('runApp exits Worker threads cleanly even when refd event-loop handles remain', async (t) => {
+  const { Worker } = require('node:worker_threads')
+  const distIndex = JSON.stringify(
+    path.join(__dirname, '..', 'dist', 'index.js'),
+  )
+  const distJsx = JSON.stringify(
+    path.join(__dirname, '..', 'dist', 'jsx-runtime.js'),
+  )
+
+  const runWorker = (shouldFail) =>
+    new Promise((resolve, reject) => {
+      const worker = new Worker(
+        `
+        const { runApp } = require(${distIndex});
+        const { jsx } = require(${distJsx});
+        // Simulate a ref'd native libuv handle kept alive after startScheduled.
+        const keepAlive = setInterval(() => {}, 60_000);
+        void keepAlive;
+        class TextBlock { constructor() { this.text = ''; } }
+        let resolveStart;
+        class FakeWindow {
+          constructor() {
+            this.title = '';
+            this.content = null;
+            this.closing = new Set();
+            this.closed = new Set();
+            this.dispatcherQueue = { tryEnqueue(cb) { cb(); return true; } };
+            this.appWindow = {
+              onClosing: (cb) => { this.closing.add(cb); return () => this.closing.delete(cb); },
+            };
+          }
+          onClosed(cb) { this.closed.add(cb); return () => this.closed.delete(cb); }
+          activate() { setImmediate(() => this.close()); }
+          close() {
+            const args = { cancel: false };
+            for (const cb of [...this.closing]) cb(this.appWindow, args);
+            if (!args.cancel) for (const cb of [...this.closed]) cb(this);
+          }
+        }
+        const bindings = {
+          Application: {
+            current: { exit() { resolveStart?.(); } },
+            startScheduled(cb) { return new Promise((r) => { resolveStart = r; cb(); }); },
+            create(cb) { cb(); },
+          },
+          Window: FakeWindow,
+          TextBlock,
+          createProjectedLifetimeScope() {
+            return { disposed: false, dispose() { this.disposed = true; } };
+          },
+          releaseProjected() {},
+        };
+        void runApp({
+          bindings,
+          initializeRuntime: false,
+          root: ({ ui: UI }) => {
+            if (${shouldFail ? 'true' : 'false'}) {
+              throw new Error('worker root failure');
+            }
+            return jsx(UI.TextBlock, { text: 'ok' });
+          },
+        });
+        `,
+        { eval: true },
+      )
+      const messages = []
+      const timer = setTimeout(() => {
+        void worker.terminate()
+        reject(new Error('runApp Worker hung instead of exiting'))
+      }, 5000)
+      t.after(() => clearTimeout(timer))
+      worker.on('message', (msg) => messages.push(msg))
+      worker.on('error', (err) => {
+        clearTimeout(timer)
+        reject(err)
+      })
+      worker.on('exit', (code) => {
+        clearTimeout(timer)
+        resolve({ code, messages })
+      })
+    })
+
+  const ok = await runWorker(false)
+  assert.equal(ok.code, 0)
+  assert.ok(ok.messages.some((m) => m?.type === 'ready'))
+  assert.ok(ok.messages.some((m) => m?.type === 'diagnostics'))
+
+  const failed = await runWorker(true)
+  assert.equal(failed.code, 1)
+  assert.ok(
+    failed.messages.some(
+      (m) =>
+        m?.type === 'error' &&
+        String(m.message).includes('worker root failure'),
+    ),
+  )
+})
+

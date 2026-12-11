@@ -30,7 +30,7 @@ import {
   Button,
   ContentDialog,
   ContentDialogButton,
-  DispatcherQueuePriority,
+  DispatchingDispatcherQueuePriority as DispatcherQueuePriority,
   FocusState,
   NavigationViewItem,
   NavigationViewPaneDisplayMode,

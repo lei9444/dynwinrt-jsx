@@ -4,11 +4,13 @@ import {
   thickness,
   type RefObject,
 } from 'dynwinrt-jsx'
+import { DynWinRtValue } from '@microsoft/dynwinrt'
 import {
   GridView,
   GridViewItem,
   ListView,
   ListViewItem,
+  releaseProjected,
   SemanticZoom,
   SemanticZoomViewChangedEventArgs,
   TextWrapping,
@@ -64,8 +66,14 @@ export function SemanticZoomPage(context: AppContext) {
     return current
   }
   const mapDestination = (...args: unknown[]) => {
-    const eventArgs = args[1]
-    if (!(eventArgs instanceof SemanticZoomViewChangedEventArgs)) {
+    const rawArgs = args[1]
+    const eventArgs =
+      rawArgs instanceof SemanticZoomViewChangedEventArgs
+        ? rawArgs
+        : rawArgs instanceof DynWinRtValue && !rawArgs.isNull()
+          ? SemanticZoomViewChangedEventArgs.from(rawArgs)
+          : null
+    if (!eventArgs) {
       throw new TypeError(
         'SemanticZoom ViewChangeStarted event data could not be projected.',
       )
@@ -80,7 +88,13 @@ export function SemanticZoomPage(context: AppContext) {
         `SemanticZoom destination item ${index} is not mounted.`,
       )
     }
-    eventArgs.destinationItem.item = destination
+    const destinationItem = eventArgs.destinationItem
+    try {
+      destinationItem.item = destination
+    }
+    finally {
+      releaseProjected(destinationItem)
+    }
   }
 
   return (

@@ -2971,5 +2971,37 @@ const v2ReactiveInspection: ReactiveGraphInspection =
   inspectReactiveScopes([])
 void v2ReactiveInspection
 
+// Composable WinRT class collection item typing (interface lacks dispose(), constructor returns __Composable).
+interface ComposableTreeViewNode {
+  content: unknown
+  isExpanded: boolean
+}
+declare class ComposableTreeViewNodeClass implements ComposableTreeViewNode {
+  content: unknown
+  isExpanded: boolean
+  static from(obj: unknown): ComposableTreeViewNode
+  dispose(): void
+}
+declare class ComposableTreeViewClass {
+  readonly rootNodes: unknown
+  visibility: number
+}
+const ComposableTreeUI = layeredCreateWinUIControls({
+  TreeView: ComposableTreeViewClass,
+  TreeViewNode: ComposableTreeViewNodeClass,
+})
+declare const composableTreeNodes: readonly ComposableTreeViewNode[]
+declare const composableTreeNodeInstances: readonly ComposableTreeViewNodeClass[]
+const composableTreeCheck: Child = (
+  <>
+    <ComposableTreeUI.TreeView rootNodes={composableTreeNodes} />
+    <ComposableTreeUI.TreeView rootNodes={composableTreeNodeInstances} />
+    {/* @ts-expect-error Unrelated objects are rejected by composable TreeView rootNodes. */}
+    <ComposableTreeUI.TreeView rootNodes={[{ invalid: true }]} />
+  </>
+)
+void composableTreeCheck
+
+
 
 

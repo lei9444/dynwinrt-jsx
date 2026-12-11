@@ -952,3 +952,15 @@ test('CLI exposes create usage', () => {
   assert.match(result.stdout, /--template/)
   assert.match(result.stdout, /dashboard\|minimal/)
 })
+
+test('templates/winui uses disambiguated DispatchingDispatcherQueuePriority import', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'templates', 'winui', 'src', 'app.tsx'),
+    'utf8',
+  )
+  assert.match(
+    source,
+    /DispatchingDispatcherQueuePriority\s+as\s+DispatcherQueuePriority/,
+  )
+})
+

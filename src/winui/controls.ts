@@ -381,16 +381,34 @@ export interface WinUIComponentWithDisplayName<Props>
   readonly displayName: string
 }
 
+type ProjectedPublicInstance<Constructor extends NativeConstructor<object>> =
+  Constructor extends { from(obj: never): infer Public extends object }
+    ? Public
+    : Constructor extends NativeConstructor<infer Instance extends object>
+      ? Instance extends { dispose(): void }
+        ? {
+            [Key in Exclude<keyof Instance, 'dispose' | symbol>]:
+              Instance[Key]
+          }
+        : Instance
+      : object
+
 type BuiltInGridComponent<
   Instance extends object,
   Bindings extends object,
 > =
   Bindings extends {
-    readonly RowDefinition: NativeConstructor<infer RowDef extends RowDefinitionLike>
-    readonly ColumnDefinition: NativeConstructor<infer ColDef extends ColumnDefinitionLike>
+    readonly RowDefinition: NativeConstructor<RowDefinitionLike>
+    readonly ColumnDefinition: NativeConstructor<ColumnDefinitionLike>
   }
     ? Instance extends GridLike
-      ? NativeComponent<Instance, GridLayoutProps<RowDef, ColDef>>
+      ? NativeComponent<
+          Instance,
+          GridLayoutProps<
+            ProjectedPublicInstance<Bindings['RowDefinition']>,
+            ProjectedPublicInstance<Bindings['ColumnDefinition']>
+          >
+        >
       : NativeComponent<Instance>
     : NativeComponent<Instance>
 
@@ -434,9 +452,14 @@ type BuiltInTreeViewComponent<
 > =
   Instance extends TreeViewLike
     ? Bindings extends {
-        readonly TreeViewNode: NativeConstructor<infer Node extends object>
+        readonly TreeViewNode: NativeConstructor<object>
       }
-      ? NativeComponent<Instance, WinUITreeViewProps<Node>>
+      ? NativeComponent<
+          Instance,
+          WinUITreeViewProps<
+            ProjectedPublicInstance<Bindings['TreeViewNode']>
+          >
+        >
       : NativeComponent<Instance, WinUITreeViewProps<object>>
     : NativeComponent<Instance>
 
@@ -446,9 +469,14 @@ type BuiltInAnnotatedScrollBarComponent<
 > =
   Instance extends AnnotatedScrollBarLike
     ? Bindings extends {
-        readonly AnnotatedScrollBarLabel: NativeConstructor<infer Label extends object>
+        readonly AnnotatedScrollBarLabel: NativeConstructor<object>
       }
-      ? NativeComponent<Instance, WinUIAnnotatedScrollBarProps<Label>>
+      ? NativeComponent<
+          Instance,
+          WinUIAnnotatedScrollBarProps<
+            ProjectedPublicInstance<Bindings['AnnotatedScrollBarLabel']>
+          >
+        >
       : NativeComponent<Instance, WinUIAnnotatedScrollBarProps<object>>
     : NativeComponent<Instance>
 

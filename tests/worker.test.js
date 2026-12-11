@@ -3116,3 +3116,82 @@ test('window close FSM completes root teardown when Closed retry runs synchronou
     'application',
   ])
 })
+
+test('runWinUIWorkerApp yields a macrotask after startScheduled settles so native callback unwinds before teardown', async () => {
+  for (const mode of ['resolve', 'reject']) {
+    const harness = createWindowHarness()
+    let settleStart
+    let runSettled = false
+    const errors = []
+
+    const runPromise = runWinUIWorkerApp({
+      application: {
+        current: { exit() {} },
+        startScheduled(callback) {
+          callback()
+          return new Promise((resolve, reject) => {
+            settleStart = mode === 'resolve' ? resolve : reject
+          })
+        },
+        create(callback) {
+          callback()
+        },
+      },
+      createRenderer() {
+        return {
+          diagnostics: idleDiagnostics,
+          render() {
+            return {
+              container: {},
+              roots: [],
+              disposed: false,
+              update() {},
+              dispose() {},
+            }
+          },
+        }
+      },
+      createWindow() {
+        return {
+          appWindow: harness.appWindow,
+          onClosed(callback) {
+            return harness.window.onClosed(callback)
+          },
+          close() {
+            harness.window.close()
+          },
+          activate() {},
+        }
+      },
+      mount() {
+        return { child: 'tree' }
+      },
+      onError(error) {
+        errors.push(error)
+      },
+    }).then((code) => {
+      runSettled = true
+      return code
+    })
+
+    if (mode === 'resolve') {
+      harness.close()
+      settleStart()
+    }
+    else {
+      settleStart(new Error('startScheduled rejected'))
+    }
+
+    // Flush several microtask ticks; runWinUIWorkerApp must still be pending
+    // until a macrotask turn lets napi_make_callback return cleanly.
+    await Promise.resolve()
+    await Promise.resolve()
+    await Promise.resolve()
+    assert.equal(runSettled, false, mode)
+
+    const exitCode = await runPromise
+    assert.equal(runSettled, true, mode)
+    assert.equal(exitCode, mode === 'resolve' ? 0 : 1, mode)
+    assert.equal(errors.length, mode === 'resolve' ? 0 : 1, mode)
+  }
+})
