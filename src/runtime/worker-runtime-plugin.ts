@@ -1,6 +1,7 @@
 import type { Child } from '../core/vnode'
 import type { RendererHeartbeat } from './heartbeat'
 import type {
+  RunAppBaseRenderedContext,
   RunAppPlugin,
   RunAppRenderedContext,
 } from './run-app'
@@ -13,13 +14,19 @@ import type {
   WinUIWorkerRuntimeHotReloadMessage,
 } from './worker-session'
 
+type WorkerPluginRenderedContext<
+  Bindings extends WinUIAppBindingNamespace,
+> = [Bindings] extends [never]
+  ? RunAppBaseRenderedContext
+  : RunAppRenderedContext<Bindings>
+
 export interface WorkerRuntimePluginOptions<
   State,
   Data extends WinUIWorkerRuntimeData<State>,
   Patch = never,
   Command = never,
   Event = never,
-  Bindings extends WinUIAppBindingNamespace = WinUIAppBindingNamespace,
+  Bindings extends WinUIAppBindingNamespace = never,
 > {
   readonly runtime: WinUIWorkerRuntime<
     State,
@@ -30,7 +37,7 @@ export interface WorkerRuntimePluginOptions<
   >
   readonly load: (
     message: WinUIWorkerRuntimeHotReloadMessage,
-    context: RunAppRenderedContext<Bindings>,
+    context: WorkerPluginRenderedContext<Bindings>,
   ) => Child
   readonly fallback?: (error: unknown) => Child
   readonly beforeReload?: (
@@ -38,7 +45,7 @@ export interface WorkerRuntimePluginOptions<
   ) => void
   readonly onReload?: (
     version: number,
-    context: RunAppRenderedContext<Bindings>,
+    context: WorkerPluginRenderedContext<Bindings>,
   ) => void
   readonly onReloadError?: (
     error: unknown,
@@ -61,7 +68,7 @@ export function workerRuntimePlugin<
   Patch = never,
   Command = never,
   Event = never,
-  Bindings extends WinUIAppBindingNamespace = WinUIAppBindingNamespace,
+  Bindings extends WinUIAppBindingNamespace = never,
 >(
   options: WorkerRuntimePluginOptions<
     State,
@@ -82,6 +89,8 @@ export function workerRuntimePlugin<
       'workerRuntimePlugin() requires a runtime and a load() callback.',
     )
   }
+
+  let disposed = false
 
   return {
     name: 'worker-runtime',
@@ -125,12 +134,20 @@ export function workerRuntimePlugin<
       }
     },
     onDiagnostics(diagnostics) {
-      options.runtime.appCallbacks.onDiagnostics(diagnostics)
+      if (!disposed) {
+        options.runtime.appCallbacks.onDiagnostics(diagnostics)
+      }
     },
     onError(error) {
-      options.runtime.appCallbacks.onError(error)
+      if (!disposed) {
+        options.runtime.appCallbacks.onError(error)
+      }
     },
     onDispose() {
+      if (disposed) {
+        return
+      }
+      disposed = true
       options.runtime.dispose()
     },
   }

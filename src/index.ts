@@ -329,6 +329,8 @@ export {
   type HotReloadPluginOptions,
   type PersistencePluginOptions,
   type RunAppBackdrop,
+  type RunAppBaseContext,
+  type RunAppBaseRenderedContext,
   type RunAppContext,
   type RunAppMountHooks,
   type RunAppOptions,

@@ -81,7 +81,7 @@ adoption map.
 | Context and binding helpers | `src/core/context.ts`, `src/core/binding.ts` |
 | Native control typing and factories | `src/renderer/native.ts` |
 | Adapter descriptors and child strategies | `src/renderer/adapters.ts` |
-| Controlled-value echo suppression | `src/renderer/change-echo.ts`, `src/renderer/renderer-properties.ts` |
+| Controlled-value echo suppression | `src/core/change-echo.ts`, `src/renderer/renderer-properties.ts` |
 | Native, component, fragment, and owned mount core | `src/renderer/renderer.ts` |
 | Dynamic, keyed list, and portal orchestration | `src/renderer/renderer-control-flow.ts` |
 | Native property, resource, and event updates | `src/renderer/renderer-properties.ts` |
@@ -96,12 +96,13 @@ adoption map.
 | SelectorBar ownership and ScrollViewer state | `src/winui/selector-bar.ts`, `src/winui/scroll-viewer.ts` |
 | Native ItemsRepeater/ItemsView virtualization | `src/winui/items-repeater.ts`, `src/renderer/renderer-items-repeater.ts` |
 | Flyout, MenuFlyout, Popup, TeachingTip, dialog, and focus | `src/winui/overlays.ts`, `src/winui/dialog.ts`, `src/winui/focus.ts` |
-| Theme resources, tokens, and recipes | `src/winui/resource.ts`, `src/winui/theme.ts`, `src/winui/style.ts` |
-| Worker state and persistence | `src/runtime/bridge.ts`, `src/runtime/persistence.ts` |
+| Theme resources, tokens, and recipes | `src/renderer/resource.ts`, `src/winui/theme.ts`, `src/winui/style.ts` |
+| WinUI control descriptors & extensions | `src/winui/controls.ts`, `src/winui/control-descriptors.ts`, `src/winui/controls-types.ts`, `src/winui/native-extensions.ts` |
+| Worker state, protocol, and persistence | `src/runtime/bridge.ts`, `src/runtime/worker-protocol.ts`, `src/runtime/persistence.ts` |
 | Diagnostics and heartbeat | `src/runtime/diagnostics.ts`, `src/runtime/diagnostic-evidence.ts`, `src/runtime/heartbeat.ts`, `src/runtime/host-evidence.ts` |
-| Worker Window lifecycle and hot reload | `src/runtime/worker-host.ts`, `src/runtime/winui-app.ts`, `src/runtime/run-app.ts` |
+| Worker Window lifecycle and hot reload | `src/runtime/worker-host.ts`, `src/runtime/winui-app.ts`, `src/runtime/run-app.ts`, `src/runtime/worker-runtime-plugin.ts` |
 | Worker runtime and cleanup composition | `src/runtime/worker-session.ts`, `src/runtime/cleanup.ts` |
-| Native and Composition resource ownership | `src/runtime/native-resource.ts`, `src/winui/composition.ts` |
+| Native and Composition resource ownership | `src/renderer/projected-owner.ts`, `src/renderer/native-resource.ts`, `src/winui/composition.ts` |
 | Root replacement | `src/renderer/hot.ts` |
 | Public exports | `src/index.ts`, `src/host.ts`, `src/native.ts`, `src/diagnostics.ts` |
 | Project creation | `bin/create.js`, `templates/winui`, `templates/winui-minimal` |

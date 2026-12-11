@@ -360,6 +360,43 @@ test('createProjectedOwnership delegates to active projected scope child lifetim
   assert.deepEqual(fallbackReleased, [])
 })
 
+test('createProjectedOwnership preserves custom release when active scope lacks child-scope tracking', () => {
+  const { createRoot } = require('../dist/index.js')
+  const {
+    createProjectedOwnership,
+    provideProjectedScope,
+  } = require('../dist/native.js')
+
+  const customReleased = []
+  const scopeReleased = []
+  const ownership = createProjectedOwnership((value) => {
+    customReleased.push(value)
+  })
+
+  let first
+  let second
+  createRoot((dispose) => {
+    provideProjectedScope({
+      sameWinrtObject: Object.is,
+    })
+    first = ownership.ownProjected({ id: 'same-only' })
+    dispose()
+  })
+
+  createRoot((dispose) => {
+    provideProjectedScope({
+      releaseProjected(value) {
+        scopeReleased.push(value)
+      },
+    })
+    second = ownership.createProjected(() => ({ id: 'custom-release' }))
+    dispose()
+  })
+
+  assert.deepEqual(customReleased, [first, second])
+  assert.deepEqual(scopeReleased, [])
+})
+
 test('defineWinUIApp configureWindow runs inside a transient projected scope and releases in LIFO order', async () => {
   const {
     defineWinUIApp,

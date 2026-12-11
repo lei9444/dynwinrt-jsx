@@ -780,3 +780,95 @@ test('workerRuntimePlugin awaits bridge.ready, wires rendered hooks, and always 
   assert.deepEqual(failLog, ['error:bridge handshake failed', 'disposed'])
 })
 
+test('runApp completes remaining plugin onDispose calls when an earlier plugin fails after workerRuntimePlugin disposes', async () => {
+  const { workerRuntimePlugin } = require('dynwinrt-jsx/host')
+  const env = createMockWinUIEnvironment()
+  const order = []
+  let runtimeDisposed = false
+  const fakeRuntime = {
+    bridge: { ready: Promise.resolve() },
+    appCallbacks: {
+      onDiagnostics() {},
+      onError() {
+        if (runtimeDisposed) {
+          throw new Error('Cannot post through a disposed WinUI Worker runtime.')
+        }
+      },
+    },
+    createRenderedHooks() {
+      return { disposeBeforeRender() {} }
+    },
+    dispose() {
+      runtimeDisposed = true
+      order.push('runtime:dispose')
+    },
+  }
+
+  const exitCode = await runApp({
+    bindings: env.bindings,
+    runtime: env.runtime,
+    exitOnComplete: false,
+    plugins: [
+      {
+        name: 'outer',
+        onDispose() {
+          order.push('outer:dispose')
+        },
+      },
+      {
+        name: 'failing-middle',
+        onDispose() {
+          order.push('middle:dispose')
+          throw new Error('middle dispose boom')
+        },
+      },
+      workerRuntimePlugin({
+        runtime: fakeRuntime,
+        load: () => null,
+      }),
+    ],
+    root({ ui }) {
+      return jsx(ui.TextBlock, { text: 'ok' })
+    },
+    afterActivate({ close }) {
+      close()
+    },
+  })
+
+  assert.equal(exitCode, 1)
+  assert.deepEqual(order, [
+    'runtime:dispose',
+    'middle:dispose',
+    'outer:dispose',
+  ])
+})
+
+test('runApp does not read Application.current when ApplicationTheme binding is absent', async () => {
+  const env = createMockWinUIEnvironment()
+  let currentReads = 0
+  const originalCurrent = env.bindings.Application.current
+  Object.defineProperty(env.bindings.Application, 'current', {
+    get() {
+      currentReads += 1
+      return originalCurrent
+    },
+  })
+
+  const exitCode = await runApp({
+    bindings: env.bindings,
+    runtime: env.runtime,
+    theme: 'dark',
+    exitOnComplete: false,
+    root({ ui }) {
+      return jsx(ui.TextBlock, { text: 'no-theme-enum' })
+    },
+    afterActivate({ close }) {
+      close()
+    },
+  })
+
+  assert.equal(exitCode, 0)
+  // Only worker-host reads Application.current once for exit; applyWindowTheme must not leak a read.
+  assert.equal(currentReads, 1)
+})
+

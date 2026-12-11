@@ -88,8 +88,8 @@ Source: `src/index.ts`
 | `GridDefinitionInput` | type | `import("<repo>/src/winui/grid").GridDefinitionInput<Definition>` | `src/winui/grid.ts:35` |
 | `GridLayoutProps` | interface | `import("<repo>/src/winui/grid").GridLayoutProps<RowDefinition, ColumnDefinition>` | `src/winui/grid.ts:26` |
 | `gridLength` | value | `{ auto(): import("<repo>/src/winui/grid").WinUIGridLength; pixel(value: number): import("<repo>/src/winui/grid").WinUIGridLength; star(weight?: number): import("<repo>/src/winui/grid").WinUIGridLength; }` | `src/winui/grid.ts:80` |
-| `hotReloadPlugin` | function | `<Bindings extends import("<repo>/src/native").WinUIAppBindingNamespace = import("<repo>/src/native").WinUIAppBindingNamespace>(options: import("<repo>/src/runtime/run-app").HotReloadPluginOptions<Bindings>): import("<re…` | `src/runtime/run-app.ts:187` |
-| `HotReloadPluginOptions` | interface | `import("<repo>/src/runtime/run-app").HotReloadPluginOptions<Bindings>` | `src/runtime/run-app.ts:173` |
+| `hotReloadPlugin` | function | `<Bindings extends import("<repo>/src/native").WinUIAppBindingNamespace = never>(options: import("<repo>/src/runtime/run-app").HotReloadPluginOptions<Bindings>): import("<repo>/src/runtime/run-app").RunAppPlugin<Bindings>` | `src/runtime/run-app.ts:248` |
+| `HotReloadPluginOptions` | interface | `import("<repo>/src/runtime/run-app").HotReloadPluginOptions<Bindings>` | `src/runtime/run-app.ts:234` |
 | `Index` | function | `<Item>(props: import("<repo>/src/core/control-flow").IndexProps<Item>): import("<repo>/src/core/vnode").ListNode<Item>` | `src/core/control-flow.ts:250` |
 | `IndexProps` | interface | `import("<repo>/src/core/control-flow").IndexProps<Item>` | `src/core/control-flow.ts:96` |
 | `isSignal` | function | `<T = unknown>(value: unknown): value is import("<repo>/src/core/reactive").ReadonlySignal<T>` | `src/core/reactive.ts:1706` |
@@ -123,8 +123,8 @@ Source: `src/index.ts`
 | `Outlet` | function | `(props?: import("<repo>/src/core/router").OutletProps): import("<repo>/src/core/vnode").Child` | `src/core/router.ts:1056` |
 | `OutletProps` | interface | `import("<repo>/src/core/router").OutletProps` | `src/core/router.ts:248` |
 | `parseRouterQuery` | function | `(search: string): import("<repo>/src/core/router").RouterQuery` | `src/core/router-path.ts:66` |
-| `persistencePlugin` | function | `<PersistedState, Bindings extends import("<repo>/src/native").WinUIAppBindingNamespace = import("<repo>/src/native").WinUIAppBindingNamespace>(options: import("<repo>/src/runtime/run-app").PersistencePluginOptions<Persi…` | `src/runtime/run-app.ts:355` |
-| `PersistencePluginOptions` | interface | `import("<repo>/src/runtime/run-app").PersistencePluginOptions<PersistedState, Bindings>` | `src/runtime/run-app.ts:339` |
+| `persistencePlugin` | function | `<PersistedState, Bindings extends import("<repo>/src/native").WinUIAppBindingNamespace = never>(options: import("<repo>/src/runtime/run-app").PersistencePluginOptions<PersistedState, Bindings>): import("<repo>/src/runti…` | `src/runtime/run-app.ts:416` |
+| `PersistencePluginOptions` | interface | `import("<repo>/src/runtime/run-app").PersistencePluginOptions<PersistedState, Bindings>` | `src/runtime/run-app.ts:400` |
 | `PopupController` | interface | `import("<repo>/src/winui/overlays").PopupController<Native>` | `src/winui/overlays.ts:255` |
 | `PopupLike` | interface | `import("<repo>/src/winui/overlays").PopupLike<ClosedArgs>` | `src/winui/overlays.ts:242` |
 | `PopupOptions` | interface | `import("<repo>/src/winui/overlays").PopupOptions<ClosedArgs>` | `src/winui/overlays.ts:248` |
@@ -172,15 +172,17 @@ Source: `src/index.ts`
 | `RouterQueryValue` | type | `import("<repo>/src/core/router").RouterQueryValue` | `src/core/router.ts:75` |
 | `RouterTarget` | type | `import("<repo>/src/core/router").RouterTarget` | `src/core/router.ts:162` |
 | `RouterUpOptions` | interface | `import("<repo>/src/core/router").RouterUpOptions` | `src/core/router.ts:170` |
-| `runApp` | function | `<Bindings extends import("<repo>/src/native").WinUIAppBindingNamespace>(options: import("<repo>/src/runtime/run-app").RunAppOptions<Bindings>): Promise<number>` | `src/runtime/run-app.ts:518` |
-| `RunAppBackdrop` | type | `import("<repo>/src/runtime/run-app").RunAppBackdrop<Bindings>` | `src/runtime/run-app.ts:70` |
-| `RunAppContext` | interface | `import("<repo>/src/runtime/run-app").RunAppContext<Bindings>` | `src/runtime/run-app.ts:78` |
-| `RunAppMountHooks` | interface | `import("<repo>/src/runtime/run-app").RunAppMountHooks<Bindings>` | `src/runtime/run-app.ts:92` |
-| `RunAppOptions` | interface | `import("<repo>/src/runtime/run-app").RunAppOptions<Bindings>` | `src/runtime/run-app.ts:124` |
-| `RunAppPlugin` | interface | `import("<repo>/src/runtime/run-app").RunAppPlugin<Bindings>` | `src/runtime/run-app.ts:108` |
-| `RunAppRenderedContext` | interface | `import("<repo>/src/runtime/run-app").RunAppRenderedContext<Bindings>` | `src/runtime/run-app.ts:85` |
-| `RunAppTheme` | type | `import("<repo>/src/runtime/run-app").RunAppTheme` | `src/runtime/run-app.ts:68` |
-| `RunAppWindowSize` | interface | `import("<repo>/src/runtime/run-app").RunAppWindowSize` | `src/runtime/run-app.ts:63` |
+| `runApp` | function | `<Bindings extends import("<repo>/src/native").WinUIAppBindingNamespace>(options: import("<repo>/src/runtime/run-app").RunAppOptions<Bindings>): Promise<number>` | `src/runtime/run-app.ts:581` |
+| `RunAppBackdrop` | type | `import("<repo>/src/runtime/run-app").RunAppBackdrop<Bindings>` | `src/runtime/run-app.ts:86` |
+| `RunAppBaseContext` | interface | `import("<repo>/src/runtime/run-app").RunAppBaseContext` | `src/runtime/run-app.ts:94` |
+| `RunAppBaseRenderedContext` | interface | `import("<repo>/src/runtime/run-app").RunAppBaseRenderedContext` | `src/runtime/run-app.ts:114` |
+| `RunAppContext` | interface | `import("<repo>/src/runtime/run-app").RunAppContext<Bindings>` | `src/runtime/run-app.ts:122` |
+| `RunAppMountHooks` | interface | `import("<repo>/src/runtime/run-app").RunAppMountHooks<Bindings>` | `src/runtime/run-app.ts:148` |
+| `RunAppOptions` | interface | `import("<repo>/src/runtime/run-app").RunAppOptions<Bindings>` | `src/runtime/run-app.ts:182` |
+| `RunAppPlugin` | interface | `import("<repo>/src/runtime/run-app").RunAppPlugin<Bindings>` | `src/runtime/run-app.ts:164` |
+| `RunAppRenderedContext` | interface | `import("<repo>/src/runtime/run-app").RunAppRenderedContext<Bindings>` | `src/runtime/run-app.ts:129` |
+| `RunAppTheme` | type | `import("<repo>/src/runtime/run-app").RunAppTheme` | `src/runtime/run-app.ts:84` |
+| `RunAppWindowSize` | interface | `import("<repo>/src/runtime/run-app").RunAppWindowSize` | `src/runtime/run-app.ts:79` |
 | `runInScope` | function | `<T>(scope: import("<repo>/src/core/reactive").ReactiveScope, callback: () => T): T` | `src/core/reactive.ts:1722` |
 | `ScrollViewerController` | interface | `import("<repo>/src/winui/scroll-viewer").ScrollViewerController<Instance>` | `src/winui/scroll-viewer.ts:40` |
 | `ScrollViewerControllerOptions` | interface | `import("<repo>/src/winui/scroll-viewer").ScrollViewerControllerOptions` | `src/winui/scroll-viewer.ts:79` |
@@ -200,8 +202,8 @@ Source: `src/index.ts`
 | `signal` | function | `<T>(initialValue: T): import("<repo>/src/core/reactive").Signal<T>` | `src/core/reactive.ts:1643` |
 | `Signal` | interface | `import("<repo>/src/core/reactive").Signal<T>` | `src/core/reactive.ts:20` |
 | `SolidColorBrushConstructor` | interface | `import("<repo>/src/winui/values").SolidColorBrushConstructor<Instance>` | `src/winui/values.ts:128` |
-| `stateBridgePlugin` | function | `<State, Patch = never, Command = never, Event = never, Bindings extends import("<repo>/src/native").WinUIAppBindingNamespace = import("<repo>/src/native").WinUIAppBindingNamespace>(options: import("<repo>/src/runtime/ru…` | `src/runtime/run-app.ts:278` |
-| `StateBridgePluginOptions` | interface | `import("<repo>/src/runtime/run-app").StateBridgePluginOptions<State, Patch, Command, Event, Bindings>` | `src/runtime/run-app.ts:259` |
+| `stateBridgePlugin` | function | `<State, Patch = never, Command = never, Event = never, Bindings extends import("<repo>/src/native").WinUIAppBindingNamespace = never>(options: import("<repo>/src/runtime/run-app").StateBridgePluginOptions<State, Patch, …` | `src/runtime/run-app.ts:339` |
+| `StateBridgePluginOptions` | interface | `import("<repo>/src/runtime/run-app").StateBridgePluginOptions<State, Patch, Command, Event, Bindings>` | `src/runtime/run-app.ts:320` |
 | `staticResource` | function | `<Value = unknown>(key: string, fallback?: Value): import("<repo>/src/renderer/resource").StaticResourceReference<Value> \| <Value = unknown>(key: string, fallback: Value \| undefined, refresh: import("<repo>/src/core/reac…` | `src/renderer/resource.ts:49` |
 | `StaticResourceReference` | interface | `import("<repo>/src/renderer/resource").StaticResourceReference<Value>` | `src/renderer/resource.ts:13` |
 | `stringifyRouterQuery` | function | `(query?: import("<repo>/src/core/router").RouterQueryInput): string` | `src/core/router-path.ts:116` |
@@ -431,8 +433,8 @@ Source: `src/host.ts`
 | `WinUIWorkerStatePort` | interface | `import("<repo>/src/runtime/worker-session").WinUIWorkerStatePort` | `src/runtime/worker-session.ts:44` |
 | `WinUIWorkerToHostMessage` | type | `import("<repo>/src/runtime/worker-protocol").WinUIWorkerToHostMessage` | `src/runtime/worker-protocol.ts:32` |
 | `WinUIWorkerWindow` | interface | `import("<repo>/src/runtime/window-lifecycle").WinUIWorkerWindow` | `src/runtime/window-lifecycle.ts:26` |
-| `workerRuntimePlugin` | function | `<State, Data extends import("<repo>/src/runtime/worker-session").WinUIWorkerRuntimeData<State>, Patch = never, Command = never, Event = never, Bindings extends import("<repo>/src/native").WinUIAppBindingNamespace = impo…` | `src/runtime/worker-runtime-plugin.ts:58` |
-| `WorkerRuntimePluginOptions` | interface | `import("<repo>/src/runtime/worker-runtime-plugin").WorkerRuntimePluginOptions<State, Data, Patch, Command, Event, Bindings>` | `src/runtime/worker-runtime-plugin.ts:16` |
+| `workerRuntimePlugin` | function | `<State, Data extends import("<repo>/src/runtime/worker-session").WinUIWorkerRuntimeData<State>, Patch = never, Command = never, Event = never, Bindings extends import("<repo>/src/native").WinUIAppBindingNamespace = neve…` | `src/runtime/worker-runtime-plugin.ts:65` |
+| `WorkerRuntimePluginOptions` | interface | `import("<repo>/src/runtime/worker-runtime-plugin").WorkerRuntimePluginOptions<State, Data, Patch, Command, Event, Bindings>` | `src/runtime/worker-runtime-plugin.ts:23` |
 
 ## `dynwinrt-jsx/native`
 

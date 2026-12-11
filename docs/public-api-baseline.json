@@ -398,7 +398,7 @@
         {
           "name": "hotReloadPlugin",
           "kind": "function",
-          "signature": "<Bindings extends import(\"<repo>/src/native\").WinUIAppBindingNamespace = import(\"<repo>/src/native\").WinUIAppBindingNamespace>(options: import(\"<repo>/src/runtime/run-app\").HotReloadPluginOptions<Bindings>): import(\"<repo>/src/runtime/run-app\").RunAppPlugin<Bindings>"
+          "signature": "<Bindings extends import(\"<repo>/src/native\").WinUIAppBindingNamespace = never>(options: import(\"<repo>/src/runtime/run-app\").HotReloadPluginOptions<Bindings>): import(\"<repo>/src/runtime/run-app\").RunAppPlugin<Bindings>"
         },
         {
           "name": "HotReloadPluginOptions",
@@ -573,7 +573,7 @@
         {
           "name": "persistencePlugin",
           "kind": "function",
-          "signature": "<PersistedState, Bindings extends import(\"<repo>/src/native\").WinUIAppBindingNamespace = import(\"<repo>/src/native\").WinUIAppBindingNamespace>(options: import(\"<repo>/src/runtime/run-app\").PersistencePluginOptions<PersistedState, Bindings>): import(\"<repo>/src/runtime/run-app\").RunAppPlugin<Bindings>"
+          "signature": "<PersistedState, Bindings extends import(\"<repo>/src/native\").WinUIAppBindingNamespace = never>(options: import(\"<repo>/src/runtime/run-app\").PersistencePluginOptions<PersistedState, Bindings>): import(\"<repo>/src/runtime/run-app\").RunAppPlugin<Bindings>"
         },
         {
           "name": "PersistencePluginOptions",
@@ -826,6 +826,16 @@
           "signature": "import(\"<repo>/src/runtime/run-app\").RunAppBackdrop<Bindings>"
         },
         {
+          "name": "RunAppBaseContext",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/run-app\").RunAppBaseContext"
+        },
+        {
+          "name": "RunAppBaseRenderedContext",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/run-app\").RunAppBaseRenderedContext"
+        },
+        {
           "name": "RunAppContext",
           "kind": "interface",
           "signature": "import(\"<repo>/src/runtime/run-app\").RunAppContext<Bindings>"
@@ -958,7 +968,7 @@
         {
           "name": "stateBridgePlugin",
           "kind": "function",
-          "signature": "<State, Patch = never, Command = never, Event = never, Bindings extends import(\"<repo>/src/native\").WinUIAppBindingNamespace = import(\"<repo>/src/native\").WinUIAppBindingNamespace>(options: import(\"<repo>/src/runtime/run-app\").StateBridgePluginOptions<State, Patch, Command, Event, Bindings>): import(\"<repo>/src/runtime/run-app\").RunAppPlugin<Bindings>"
+          "signature": "<State, Patch = never, Command = never, Event = never, Bindings extends import(\"<repo>/src/native\").WinUIAppBindingNamespace = never>(options: import(\"<repo>/src/runtime/run-app\").StateBridgePluginOptions<State, Patch, Command, Event, Bindings>): import(\"<repo>/src/runtime/run-app\").RunAppPlugin<Bindings>"
         },
         {
           "name": "StateBridgePluginOptions",
@@ -2083,7 +2093,7 @@
         {
           "name": "workerRuntimePlugin",
           "kind": "function",
-          "signature": "<State, Data extends import(\"<repo>/src/runtime/worker-session\").WinUIWorkerRuntimeData<State>, Patch = never, Command = never, Event = never, Bindings extends import(\"<repo>/src/native\").WinUIAppBindingNamespace = import(\"<repo>/src/native\").WinUIAppBindingNamespace>(options: import(\"<repo>/src/runtime/worker-runtime-plugin\").WorkerRuntimePluginOptions<State, Data, Patch, Command, Event, Bindings>): import(\"<repo>/src/index\").RunAppPlugin<Bindings>"
+          "signature": "<State, Data extends import(\"<repo>/src/runtime/worker-session\").WinUIWorkerRuntimeData<State>, Patch = never, Command = never, Event = never, Bindings extends import(\"<repo>/src/native\").WinUIAppBindingNamespace = never>(options: import(\"<repo>/src/runtime/worker-runtime-plugin\").WorkerRuntimePluginOptions<State, Data, Patch, Command, Event, Bindings>): import(\"<repo>/src/index\").RunAppPlugin<Bindings>"
         },
         {
           "name": "WorkerRuntimePluginOptions",
@@ -3663,7 +3673,7 @@
     },
     {
       "file": "index.d.ts",
-      "sha256": "540bef3d1da4025e53cfd2d0ece715bf5bd7ebabed5350654e58c033ea35850e"
+      "sha256": "1677663104f691953b2f32153f0a9b57909f5f8a0048b33d4dd7b98ac5e8dc39"
     },
     {
       "file": "jsx-dev-runtime.d.ts",
@@ -3763,7 +3773,7 @@
     },
     {
       "file": "runtime/run-app.d.ts",
-      "sha256": "a1cc0589042d20bc2fac4fc78154b65565a290154f1b7df9a02557759d44fa1d"
+      "sha256": "ef407dfd2c35be5066a73b91034382d17e37523b6f053fcf7e93ca73b864a4c6"
     },
     {
       "file": "runtime/window-lifecycle.d.ts",
@@ -3783,7 +3793,7 @@
     },
     {
       "file": "runtime/worker-runtime-plugin.d.ts",
-      "sha256": "76fe5f195d4ddd89d96acb2bcb92a541673c24e0c18d50f5f83c51dc4ac70ee2"
+      "sha256": "326d78b4fa1399a60c653f671ce78e06900af0c42adeaa48956382051f057861"
     },
     {
       "file": "runtime/worker-session.d.ts",

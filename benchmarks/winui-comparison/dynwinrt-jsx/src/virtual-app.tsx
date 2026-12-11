@@ -2,7 +2,6 @@ import {
   color,
   computed,
   cornerRadius,
-  createItemsRepeaterControl,
   createSolidColorBrush,
   effect,
   onCleanup,
@@ -11,6 +10,7 @@ import {
   type Child,
   type ReadonlySignal,
 } from 'dynwinrt-jsx'
+import { createItemsRepeaterControl } from 'dynwinrt-jsx/native'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import {
   ContentControl,

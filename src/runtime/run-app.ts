@@ -1,12 +1,22 @@
 import type { Child } from '../core/vnode'
-import { ownProjected } from '../renderer/projected-owner'
-import type { RendererDiagnostics } from '../renderer/renderer'
+import {
+  ownProjected,
+  type ProjectedReleaseCallback,
+} from '../renderer/projected-owner'
+import type {
+  RenderHandle,
+  Renderer,
+  RendererDiagnostics,
+} from '../renderer/renderer'
 import {
   createWinUIControls,
   type WinUIControls,
   type WinUIControlsOptions,
 } from '../winui/controls'
-import type { WinUIRendererOptions } from '../winui/winui'
+import type {
+  WinUIRendererCapabilities,
+  WinUIRendererOptions,
+} from '../winui/winui'
 import type { StateBridge } from './bridge'
 import {
   createWinUIAsyncCleanup,
@@ -19,11 +29,15 @@ import {
   type JsonStateLoadResult,
   type JsonStateStore,
 } from './persistence'
-import type { WinUIAsyncCloseOperation } from './window-lifecycle'
+import type {
+  WinUIAsyncCloseOperation,
+  WinUIWorkerAppWindow,
+} from './window-lifecycle'
 import {
   defineWinUIApp,
   type DefinedWinUIAppContext,
   type DefinedWinUIAppRenderedContext,
+  type DefinedWinUIProjectedOwnership,
   type WinUIAppBindingNamespace,
   type WinUIAppWindow,
 } from './winui-app'
@@ -31,6 +45,8 @@ import {
   createHotReloadController,
   type HotReloadMessage,
   type HotReloadMessagePort,
+  type WinUIProjectedLifetimeScope,
+  type WinUIWorkerActivatableWindow,
   type WinUIWorkerRenderedHooks,
   type WinUIWorkerRuntimeCleanup,
   type WinUIWorkerStage,
@@ -75,6 +91,34 @@ export type RunAppBackdrop<
   | 'none'
   | ((bindings: Bindings) => unknown)
 
+export interface RunAppBaseContext {
+  readonly window: WinUIWorkerActivatableWindow<WinUIWorkerAppWindow>
+  readonly appWindow: WinUIWorkerAppWindow
+  readonly renderer: Renderer
+  readonly projectionScope: WinUIProjectedLifetimeScope | undefined
+  readonly bindings: WinUIAppBindingNamespace
+  readonly runtime: DynWinRTRuntime | undefined
+  readonly capabilities: WinUIRendererCapabilities
+  readonly releaseProjected: ProjectedReleaseCallback
+  readonly createProjectedOwner:
+    DefinedWinUIProjectedOwnership['createProjectedOwner']
+  readonly ownProjected:
+    DefinedWinUIProjectedOwnership['ownProjected']
+  readonly createProjected:
+    DefinedWinUIProjectedOwnership['createProjected']
+  readonly diagnostics: DiagnosticChannel | undefined
+  readonly ui: Readonly<Record<string, unknown>>
+  close(): void
+}
+
+export interface RunAppBaseRenderedContext extends RunAppBaseContext {
+  readonly renderHandle: RenderHandle
+  getRenderHandle(): RenderHandle | undefined
+  disposeRender(): void
+  setExitCode(value: number): void
+  exitApplication(): void
+}
+
 export interface RunAppContext<
   Bindings extends WinUIAppBindingNamespace = WinUIAppBindingNamespace,
 > extends DefinedWinUIAppContext<Bindings> {
@@ -89,31 +133,45 @@ export interface RunAppRenderedContext<
   close(): void
 }
 
+type RunAppPluginContext<
+  Bindings extends WinUIAppBindingNamespace,
+> = [Bindings] extends [never]
+  ? RunAppBaseContext
+  : RunAppContext<Bindings>
+
+type RunAppPluginRenderedContext<
+  Bindings extends WinUIAppBindingNamespace,
+> = [Bindings] extends [never]
+  ? RunAppBaseRenderedContext
+  : RunAppRenderedContext<Bindings>
+
 export interface RunAppMountHooks<
-  Bindings extends WinUIAppBindingNamespace = WinUIAppBindingNamespace,
+  Bindings extends WinUIAppBindingNamespace = never,
 > {
   readonly beforeClose?: () => void
   readonly beforeCloseAsync?: (
   ) => void | WinUIAsyncCloseOperation
   readonly afterRender?: (
-    context: RunAppRenderedContext<Bindings>,
+    context: RunAppPluginRenderedContext<Bindings>,
   ) => WinUIWorkerRenderedHooks | void
   readonly afterActivate?: (
-    context: RunAppRenderedContext<Bindings>,
+    context: RunAppPluginRenderedContext<Bindings>,
   ) => void
   readonly disposeAfterRender?: () => void
   readonly onProjectionDisposed?: () => void
 }
 
 export interface RunAppPlugin<
-  Bindings extends WinUIAppBindingNamespace = WinUIAppBindingNamespace,
+  Bindings extends WinUIAppBindingNamespace = never,
 > {
   readonly name?: string
   readonly handlesHostReporting?: boolean
   beforeStart?(): void | Promise<void>
-  configureWindow?(context: RunAppContext<Bindings>): void
+  configureWindow?(
+    context: RunAppPluginContext<Bindings>,
+  ): void
   onMount?(
-    context: RunAppContext<Bindings>,
+    context: RunAppPluginContext<Bindings>,
   ): RunAppMountHooks<Bindings> | void
   onDiagnostics?(diagnostics: RendererDiagnostics): void
   onError?(error: unknown): void
@@ -150,7 +208,10 @@ export interface RunAppOptions<
   readonly root: (
     context: RunAppContext<Bindings>,
   ) => Child
-  readonly plugins?: readonly RunAppPlugin<NoInfer<Bindings>>[]
+  readonly plugins?: readonly (
+    | RunAppPlugin<NoInfer<Bindings>>
+    | RunAppPlugin
+  )[]
   readonly diagnostics?: DiagnosticChannel
   readonly onDiagnostics?: (
     diagnostics: RendererDiagnostics,
@@ -171,12 +232,12 @@ export interface RunAppOptions<
 }
 
 export interface HotReloadPluginOptions<
-  Bindings extends WinUIAppBindingNamespace = WinUIAppBindingNamespace,
+  Bindings extends WinUIAppBindingNamespace = never,
 > {
   readonly port?: HotReloadMessagePort
   readonly load: (
     message: HotReloadMessage,
-    context: RunAppRenderedContext<Bindings>,
+    context: RunAppPluginRenderedContext<Bindings>,
   ) => Child
   readonly fallback?: (error: unknown) => Child
   readonly beforeReload?: (message: HotReloadMessage) => void
@@ -185,7 +246,7 @@ export interface HotReloadPluginOptions<
 }
 
 export function hotReloadPlugin<
-  Bindings extends WinUIAppBindingNamespace = WinUIAppBindingNamespace,
+  Bindings extends WinUIAppBindingNamespace = never,
 >(
   options: HotReloadPluginOptions<Bindings>,
 ): RunAppPlugin<Bindings> {
@@ -261,16 +322,16 @@ export interface StateBridgePluginOptions<
   Patch = never,
   Command = never,
   Event = never,
-  Bindings extends WinUIAppBindingNamespace = WinUIAppBindingNamespace,
+  Bindings extends WinUIAppBindingNamespace = never,
 > {
   readonly bridge: StateBridge<State, Patch, Command, Event>
   readonly beforeClose?: (
     bridge: StateBridge<State, Patch, Command, Event>,
-    context: RunAppContext<Bindings>,
+    context: RunAppPluginContext<Bindings>,
   ) => void
   readonly afterActivate?: (
     bridge: StateBridge<State, Patch, Command, Event>,
-    context: RunAppRenderedContext<Bindings>,
+    context: RunAppPluginRenderedContext<Bindings>,
   ) => void
   readonly disposeBridge?: boolean
 }
@@ -280,7 +341,7 @@ export function stateBridgePlugin<
   Patch = never,
   Command = never,
   Event = never,
-  Bindings extends WinUIAppBindingNamespace = WinUIAppBindingNamespace,
+  Bindings extends WinUIAppBindingNamespace = never,
 >(
   options: StateBridgePluginOptions<
     State,
@@ -338,7 +399,7 @@ export function stateBridgePlugin<
 
 export interface PersistencePluginOptions<
   PersistedState,
-  Bindings extends WinUIAppBindingNamespace = WinUIAppBindingNamespace,
+  Bindings extends WinUIAppBindingNamespace = never,
 > {
   readonly path: string
   readonly defaultState: () => PersistedState
@@ -346,7 +407,7 @@ export interface PersistencePluginOptions<
   readonly onLoad?: (
     loaded: JsonStateLoadResult<PersistedState>,
     store: JsonStateStore<PersistedState>,
-    context: RunAppContext<Bindings>,
+    context: RunAppPluginContext<Bindings>,
   ) => void
   readonly getState?: () => PersistedState
   readonly saveOnClose?: boolean
@@ -354,7 +415,7 @@ export interface PersistencePluginOptions<
 
 export function persistencePlugin<
   PersistedState,
-  Bindings extends WinUIAppBindingNamespace = WinUIAppBindingNamespace,
+  Bindings extends WinUIAppBindingNamespace = never,
 >(
   options: PersistencePluginOptions<PersistedState, Bindings>,
 ): RunAppPlugin<Bindings> {
@@ -484,15 +545,17 @@ function applyWindowTheme<
   const appThemeEnum = bindingRecord.ApplicationTheme as
     | { readonly Dark?: unknown; readonly Light?: unknown }
     | undefined
-  const application = bindings.Application.current as
-    | (object & { requestedTheme?: unknown })
-    | null
-    | undefined
-  if (application && appThemeEnum) {
-    const ownedApp = ownProjected(application)
-    ownedApp.requestedTheme = isDark
-      ? appThemeEnum.Dark
-      : appThemeEnum.Light
+  if (appThemeEnum) {
+    const application = bindings.Application.current as
+      | (object & { requestedTheme?: unknown })
+      | null
+      | undefined
+    if (application) {
+      const ownedApp = ownProjected(application)
+      ownedApp.requestedTheme = isDark
+        ? appThemeEnum.Dark
+        : appThemeEnum.Light
+    }
   }
 
   const titleBarThemeEnum = bindingRecord.TitleBarTheme as
@@ -530,7 +593,8 @@ export function runApp<
     )
   }
 
-  const plugins = options.plugins ?? []
+  const plugins: readonly RunAppPlugin<Bindings>[] =
+    (options.plugins ?? []) as readonly RunAppPlugin<Bindings>[]
   const parentPort = resolveWorkerParentPort()
   const pluginHandlesHostReporting = plugins.some(
     (plugin) => plugin.handlesHostReporting === true,
@@ -544,23 +608,42 @@ export function runApp<
       ...options.controlsOptions,
     })
 
+  const disposedPlugins = new Set<RunAppPlugin<Bindings>>()
   const reportError = (error: unknown) => {
     if (options.onError) {
-      options.onError(error)
+      try {
+        options.onError(error)
+      }
+      catch {
+        // Keep teardown and exit resilient if an error handler throws.
+      }
     }
     else if (!pluginHandlesHostReporting) {
-      if (parentPort !== null) {
-        parentPort.postMessage({
-          type: 'error',
-          message: describeError(error),
-        })
+      try {
+        if (parentPort !== null) {
+          parentPort.postMessage({
+            type: 'error',
+            message: describeError(error),
+          })
+        }
+        else {
+          console.error(error)
+        }
       }
-      else {
-        console.error(error)
+      catch {
+        // Ignore reporting failures when the parent port is already closed.
       }
     }
     for (const plugin of plugins) {
-      plugin.onError?.(error)
+      if (disposedPlugins.has(plugin)) {
+        continue
+      }
+      try {
+        plugin.onError?.(error)
+      }
+      catch {
+        // Never allow one plugin's error callback to abort remaining teardown.
+      }
     }
   }
 
@@ -853,6 +936,7 @@ export function runApp<
       reportError(error)
     }
     for (const plugin of [...plugins].reverse()) {
+      disposedPlugins.add(plugin)
       try {
         plugin.onDispose?.()
       }

@@ -506,8 +506,21 @@ export function createProjectedOwnership(
       )
     },
     ownProjected(value) {
-      if (getCurrentScope() && getProjectedScopeRuntime()) {
-        return ownProjected(value)
+      const scope = getCurrentScope()
+      const runtime =
+        scope && !scope.disposed
+          ? getProjectedScopeRuntime()
+          : undefined
+      if (scope && runtime) {
+        const childScope =
+          getOrCreateScopedChildProjectionScope(
+            scope,
+            runtime,
+          )
+        if (childScope && typeof childScope.track === 'function') {
+          const tracked = childScope.track(value)
+          return (tracked ?? value) as typeof value
+        }
       }
       return ownProjectedValue(value, release)
     },
@@ -517,8 +530,43 @@ export function createProjectedOwnership(
           'createProjected() requires a factory.',
         )
       }
-      if (getCurrentScope() && getProjectedScopeRuntime()) {
-        return useProjected(factory)
+      const scope = getCurrentScope()
+      const runtime =
+        scope && !scope.disposed
+          ? getProjectedScopeRuntime()
+          : undefined
+      if (scope && runtime) {
+        const childScope =
+          getOrCreateScopedChildProjectionScope(
+            scope,
+            runtime,
+          )
+        if (childScope && typeof childScope.run === 'function') {
+          const value = childScope.run(factory)
+          if (typeof value !== 'object' || value === null) {
+            throw new TypeError(
+              'createProjected() factory must return an object value.',
+            )
+          }
+          if (
+            !childScope.disposed &&
+            typeof childScope.track === 'function'
+          ) {
+            const tracked = childScope.track(value)
+            return (tracked ?? value) as typeof value
+          }
+          return ownProjectedValue(value, release)
+        }
+        if (childScope && typeof childScope.track === 'function') {
+          const value = factory()
+          if (typeof value !== 'object' || value === null) {
+            throw new TypeError(
+              'createProjected() factory must return an object value.',
+            )
+          }
+          const tracked = childScope.track(value)
+          return (tracked ?? value) as typeof value
+        }
       }
       return ownProjectedValue(factory(), release)
     },

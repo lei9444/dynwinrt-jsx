@@ -48,6 +48,7 @@ const frameworkOptional = new Set([
   'RelativePanel',
   'ResourceDictionary',
   'TextBlock',
+  'TitleBarTheme',
   'ToolTipService',
   'UISettings',
   'VariableSizedWrapGrid',
@@ -1172,8 +1173,16 @@ for (const name of frameworkOptional) {
     selectedExports.add(name)
   }
 }
-if (usesRunApp && exportMap.has('MicaBackdrop')) {
-  selectedExports.add('MicaBackdrop')
+if (usesRunApp) {
+  for (const runAppOptional of [
+    'MicaBackdrop',
+    'DesktopAcrylicBackdrop',
+    'TitleBarTheme',
+  ]) {
+    if (exportMap.has(runAppOptional)) {
+      selectedExports.add(runAppOptional)
+    }
+  }
 }
 for (const name of [...selectedExports]) {
   const companions = controlCompanionOptional.get(name)

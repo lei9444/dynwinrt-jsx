@@ -3006,6 +3006,66 @@ const composableTreeCheck: Child = (
 )
 void composableTreeCheck
 
+// Specialized WinUI Window bindings must remain compatible with all built-in RunApp plugins.
+declare class SpecializedWinUIAppWindow {
+  readonly id: { readonly value: bigint }
+  readonly titleBar: { preferredTheme: number; preferredHeightOption: number }
+  resize(size: { readonly width: number; readonly height: number }): void
+  onClosing(callback: (sender: unknown, args: { cancel: boolean }) => void): () => void
+}
+declare class SpecializedWinUIWindow {
+  title: string
+  content: unknown
+  systemBackdrop: unknown
+  extendsContentIntoTitleBar: boolean
+  readonly appWindow: SpecializedWinUIAppWindow
+  readonly dispatcherQueue: { tryEnqueue(callback: () => void): boolean }
+  onClosed(callback: () => void): () => void
+  activate(): void
+  close(): void
+}
+declare const specializedWinUIBindings: {
+  readonly Application: WinUIAppBindingNamespace['Application']
+  readonly Window: new () => SpecializedWinUIWindow
+  readonly StackPanel: new () => V2StackPanel
+  readonly createProjectedLifetimeScope: WinUIAppBindingNamespace['createProjectedLifetimeScope']
+  readonly releaseProjected: WinUIAppBindingNamespace['releaseProjected']
+}
+declare const specializedWorkerRuntime: ReturnType<
+  typeof createWinUIWorkerRuntime<{ count: number }>
+>
+const specializedRunAppPromise: Promise<number> = runApp({
+  bindings: specializedWinUIBindings,
+  runtime: v2ExplicitRuntime,
+  title: 'Specialized Window',
+  theme: 'dark',
+  extendsContentIntoTitleBar: true,
+  exitOnComplete: false,
+  plugins: [
+    workerRuntimePlugin({
+      runtime: specializedWorkerRuntime,
+      load: () => null,
+    }),
+    hotReloadPlugin({
+      load: () => null,
+    }),
+    stateBridgePlugin({
+      bridge: specializedWorkerRuntime.bridge,
+    }),
+    persistencePlugin({
+      path: 'C:\\app\\state.json',
+      defaultState: () => ({ count: 0 }),
+      validate: (value): value is { count: number } =>
+        typeof value === 'object' && value !== null,
+    }),
+  ],
+  root: ({ ui: SpecializedUI, window }) => {
+    window.title = 'Updated'
+    return <SpecializedUI.StackPanel spacing={12} />
+  },
+})
+void specializedRunAppPromise
+
 
 
 

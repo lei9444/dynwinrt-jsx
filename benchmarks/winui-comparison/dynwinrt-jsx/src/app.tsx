@@ -2,7 +2,6 @@ import {
   batch,
   color,
   createControls,
-  createGridControl,
   createSolidColorBrush,
   gridLength,
   onCleanup,
@@ -13,6 +12,7 @@ import {
 } from 'dynwinrt-jsx'
 import {
   adapter,
+  createGridControl,
   native,
   type ProjectedOwnership,
 } from 'dynwinrt-jsx/native'
