@@ -361,8 +361,11 @@ test('createProjectedOwnership delegates to active projected scope child lifetim
 })
 
 test('defineWinUIApp configureWindow runs inside a transient projected scope and releases in LIFO order', async () => {
-  const { defineWinUIApp } = require('../dist/index.js')
-  const { ownProjected, useProjected } = require('../dist/native.js')
+  const {
+    defineWinUIApp,
+    ownProjected,
+    useProjected,
+  } = require('../dist/native.js')
 
   const released = []
   const appObj = { kind: 'Application' }

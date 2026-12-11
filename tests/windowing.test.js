@@ -4,11 +4,11 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 
 const {
-  createSecondaryWindowManager,
   onCleanup,
 } = require('../dist/index.js')
 const {
   createRenderer,
+  createSecondaryWindowManager,
   native,
 } = require('../dist/native.js')
 
@@ -932,7 +932,7 @@ test('getWindowHandle and bindWindowOwner wrap Wave 5 HWND interop helpers', () 
   const {
     bindWindowOwner,
     getWindowHandle,
-  } = require('../dist')
+  } = require('../dist/native.js')
   const calls = []
   const interop = {
     getWindowFromWindowId(windowId) {

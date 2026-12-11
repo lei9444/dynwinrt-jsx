@@ -5,9 +5,9 @@
 
 | Entry point | Responsibility |
 |---|---|
-| `dynwinrt-jsx` | Signals, control flow, Context, routing, async work, WinUI controls (`createWinUIControls`), theming/resources/styles, `runApp`, `defineWinUIApp` |
-| `dynwinrt-jsx/host` | `defineWinUIHost`, `StateBridge`, persistence, host evidence, worker host primitives (`createWinUIWorkerRuntime`, `createHotReloadController`, `installWinUIWindowLifecycle`, `runWinUIWorkerApp`) |
-| `dynwinrt-jsx/native` | Low-level `Renderer`, `createRenderer`, `native()`, `adapter`, projected ownership (`createProjectedOwnership`, `ownProjected`, `useProjected`), Composition |
+| `dynwinrt-jsx` | Signals, control flow, Context, routing, async work, WinUI controls (`createWinUIControls`), theming/resources/styles, `runApp` (and `hotReloadPlugin`, `stateBridgePlugin`, `persistencePlugin`) |
+| `dynwinrt-jsx/host` | `defineWinUIHost`, `StateBridge`, persistence, host evidence, `workerRuntimePlugin`, shared Worker protocol helpers (`readWorkerHostStatus`), cleanup utilities (`createWinUICleanup`, `createWinUIAsyncCleanup`), and worker host primitives (`createWinUIWorkerRuntime`, `createHotReloadController`, `installWinUIWindowLifecycle`, `runWinUIWorkerApp`) |
+| `dynwinrt-jsx/native` | Low-level `Renderer`, `createRenderer`, `createWinUIRendererPreset`, `defineWinUIApp`, `native()`, `adapter`, standalone `create*Control` factories, secondary window manager (`createSecondaryWindowManager`), Win32 HWND interop (`bindWindowOwner`, `getWindowHandle`), `IReference<T>` boxing, projected ownership (`createProjectedOwnership`, `ownProjected`, `useProjected`), Composition |
 | `dynwinrt-jsx/diagnostics` | `RendererInspector`, `inspectReactiveScopes`, diagnostic channels/buffers/evidence bundles, heartbeat controller and monitor |
 
 The project creator supports two starting points:
@@ -56,6 +56,7 @@ const UI = createWinUIControls(WinUIBindings, { runtime: WinUIRuntime })
 void runApp({
   bindings: WinUIBindings,
   runtime: WinUIRuntime,
+  controls: UI,
   title: 'Counter',
   root: () => {
     const count = signal(0)
@@ -75,9 +76,9 @@ void runApp({
 import {
   Outlet,
   RouterProvider,
-  createNavigationViewControl,
   createRouter,
   createRouterNavigationViewShell,
+  createWinUIControls,
 } from 'dynwinrt-jsx'
 ```
 

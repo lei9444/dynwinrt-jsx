@@ -9,7 +9,7 @@ const hostPath = require.resolve('../dist/host.js')
 assert.equal(require.resolve('dynwinrt-jsx/host'), hostPath)
 const {
   defineWinUIApp,
-} = require('dynwinrt-jsx')
+} = require('dynwinrt-jsx/native')
 const {
   createDiagnosticChannel,
   createRendererHeartbeatController,

@@ -11,8 +11,6 @@ import {
   VirtualFor,
   AsyncView,
   bind,
-  bindWindowOwner,
-  boxNullable,
   color,
   computed,
   cornerRadius,
@@ -28,7 +26,6 @@ import {
   createLastValueCoalescer,
   createNavigationHost,
   createNavigationItem,
-  createReferenceBoxing,
   createRelativeUri,
   createRouter,
   createRouterNavigationHost,
@@ -36,19 +33,13 @@ import {
   defineRouteRegistry,
   createScrollViewerController,
   createScopedLastValueCoalescer,
-  createSecondaryWindowManager,
   createSolidColorBrush,
   createStyleRecipe,
   createSymbolIcon,
   createTeachingTip,
   createUri,
-  createWinUIAsyncCleanup,
-  createWinUICleanup,
   createWinUIControls,
   createWinUIThemeController,
-  createWinUIRendererPreset,
-  defineWinUIApp,
-  getWindowHandle,
   gridLength,
   hotReloadPlugin,
   persistencePlugin,
@@ -71,7 +62,6 @@ import {
   useRouteState,
   useRouter,
   type Child,
-  type DefinedWinUIAppContext,
   type MaybeSignal,
   type ReadonlySignal,
   type ScrollViewerController,
@@ -79,13 +69,12 @@ import {
   type RouteDefinition,
   type RouterLocation,
   type RouterNavigationViewRouteHandle,
-  type WinUIAppBindingNamespace,
-  type WinUIRendererCapability,
   type WinUIGridLength,
-  type WinUIWorkerStage,
 } from 'dynwinrt-jsx'
 import {
   adapter,
+  bindWindowOwner,
+  boxNullable,
   capabilityAvailable,
   capabilityUnavailable,
   createCapabilityOwner,
@@ -100,15 +89,23 @@ import {
   createPivotControl,
   createProjectedOwnership,
   createProjectedValueOwner,
+  createReferenceBoxing,
   createRenderer as layeredCreateRenderer,
+  createSecondaryWindowManager,
   createSelectorBarControl,
   createVirtualizedItemsControl,
+  createWinUIRendererPreset,
+  defineWinUIApp,
+  getWindowHandle,
   mapCapability,
   native,
   ownProjectedValue,
   type Capability,
+  type DefinedWinUIAppContext,
   type NativePropertyPhase,
   type Renderer,
+  type WinUIAppBindingNamespace,
+  type WinUIRendererCapability,
 } from 'dynwinrt-jsx/native'
 import {
   createDiagnosticBuffer,
@@ -127,12 +124,17 @@ import {
   createJsonStateStore,
   createMessageTransport,
   createStateBridge,
+  createWinUIAsyncCleanup,
+  createWinUICleanup,
   createWinUIWorkerRuntime,
   defineWinUIHost,
   installWinUIWindowLifecycle,
+  readWorkerHostStatus,
   runWinUIWorkerApp,
+  workerRuntimePlugin,
   type WinUIWindowClosePhase,
   type WinUIWindowCloseState,
+  type WinUIWorkerStage,
 } from 'dynwinrt-jsx/host'
 
 const layeredChild: Child = For({
@@ -2855,7 +2857,9 @@ const CustomV2UI = layeredCreateWinUIControls(
 ;<CustomV2UI.CustomBadge />
 
 // v2 PR 6: Explicit DynWinRTRuntime injection and Window Close FSM types.
-import type { DynWinRTRuntime } from 'dynwinrt-jsx'
+import type { DynWinRTRuntime } from 'dynwinrt-jsx/native'
+void readWorkerHostStatus
+void workerRuntimePlugin
 
 const v2ExplicitRuntime: DynWinRTRuntime = {
   WinAppSdkInitializeOptions: { OnPackageIdentityNoop: 16 },

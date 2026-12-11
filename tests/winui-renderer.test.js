@@ -5,9 +5,11 @@ const test = require('node:test')
 
 const {
   createControls,
-  createWinUIRendererPreset,
 } = require('../dist/index.js')
-const { createWinUIRenderer } = require('../dist/native.js')
+const {
+  createWinUIRenderer,
+  createWinUIRendererPreset,
+} = require('../dist/native.js')
 
 class TestWindow {
   content = null

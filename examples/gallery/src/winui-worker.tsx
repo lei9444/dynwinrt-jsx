@@ -3,10 +3,10 @@ import {
   runApp,
   thickness,
   type Child,
-  createWinUIAsyncCleanup,
-  createWinUICleanup,
 } from 'dynwinrt-jsx'
 import {
+  createWinUIAsyncCleanup,
+  createWinUICleanup,
   createWinUIWorkerRuntime,
   workerRuntimePlugin,
   type WinUIWorkerHostStatus,
