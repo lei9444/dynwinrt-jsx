@@ -760,13 +760,19 @@ export function runApp<
   })
 
   return app.run().then((exitCode) => {
-    if (parentPort !== null && exitCode !== 0) {
+    if (parentPort !== null) {
       const proc = (
         globalThis as {
-          readonly process?: { exitCode?: number }
+          readonly process?: {
+            exitCode?: number
+            exit?(code?: number): never
+          }
         }
       ).process
-      if (proc) {
+      if (typeof proc?.exit === 'function') {
+        return proc.exit(exitCode)
+      }
+      if (proc && exitCode !== 0) {
         proc.exitCode = exitCode
       }
     }

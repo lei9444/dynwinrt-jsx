@@ -9,6 +9,7 @@ import {
   type ReadonlySignal,
 } from 'dynwinrt-jsx'
 import { createNativeResourceOwner } from 'dynwinrt-jsx/native'
+import { DynWinRtValue } from '@microsoft/dynwinrt'
 import {
   FlowDirection,
   GridView,
@@ -76,14 +77,25 @@ function createItemsWrapGridPanel(
 }
 
 function readClickedTitle(value: unknown): string | undefined {
-  if (!(value instanceof ItemClickEventArgs)) {
+  const eventArgs =
+    value instanceof ItemClickEventArgs
+      ? value
+      : value instanceof DynWinRtValue && !value.isNull()
+        ? ItemClickEventArgs.from(value)
+        : null
+  if (!eventArgs) {
     return undefined
   }
-  const clickedItem = value.clickedItem
+  const clickedItem = eventArgs.clickedItem
   if (!clickedItem) {
     return undefined
   }
-  return IFrameworkElement.from(clickedItem).name
+  try {
+    return IFrameworkElement.from(clickedItem).name
+  }
+  finally {
+    releaseProjected(clickedItem)
+  }
 }
 
 function ContentTemplate(props: {

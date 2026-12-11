@@ -81,7 +81,7 @@ Source: `src/index.ts`
 | `createVirtualizedItemsControl` | function | `<Instance extends import("<repo>/src/winui/items-repeater").VirtualizedItemsInstance, Host extends object, MountHost extends import("<repo>/src/winui/items-repeater").VirtualizedItemsMountHost = Extract<Host, import("<r…` | `src/winui/items-repeater.ts:155` |
 | `createWinUIAsyncCleanup` | function | `(cleanups: readonly import("<repo>/src/runtime/cleanup").WinUIAsyncCleanup[], label?: string): () => Promise<void>` | `src/runtime/cleanup.ts:88` |
 | `createWinUICleanup` | function | `(cleanups: readonly import("<repo>/src/runtime/cleanup").WinUICleanup[], label?: string): import("<repo>/src/runtime/cleanup").WinUICleanup` | `src/runtime/cleanup.ts:42` |
-| `createWinUIControls` | function | `<const Bindings extends object, const Overrides extends Record<string, unknown> = {}>(bindings: Bindings, options?: import("<repo>/src/winui/controls").WinUIControlsOptions<Bindings, Overrides>): import("<repo>/src/winu…` | `src/winui/controls.ts:2273` |
+| `createWinUIControls` | function | `<const Bindings extends object, const Overrides extends Record<string, unknown> = {}>(bindings: Bindings, options?: import("<repo>/src/winui/controls").WinUIControlsOptions<Bindings, Overrides>): import("<repo>/src/winu…` | `src/winui/controls.ts:2301` |
 | `createWinUIRendererPreset` | function | `(bindings: import("<repo>/src/winui/winui").WinUIBindings, presetOptions?: import("<repo>/src/winui/winui").WinUIRendererPresetOptions): import("<repo>/src/winui/winui").WinUIRendererPreset` | `src/winui/winui.ts:203` |
 | `createWinUIThemeController` | function | `<ApplicationTheme, ElementTheme, TitleBarTheme = never>(options: import("<repo>/src/winui/theme-controller").WinUIThemeControllerOptions<ApplicationTheme, ElementTheme, TitleBarTheme> \| import("<repo>/src/winui/theme-co…` | `src/winui/theme-controller.ts:108` |
 | `DefinedWinUIApp` | interface | `import("<repo>/src/runtime/winui-app").DefinedWinUIApp<Bindings>` | `src/runtime/winui-app.ts:160` |
@@ -337,9 +337,9 @@ Source: `src/index.ts`
 | `WinUICommandBarProps` | interface | `import("<repo>/src/winui/controls").WinUICommandBarProps<Instance>` | `src/winui/controls.ts:191` |
 | `WinUIComponentWithDisplayName` | interface | `(props: Props): import("<repo>/src/core/vnode").Child` | `src/winui/controls.ts:379` |
 | `WinUIContentDialogProps` | interface | `import("<repo>/src/winui/controls").WinUIContentDialogProps` | `src/winui/controls.ts:244` |
-| `WinUIControlAdapterOverrides` | type | `import("<repo>/src/winui/controls").WinUIControlAdapterOverrides<Bindings>` | `src/winui/controls.ts:625` |
-| `WinUIControls` | type | `import("<repo>/src/winui/controls").WinUIControls<Bindings, Overrides>` | `src/winui/controls.ts:641` |
-| `WinUIControlsOptions` | interface | `import("<repo>/src/winui/controls").WinUIControlsOptions<Bindings, Overrides>` | `src/winui/controls.ts:632` |
+| `WinUIControlAdapterOverrides` | type | `import("<repo>/src/winui/controls").WinUIControlAdapterOverrides<Bindings>` | `src/winui/controls.ts:653` |
+| `WinUIControls` | type | `import("<repo>/src/winui/controls").WinUIControls<Bindings, Overrides>` | `src/winui/controls.ts:669` |
+| `WinUIControlsOptions` | interface | `import("<repo>/src/winui/controls").WinUIControlsOptions<Bindings, Overrides>` | `src/winui/controls.ts:660` |
 | `WinUICornerRadius` | interface | `import("<repo>/src/winui/winui").WinUICornerRadius` | `src/winui/winui.ts:712` |
 | `WinUIDatePickerProps` | interface | `import("<repo>/src/winui/controls").WinUIDatePickerProps<Instance>` | `src/winui/controls.ts:331` |
 | `WinUIDateTime` | interface | `import("<repo>/src/winui/winui").WinUIDateTime` | `src/winui/winui.ts:726` |
@@ -416,17 +416,17 @@ Source: `src/host.ts`
 | `createDiagnosticChannel` | function | `(options: import("<repo>/src/runtime/diagnostics").DiagnosticChannelOptions): import("<repo>/src/runtime/diagnostics").DiagnosticChannel` | `src/runtime/diagnostics.ts:530` |
 | `createDiagnosticEvidenceBundle` | function | `(options: import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundleOptions): import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundle` | `src/runtime/diagnostic-evidence.ts:282` |
 | `createDiagnosticRecord` | function | `(source: string, event: string, details?: Readonly<Record<string, unknown>>, level?: import("<repo>/src/runtime/diagnostics").DiagnosticLevel): import("<repo>/src/runtime/diagnostics").DiagnosticRecord` | `src/runtime/diagnostics.ts:1012` |
-| `createHotReloadController` | function | `(options: import("<repo>/src/runtime/worker-host").HotReloadControllerOptions): import("<repo>/src/runtime/worker-host").HotReloadController` | `src/runtime/worker-host.ts:767` |
+| `createHotReloadController` | function | `(options: import("<repo>/src/runtime/worker-host").HotReloadControllerOptions): import("<repo>/src/runtime/worker-host").HotReloadController` | `src/runtime/worker-host.ts:801` |
 | `createJsonStateStore` | function | `<State>(options: import("<repo>/src/runtime/persistence").JsonStateStoreOptions<State>): import("<repo>/src/runtime/persistence").JsonStateStore<State>` | `src/runtime/persistence.ts:44` |
 | `createMessageTransport` | function | `(endpoint: import("<repo>/src/runtime/bridge").MessageEndpoint): import("<repo>/src/runtime/bridge").MessageTransport` | `src/runtime/bridge.ts:32` |
-| `createRendererHeartbeatController` | function | `(options: import("<repo>/src/runtime/worker-host").RendererHeartbeatOptions): import("<repo>/src/runtime/worker-host").RendererHeartbeatController` | `src/runtime/worker-host.ts:606` |
+| `createRendererHeartbeatController` | function | `(options: import("<repo>/src/runtime/worker-host").RendererHeartbeatOptions): import("<repo>/src/runtime/worker-host").RendererHeartbeatController` | `src/runtime/worker-host.ts:640` |
 | `createRendererHeartbeatMonitor` | function | `(options?: import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitorOptions): import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitor` | `src/runtime/heartbeat.ts:186` |
 | `createRendererHeartbeatSharedState` | function | `(): SharedArrayBuffer` | `src/runtime/heartbeat.ts:23` |
 | `createRendererOwnershipCounts` | function | `(snapshot: import("<repo>/src/diagnostics").RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostics").RendererOwnershipCounts` | `src/runtime/diagnostics.ts:503` |
 | `createStateBridge` | function | `<State, Patch = never, Command = never, Event = never>(transport: import("<repo>/src/runtime/bridge").MessageTransport, options: import("<repo>/src/runtime/bridge").StateBridgeOptions<State, Patch, Command, Event>): imp…` | `src/runtime/bridge.ts:286` |
 | `createWinUIAsyncCleanup` | function | `(cleanups: readonly import("<repo>/src/runtime/cleanup").WinUIAsyncCleanup[], label?: string): () => Promise<void>` | `src/runtime/cleanup.ts:88` |
 | `createWinUICleanup` | function | `(cleanups: readonly import("<repo>/src/runtime/cleanup").WinUICleanup[], label?: string): import("<repo>/src/runtime/cleanup").WinUICleanup` | `src/runtime/cleanup.ts:42` |
-| `createWinUIWorkerRuntime` | function | `<State, Extra extends object = Record<string, never>, Patch = never, Command = never, Event = never>(options: import("<repo>/src/runtime/worker-session").CreateWinUIWorkerRuntimeOptions<State, Patch, Command, Event>): i…` | `src/runtime/worker-host.ts:869` |
+| `createWinUIWorkerRuntime` | function | `<State, Extra extends object = Record<string, never>, Patch = never, Command = never, Event = never>(options: import("<repo>/src/runtime/worker-session").CreateWinUIWorkerRuntimeOptions<State, Patch, Command, Event>): i…` | `src/runtime/worker-host.ts:903` |
 | `CreateWinUIWorkerRuntimeOptions` | interface | `import("<repo>/src/runtime/worker-session").CreateWinUIWorkerRuntimeOptions<State, Patch, Command, Event>` | `src/runtime/worker-session.ts:221` |
 | `DefinedWinUIHost` | interface | `import("<repo>/src/runtime/host-app").DefinedWinUIHost<State, Patch, Command, Event>` | `src/runtime/host-app.ts:250` |
 | `defineWinUIHost` | function | `<State = unknown, PersistedState = unknown, Patch = never, Command = never, Event = never>(options: import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>): import("<r…` | `src/runtime/host-app.ts:400` |
@@ -476,11 +476,11 @@ Source: `src/host.ts`
 | `getRendererHeartbeatSharedState` | function | `(buffer: SharedArrayBuffer): BigInt64Array` | `src/runtime/heartbeat.ts:31` |
 | `hasActiveRendererInspection` | function | `(snapshot: import("<repo>/src/diagnostics").RendererInspectionSnapshot): boolean` | `src/runtime/diagnostic-evidence.ts:264` |
 | `hasActiveRendererRecords` | function | `(diagnostics: import("<repo>/src/diagnostics").RendererDiagnostics): boolean` | `src/runtime/diagnostics.ts:1033` |
-| `HotReloadController` | interface | `import("<repo>/src/runtime/worker-host").HotReloadController` | `src/runtime/worker-host.ts:751` |
-| `HotReloadControllerOptions` | interface | `import("<repo>/src/runtime/worker-host").HotReloadControllerOptions` | `src/runtime/worker-host.ts:738` |
-| `HotReloadDispatcherQueue` | interface | `import("<repo>/src/runtime/worker-host").HotReloadDispatcherQueue` | `src/runtime/worker-host.ts:734` |
-| `HotReloadMessage` | interface | `import("<repo>/src/runtime/worker-host").HotReloadMessage` | `src/runtime/worker-host.ts:716` |
-| `HotReloadMessagePort` | interface | `import("<repo>/src/runtime/worker-host").HotReloadMessagePort` | `src/runtime/worker-host.ts:723` |
+| `HotReloadController` | interface | `import("<repo>/src/runtime/worker-host").HotReloadController` | `src/runtime/worker-host.ts:785` |
+| `HotReloadControllerOptions` | interface | `import("<repo>/src/runtime/worker-host").HotReloadControllerOptions` | `src/runtime/worker-host.ts:772` |
+| `HotReloadDispatcherQueue` | interface | `import("<repo>/src/runtime/worker-host").HotReloadDispatcherQueue` | `src/runtime/worker-host.ts:768` |
+| `HotReloadMessage` | interface | `import("<repo>/src/runtime/worker-host").HotReloadMessage` | `src/runtime/worker-host.ts:750` |
+| `HotReloadMessagePort` | interface | `import("<repo>/src/runtime/worker-host").HotReloadMessagePort` | `src/runtime/worker-host.ts:757` |
 | `installWinUIWindowLifecycle` | function | `(options: import("<repo>/src/runtime/window-lifecycle").WinUIWindowLifecycleOptions): import("<repo>/src/runtime/window-lifecycle").WinUIWindowLifecycleController` | `src/runtime/window-lifecycle.ts:172` |
 | `isDiagnosticProtocolRecord` | function | `(value: unknown): value is import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord` | `src/runtime/diagnostics.ts:807` |
 | `JsonStateLoadResult` | interface | `import("<repo>/src/runtime/persistence").JsonStateLoadResult<State>` | `src/runtime/persistence.ts:26` |
@@ -490,21 +490,21 @@ Source: `src/host.ts`
 | `MessageEndpoint` | interface | `import("<repo>/src/runtime/bridge").MessageEndpoint` | `src/runtime/bridge.ts:13` |
 | `MessageTransport` | interface | `import("<repo>/src/runtime/bridge").MessageTransport` | `src/runtime/bridge.ts:8` |
 | `RendererHeartbeat` | interface | `import("<repo>/src/runtime/heartbeat").RendererHeartbeat` | `src/runtime/heartbeat.ts:5` |
-| `RendererHeartbeatController` | interface | `import("<repo>/src/runtime/worker-host").RendererHeartbeatController` | `src/runtime/worker-host.ts:598` |
-| `RendererHeartbeatDispatcherQueue` | interface | `import("<repo>/src/runtime/worker-host").RendererHeartbeatDispatcherQueue` | `src/runtime/worker-host.ts:583` |
+| `RendererHeartbeatController` | interface | `import("<repo>/src/runtime/worker-host").RendererHeartbeatController` | `src/runtime/worker-host.ts:632` |
+| `RendererHeartbeatDispatcherQueue` | interface | `import("<repo>/src/runtime/worker-host").RendererHeartbeatDispatcherQueue` | `src/runtime/worker-host.ts:617` |
 | `RendererHeartbeatMonitor` | interface | `import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitor` | `src/runtime/heartbeat.ts:91` |
 | `RendererHeartbeatMonitorOptions` | interface | `import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitorOptions` | `src/runtime/heartbeat.ts:75` |
 | `RendererHeartbeatMonitorStatus` | interface | `import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitorStatus` | `src/runtime/heartbeat.ts:50` |
-| `RendererHeartbeatOptions` | interface | `import("<repo>/src/runtime/worker-host").RendererHeartbeatOptions` | `src/runtime/worker-host.ts:587` |
+| `RendererHeartbeatOptions` | interface | `import("<repo>/src/runtime/worker-host").RendererHeartbeatOptions` | `src/runtime/worker-host.ts:621` |
 | `rendererHeartbeatSharedStateIndex` | value | `Readonly<{ readonly acknowledgedSequence: 0; readonly acknowledgedAt: 1; readonly timeoutAt: 2; readonly timeoutCount: 3; readonly exportStatus: 4; readonly exportRevision: 5; }>` | `src/runtime/heartbeat.ts:11` |
 | `rendererHeartbeatSharedStateLength` | value | `6` | `src/runtime/heartbeat.ts:21` |
 | `RendererHeartbeatState` | type | `import("<repo>/src/runtime/heartbeat").RendererHeartbeatState` | `src/runtime/heartbeat.ts:44` |
 | `RendererHeartbeatTimeoutSummary` | interface | `import("<repo>/src/runtime/heartbeat").RendererHeartbeatTimeoutSummary` | `src/runtime/heartbeat.ts:59` |
-| `RendererHeartbeatTimer` | interface | `import("<repo>/src/runtime/worker-host").RendererHeartbeatTimer` | `src/runtime/worker-host.ts:573` |
+| `RendererHeartbeatTimer` | interface | `import("<repo>/src/runtime/worker-host").RendererHeartbeatTimer` | `src/runtime/worker-host.ts:607` |
 | `RendererInspectionIdleSummary` | interface | `import("<repo>/src/runtime/diagnostic-evidence").RendererInspectionIdleSummary` | `src/runtime/diagnostic-evidence.ts:58` |
 | `RendererOwnershipCounts` | type | `Readonly<Record<string, number> & { readonly nativeCreated: number; readonly nativeDisposed: number; readonly activeNative: number; readonly componentsMounted: number; readonly componentsDisposed: number; readonly activ…` | `src/runtime/diagnostics.ts:104` |
 | `RoApartmentContextLike` | interface | `import("<repo>/src/runtime/dynwinrt-loader").RoApartmentContextLike` | `src/runtime/dynwinrt-loader.ts:24` |
-| `runWinUIWorkerApp` | function | `<Window extends import("<repo>/src/runtime/worker-host").WinUIWorkerActivatableWindow<AppWindow>, AppWindow extends import("<repo>/src/runtime/window-lifecycle").WinUIWorkerAppWindow, ProjectionScope extends { readonly …` | `src/runtime/worker-host.ts:177` |
+| `runWinUIWorkerApp` | function | `<Window extends import("<repo>/src/runtime/worker-host").WinUIWorkerActivatableWindow<AppWindow>, AppWindow extends import("<repo>/src/runtime/window-lifecycle").WinUIWorkerAppWindow, ProjectionScope extends { readonly …` | `src/runtime/worker-host.ts:206` |
 | `RunWinUIWorkerAppOptions` | interface | `import("<repo>/src/runtime/worker-host").RunWinUIWorkerAppOptions<Window, AppWindow, ProjectionScope, ReleaseValue>` | `src/runtime/worker-host.ts:113` |
 | `StateBridge` | interface | `import("<repo>/src/runtime/bridge").StateBridge<State, Patch, Command, Event>` | `src/runtime/bridge.ts:259` |
 | `StateBridgeCommandOptions` | interface | `import("<repo>/src/runtime/bridge").StateBridgeCommandOptions<Command>` | `src/runtime/bridge.ts:192` |
@@ -681,7 +681,7 @@ Source: `src/diagnostics.ts`
 | `createDiagnosticChannel` | function | `(options: import("<repo>/src/runtime/diagnostics").DiagnosticChannelOptions): import("<repo>/src/runtime/diagnostics").DiagnosticChannel` | `src/runtime/diagnostics.ts:530` |
 | `createDiagnosticEvidenceBundle` | function | `(options: import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundleOptions): import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundle` | `src/runtime/diagnostic-evidence.ts:282` |
 | `createDiagnosticRecord` | function | `(source: string, event: string, details?: Readonly<Record<string, unknown>>, level?: import("<repo>/src/runtime/diagnostics").DiagnosticLevel): import("<repo>/src/runtime/diagnostics").DiagnosticRecord` | `src/runtime/diagnostics.ts:1012` |
-| `createRendererHeartbeatController` | function | `(options: import("<repo>/src/runtime/worker-host").RendererHeartbeatOptions): import("<repo>/src/runtime/worker-host").RendererHeartbeatController` | `src/runtime/worker-host.ts:606` |
+| `createRendererHeartbeatController` | function | `(options: import("<repo>/src/runtime/worker-host").RendererHeartbeatOptions): import("<repo>/src/runtime/worker-host").RendererHeartbeatController` | `src/runtime/worker-host.ts:640` |
 | `createRendererHeartbeatMonitor` | function | `(options?: import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitorOptions): import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitor` | `src/runtime/heartbeat.ts:186` |
 | `createRendererHeartbeatSharedState` | function | `(): SharedArrayBuffer` | `src/runtime/heartbeat.ts:23` |
 | `createRendererOwnershipCounts` | function | `(snapshot: import("<repo>/src/renderer/inspector").RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostics").RendererOwnershipCounts` | `src/runtime/diagnostics.ts:503` |
@@ -737,17 +737,17 @@ Source: `src/diagnostics.ts`
 | `ReactiveScopeInspection` | interface | `import("<repo>/src/core/reactive").ReactiveScopeInspection` | `src/core/reactive.ts:85` |
 | `RendererDiagnostics` | interface | `import("<repo>/src/renderer/renderer").RendererDiagnostics` | `src/renderer/renderer.ts:180` |
 | `RendererHeartbeat` | interface | `import("<repo>/src/runtime/heartbeat").RendererHeartbeat` | `src/runtime/heartbeat.ts:5` |
-| `RendererHeartbeatController` | interface | `import("<repo>/src/runtime/worker-host").RendererHeartbeatController` | `src/runtime/worker-host.ts:598` |
-| `RendererHeartbeatDispatcherQueue` | interface | `import("<repo>/src/runtime/worker-host").RendererHeartbeatDispatcherQueue` | `src/runtime/worker-host.ts:583` |
+| `RendererHeartbeatController` | interface | `import("<repo>/src/runtime/worker-host").RendererHeartbeatController` | `src/runtime/worker-host.ts:632` |
+| `RendererHeartbeatDispatcherQueue` | interface | `import("<repo>/src/runtime/worker-host").RendererHeartbeatDispatcherQueue` | `src/runtime/worker-host.ts:617` |
 | `RendererHeartbeatMonitor` | interface | `import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitor` | `src/runtime/heartbeat.ts:91` |
 | `RendererHeartbeatMonitorOptions` | interface | `import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitorOptions` | `src/runtime/heartbeat.ts:75` |
 | `RendererHeartbeatMonitorStatus` | interface | `import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitorStatus` | `src/runtime/heartbeat.ts:50` |
-| `RendererHeartbeatOptions` | interface | `import("<repo>/src/runtime/worker-host").RendererHeartbeatOptions` | `src/runtime/worker-host.ts:587` |
+| `RendererHeartbeatOptions` | interface | `import("<repo>/src/runtime/worker-host").RendererHeartbeatOptions` | `src/runtime/worker-host.ts:621` |
 | `rendererHeartbeatSharedStateIndex` | value | `Readonly<{ readonly acknowledgedSequence: 0; readonly acknowledgedAt: 1; readonly timeoutAt: 2; readonly timeoutCount: 3; readonly exportStatus: 4; readonly exportRevision: 5; }>` | `src/runtime/heartbeat.ts:11` |
 | `rendererHeartbeatSharedStateLength` | value | `6` | `src/runtime/heartbeat.ts:21` |
 | `RendererHeartbeatState` | type | `import("<repo>/src/runtime/heartbeat").RendererHeartbeatState` | `src/runtime/heartbeat.ts:44` |
 | `RendererHeartbeatTimeoutSummary` | interface | `import("<repo>/src/runtime/heartbeat").RendererHeartbeatTimeoutSummary` | `src/runtime/heartbeat.ts:59` |
-| `RendererHeartbeatTimer` | interface | `import("<repo>/src/runtime/worker-host").RendererHeartbeatTimer` | `src/runtime/worker-host.ts:573` |
+| `RendererHeartbeatTimer` | interface | `import("<repo>/src/runtime/worker-host").RendererHeartbeatTimer` | `src/runtime/worker-host.ts:607` |
 | `RendererInspectionIdleSummary` | interface | `import("<repo>/src/runtime/diagnostic-evidence").RendererInspectionIdleSummary` | `src/runtime/diagnostic-evidence.ts:58` |
 | `RendererInspectionNode` | interface | `import("<repo>/src/renderer/inspector").RendererInspectionNode` | `src/renderer/inspector.ts:64` |
 | `RendererInspectionNodeKind` | type | `import("<repo>/src/renderer/inspector").RendererInspectionNodeKind` | `src/renderer/inspector.ts:58` |

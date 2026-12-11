@@ -174,6 +174,35 @@ export type WinUIWorkerRuntimeCleanup =
   | (() => void)
   | { dispose(): void }
 
+async function yieldAfterScheduledStart(): Promise<void> {
+  // Let Application.startScheduled()'s native napi_make_callback unwind before
+  // downstream RoUninitialize() or Worker process.exit() runs.
+  const schedule = (
+    globalThis as {
+      readonly setImmediate?: (callback: () => void) => unknown
+    }
+  ).setImmediate
+  if (typeof schedule === 'function') {
+    await new Promise<void>((resolve) => {
+      schedule(resolve)
+    })
+    return
+  }
+  const timeout = (
+    globalThis as {
+      readonly setTimeout?: (
+        callback: () => void,
+        delay?: number,
+      ) => unknown
+    }
+  ).setTimeout
+  if (typeof timeout === 'function') {
+    await new Promise<void>((resolve) => {
+      timeout(resolve, 0)
+    })
+  }
+}
+
 export async function runWinUIWorkerApp<
   Window extends WinUIWorkerActivatableWindow<AppWindow>,
   AppWindow extends WinUIWorkerAppWindow,
@@ -559,9 +588,14 @@ export async function runWinUIWorkerApp<
         exitApplicationAfterFailure()
       }
     }
-    await options.application.startScheduled(
-      initializeApplication,
-    )
+    try {
+      await options.application.startScheduled(
+        initializeApplication,
+      )
+    }
+    finally {
+      await yieldAfterScheduledStart()
+    }
   }
   catch (error) {
     reportError(error)
