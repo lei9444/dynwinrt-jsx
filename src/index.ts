@@ -462,6 +462,7 @@ export {
   type RunAppOptions,
   type RunAppPlugin,
   type RunAppRenderedContext,
+  type RunAppTheme,
   type RunAppWindowSize,
   type StateBridgePluginOptions,
 } from './runtime/run-app'

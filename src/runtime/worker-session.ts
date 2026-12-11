@@ -17,9 +17,17 @@ import {
 import { createWinUICleanup } from './cleanup'
 import {
   getRendererHeartbeatSharedState,
-  rendererHeartbeatSharedStateIndex,
   type RendererHeartbeat,
 } from './heartbeat'
+import {
+  isWorkerHostStatusMessage,
+  parseWorkerHostStatus,
+  readWorkerHostStatus,
+  resetWorkerExportStatus,
+  type WinUIWorkerHostStatus,
+} from './worker-protocol'
+
+export type { WinUIWorkerHostStatus } from './worker-protocol'
 
 interface WorkerParentPort {
   postMessage(message: unknown): void
@@ -76,15 +84,6 @@ interface WorkerProcess {
 
 declare const require: NodeRequire
 declare const process: WorkerProcess
-
-export interface WinUIWorkerHostStatus {
-  readonly timeoutCount: bigint
-  readonly timeoutAt: bigint
-  readonly acknowledgedSequence: bigint
-  readonly acknowledgedAt: bigint
-  readonly exportRevision: bigint
-  readonly exportStatus: bigint
-}
 
 interface RuntimeTimer {
   interval: { duration: bigint }
@@ -280,33 +279,6 @@ function describeError(error: unknown): string {
     : String(error)
 }
 
-function parseHostStatus(
-  value: unknown,
-): WinUIWorkerHostStatus | null {
-  if (typeof value !== 'object' || value === null) {
-    return null
-  }
-  const candidate = value as Partial<WinUIWorkerHostStatus>
-  if (
-    typeof candidate.timeoutCount !== 'bigint' ||
-    typeof candidate.timeoutAt !== 'bigint' ||
-    typeof candidate.acknowledgedSequence !== 'bigint' ||
-    typeof candidate.acknowledgedAt !== 'bigint' ||
-    typeof candidate.exportRevision !== 'bigint' ||
-    typeof candidate.exportStatus !== 'bigint'
-  ) {
-    return null
-  }
-  return {
-    timeoutCount: candidate.timeoutCount,
-    timeoutAt: candidate.timeoutAt,
-    acknowledgedSequence: candidate.acknowledgedSequence,
-    acknowledgedAt: candidate.acknowledgedAt,
-    exportRevision: candidate.exportRevision,
-    exportStatus: candidate.exportStatus,
-  }
-}
-
 export function createWinUIWorkerRuntimeBase<
   State,
   Extra extends object = Record<string, never>,
@@ -416,37 +388,8 @@ export function createWinUIWorkerRuntimeBase<
   }
 
   const readHostStatus =
-    (): WinUIWorkerHostStatus | null => {
-      if (heartbeatState === null) {
-        return null
-      }
-      return {
-        timeoutCount: Atomics.load(
-          heartbeatState,
-          rendererHeartbeatSharedStateIndex.timeoutCount,
-        ),
-        timeoutAt: Atomics.load(
-          heartbeatState,
-          rendererHeartbeatSharedStateIndex.timeoutAt,
-        ),
-        acknowledgedSequence: Atomics.load(
-          heartbeatState,
-          rendererHeartbeatSharedStateIndex.acknowledgedSequence,
-        ),
-        acknowledgedAt: Atomics.load(
-          heartbeatState,
-          rendererHeartbeatSharedStateIndex.acknowledgedAt,
-        ),
-        exportRevision: Atomics.load(
-          heartbeatState,
-          rendererHeartbeatSharedStateIndex.exportRevision,
-        ),
-        exportStatus: Atomics.load(
-          heartbeatState,
-          rendererHeartbeatSharedStateIndex.exportStatus,
-        ),
-      }
-    }
+    (): WinUIWorkerHostStatus | null =>
+      readWorkerHostStatus(heartbeatState)
 
   const runtime: WinUIWorkerRuntime<
     State,
@@ -495,13 +438,7 @@ export function createWinUIWorkerRuntimeBase<
     },
     readHostStatus,
     requestInspectorExport(snapshot) {
-      if (heartbeatState !== null) {
-        Atomics.store(
-          heartbeatState,
-          rendererHeartbeatSharedStateIndex.exportStatus,
-          0n,
-        )
-      }
+      resetWorkerExportStatus(heartbeatState)
       postMessage({
         type: 'inspector-export',
         value: snapshot,
@@ -564,15 +501,12 @@ export function createWinUIWorkerRuntimeBase<
           ) => {
             if (
               hostStatusDisposed ||
-              typeof raw !== 'object' ||
-              raw === null ||
-              (raw as { type?: unknown }).type !==
-                'host-status'
+              !isWorkerHostStatusMessage(raw)
             ) {
               return
             }
-            const pushedStatus = parseHostStatus(
-              (raw as { value?: unknown }).value,
+            const pushedStatus = parseWorkerHostStatus(
+              raw.value,
             )
             const status =
               readHostStatus() ?? pushedStatus

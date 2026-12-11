@@ -589,3 +589,194 @@ test('runApp exits Worker threads cleanly even when refd event-loop handles rema
   )
 })
 
+test('runApp applies theme, extendsContentIntoTitleBar, and reuses provided controls', async () => {
+  const { createWinUIControls } = require('dynwinrt-jsx')
+  const env = createMockWinUIEnvironment()
+  const titleBar = { preferredTheme: null }
+  env.bindings.ApplicationTheme = { Light: 0, Dark: 1 }
+  env.bindings.TitleBarTheme = { Light: 10, Dark: 11 }
+  const OriginalWindow = env.bindings.Window
+  env.bindings.Window = class ThemedFakeWindow extends OriginalWindow {
+    constructor() {
+      super()
+      this.extendsContentIntoTitleBar = false
+      this.appWindow.titleBar = titleBar
+    }
+  }
+  const sharedUI = createWinUIControls(env.bindings, {
+    runtime: env.runtime,
+  })
+  let receivedUI
+
+  const exitCode = await runApp({
+    bindings: env.bindings,
+    runtime: env.runtime,
+    controls: sharedUI,
+    theme: 'dark',
+    extendsContentIntoTitleBar: true,
+    exitOnComplete: false,
+    root({ ui }) {
+      receivedUI = ui
+      return jsx(ui.TextBlock, { text: 'themed' })
+    },
+    afterActivate({ window, close }) {
+      assert.equal(window.extendsContentIntoTitleBar, true)
+      assert.equal(env.bindings.Application.current.requestedTheme, 1)
+      assert.equal(titleBar.preferredTheme, 11)
+      close()
+    },
+    onError(error) {
+      throw error
+    },
+  })
+
+  assert.equal(exitCode, 0)
+  assert.equal(receivedUI, sharedUI)
+  assert.ok(env.released.includes(titleBar))
+})
+
+test('workerRuntimePlugin awaits bridge.ready, wires rendered hooks, and always disposes runtime', async () => {
+  const {
+    isWorkerHostStatusMessage,
+    parseWorkerHostStatus,
+    readWorkerHostStatus,
+    resetWorkerExportStatus,
+    workerRuntimePlugin,
+  } = require('dynwinrt-jsx/host')
+  const {
+    createRendererHeartbeatSharedState,
+    getRendererHeartbeatSharedState,
+    rendererHeartbeatSharedStateIndex,
+  } = require('dynwinrt-jsx/diagnostics')
+
+  // Verify shared host-status protocol helpers
+  const sab = createRendererHeartbeatSharedState()
+  const view = getRendererHeartbeatSharedState(sab)
+  Atomics.store(view, rendererHeartbeatSharedStateIndex.timeoutCount, 2n)
+  Atomics.store(view, rendererHeartbeatSharedStateIndex.timeoutAt, 100n)
+  Atomics.store(view, rendererHeartbeatSharedStateIndex.acknowledgedSequence, 5n)
+  Atomics.store(view, rendererHeartbeatSharedStateIndex.acknowledgedAt, 200n)
+  Atomics.store(view, rendererHeartbeatSharedStateIndex.exportRevision, 1n)
+  Atomics.store(view, rendererHeartbeatSharedStateIndex.exportStatus, 1n)
+
+  const read = readWorkerHostStatus(view)
+  assert.deepEqual(read, {
+    timeoutCount: 2n,
+    timeoutAt: 100n,
+    acknowledgedSequence: 5n,
+    acknowledgedAt: 200n,
+    exportRevision: 1n,
+    exportStatus: 1n,
+  })
+  assert.deepEqual(parseWorkerHostStatus(read), read)
+  assert.equal(parseWorkerHostStatus({ timeoutCount: 1 }), null)
+  assert.equal(isWorkerHostStatusMessage({ type: 'host-status', value: read }), true)
+  assert.equal(isWorkerHostStatusMessage({ type: 'other' }), false)
+  resetWorkerExportStatus(view)
+  assert.equal(readWorkerHostStatus(view).exportStatus, 0n)
+
+  // Verify happy path with workerRuntimePlugin
+  const log = []
+  const env = createMockWinUIEnvironment()
+  let hooksDisposed = false
+  let runtimeDisposed = false
+  const fakeRuntime = {
+    bridge: {
+      ready: Promise.resolve().then(() => {
+        log.push('bridge:ready')
+      }),
+    },
+    appCallbacks: {
+      onDiagnostics() {
+        log.push('runtime:diagnostics')
+      },
+      onError(error) {
+        log.push(`runtime:error:${error instanceof Error ? error.message : String(error)}`)
+      },
+    },
+    createRenderedHooks(opts) {
+      log.push('runtime:renderedHooks')
+      assert.equal(typeof opts.load, 'function')
+      return {
+        disposeBeforeRender() {
+          hooksDisposed = true
+          log.push('runtime:disposeBeforeRender')
+        },
+      }
+    },
+    dispose() {
+      runtimeDisposed = true
+      log.push('runtime:dispose')
+    },
+  }
+
+  const exitCode = await runApp({
+    bindings: env.bindings,
+    runtime: env.runtime,
+    exitOnComplete: false,
+    plugins: [
+      workerRuntimePlugin({
+        runtime: fakeRuntime,
+        load: (_msg, { ui }) => jsx(ui.TextBlock, { text: 'reloaded' }),
+      }),
+    ],
+    root({ ui }) {
+      log.push('root')
+      return jsx(ui.TextBlock, { text: 'initial' })
+    },
+    afterActivate({ close }) {
+      close()
+    },
+  })
+
+  assert.equal(exitCode, 0)
+  assert.equal(hooksDisposed, true)
+  assert.equal(runtimeDisposed, true)
+  assert.deepEqual(log, [
+    'bridge:ready',
+    'root',
+    'runtime:renderedHooks',
+    'runtime:disposeBeforeRender',
+    'runtime:diagnostics',
+    'runtime:dispose',
+  ])
+
+  // Verify failure in bridge.ready still disposes runtime and reports error
+  const failLog = []
+  const failingRuntime = {
+    bridge: {
+      ready: Promise.reject(new Error('bridge handshake failed')),
+    },
+    appCallbacks: {
+      onDiagnostics() {},
+      onError(error) {
+        failLog.push(`error:${error instanceof Error ? error.message : String(error)}`)
+      },
+    },
+    createRenderedHooks() {
+      throw new Error('should not mount')
+    },
+    dispose() {
+      failLog.push('disposed')
+    },
+  }
+
+  const failCode = await runApp({
+    bindings: env.bindings,
+    runtime: env.runtime,
+    exitOnComplete: false,
+    plugins: [
+      workerRuntimePlugin({
+        runtime: failingRuntime,
+        load: () => null,
+      }),
+    ],
+    root() {
+      throw new Error('root should not run')
+    },
+  })
+
+  assert.equal(failCode, 1)
+  assert.deepEqual(failLog, ['error:bridge handshake failed', 'disposed'])
+})
+

@@ -1,4 +1,5 @@
 import type { Child } from '../core/vnode'
+import { ownProjected } from '../renderer/projected-owner'
 import type { RendererDiagnostics } from '../renderer/renderer'
 import {
   createWinUIControls,
@@ -64,6 +65,8 @@ export interface RunAppWindowSize {
   readonly height: number
 }
 
+export type RunAppTheme = 'dark' | 'light'
+
 export type RunAppBackdrop<
   Bindings extends WinUIAppBindingNamespace = WinUIAppBindingNamespace,
 > =
@@ -106,6 +109,8 @@ export interface RunAppPlugin<
   Bindings extends WinUIAppBindingNamespace = WinUIAppBindingNamespace,
 > {
   readonly name?: string
+  readonly handlesHostReporting?: boolean
+  beforeStart?(): void | Promise<void>
   configureWindow?(context: RunAppContext<Bindings>): void
   onMount?(
     context: RunAppContext<Bindings>,
@@ -113,6 +118,7 @@ export interface RunAppPlugin<
   onDiagnostics?(diagnostics: RendererDiagnostics): void
   onError?(error: unknown): void
   onStage?(stage: WinUIWorkerStage): void
+  onDispose?(): void
 }
 
 export interface RunAppOptions<
@@ -122,7 +128,10 @@ export interface RunAppOptions<
   readonly runtime?: DynWinRTRuntime
   readonly title?: string
   readonly size?: RunAppWindowSize
+  readonly theme?: RunAppTheme
+  readonly extendsContentIntoTitleBar?: boolean
   readonly backdrop?: RunAppBackdrop<Bindings>
+  readonly controls?: WinUIControls<Bindings>
   readonly controlsOptions?: WinUIControlsOptions<Bindings>
   readonly rendererOptions?: Omit<
     WinUIRendererOptions,
@@ -131,6 +140,7 @@ export interface RunAppOptions<
   readonly initializeRuntime?:
     | false
     | (() => void | WinUIWorkerRuntimeCleanup)
+  readonly exitOnComplete?: boolean
   readonly createWindow?: (
     bindings: Bindings,
   ) => WinUIAppWindow<Bindings>
@@ -462,6 +472,49 @@ function applyWindowSize(
   })
 }
 
+function applyWindowTheme<
+  Bindings extends WinUIAppBindingNamespace,
+>(
+  appWindow: unknown,
+  bindings: Bindings,
+  themeChoice: RunAppTheme,
+): void {
+  const isDark = themeChoice === 'dark'
+  const bindingRecord = bindings as Record<string, unknown>
+  const appThemeEnum = bindingRecord.ApplicationTheme as
+    | { readonly Dark?: unknown; readonly Light?: unknown }
+    | undefined
+  const application = bindings.Application.current as
+    | (object & { requestedTheme?: unknown })
+    | null
+    | undefined
+  if (application && appThemeEnum) {
+    const ownedApp = ownProjected(application)
+    ownedApp.requestedTheme = isDark
+      ? appThemeEnum.Dark
+      : appThemeEnum.Light
+  }
+
+  const titleBarThemeEnum = bindingRecord.TitleBarTheme as
+    | { readonly Dark?: unknown; readonly Light?: unknown }
+    | undefined
+  if (titleBarThemeEnum && appWindow && typeof appWindow === 'object') {
+    const rawTitleBar = (
+      appWindow as {
+        readonly titleBar?:
+          | (object & { preferredTheme?: unknown })
+          | null
+      }
+    ).titleBar
+    if (rawTitleBar) {
+      const ownedTitleBar = ownProjected(rawTitleBar)
+      ownedTitleBar.preferredTheme = isDark
+        ? titleBarThemeEnum.Dark
+        : titleBarThemeEnum.Light
+    }
+  }
+}
+
 export function runApp<
   Bindings extends WinUIAppBindingNamespace,
 >(
@@ -479,12 +532,37 @@ export function runApp<
 
   const plugins = options.plugins ?? []
   const parentPort = resolveWorkerParentPort()
-  const ui = createWinUIControls(options.bindings, {
-    ...(options.runtime !== undefined
-      ? { runtime: options.runtime }
-      : {}),
-    ...options.controlsOptions,
-  })
+  const pluginHandlesHostReporting = plugins.some(
+    (plugin) => plugin.handlesHostReporting === true,
+  )
+  const ui =
+    options.controls ??
+    createWinUIControls(options.bindings, {
+      ...(options.runtime !== undefined
+        ? { runtime: options.runtime }
+        : {}),
+      ...options.controlsOptions,
+    })
+
+  const reportError = (error: unknown) => {
+    if (options.onError) {
+      options.onError(error)
+    }
+    else if (!pluginHandlesHostReporting) {
+      if (parentPort !== null) {
+        parentPort.postMessage({
+          type: 'error',
+          message: describeError(error),
+        })
+      }
+      else {
+        console.error(error)
+      }
+    }
+    for (const plugin of plugins) {
+      plugin.onError?.(error)
+    }
+  }
 
   const augmentContext = (
     context: DefinedWinUIAppContext<Bindings>,
@@ -514,6 +592,21 @@ export function runApp<
     createWindow: options.createWindow,
     diagnostics: options.diagnostics,
     configureWindow(baseContext) {
+      if (options.extendsContentIntoTitleBar !== undefined) {
+        ;(
+          baseContext.window as unknown as {
+            extendsContentIntoTitleBar?: boolean
+          }
+        ).extendsContentIntoTitleBar =
+          options.extendsContentIntoTitleBar
+      }
+      if (options.theme !== undefined) {
+        applyWindowTheme(
+          baseContext.appWindow,
+          baseContext.bindings,
+          options.theme,
+        )
+      }
       if (options.title !== undefined) {
         ;(
           baseContext.window as unknown as {
@@ -718,7 +811,10 @@ export function runApp<
       if (options.onDiagnostics) {
         options.onDiagnostics(diagnostics)
       }
-      else if (parentPort !== null) {
+      else if (
+        !pluginHandlesHostReporting &&
+        parentPort !== null
+      ) {
         parentPort.postMessage({
           type: 'diagnostics',
           value: diagnostics,
@@ -728,26 +824,11 @@ export function runApp<
         plugin.onDiagnostics?.(diagnostics)
       }
     },
-    onError(error) {
-      if (options.onError) {
-        options.onError(error)
-      }
-      else if (parentPort !== null) {
-        parentPort.postMessage({
-          type: 'error',
-          message: describeError(error),
-        })
-      }
-      else {
-        console.error(error)
-      }
-      for (const plugin of plugins) {
-        plugin.onError?.(error)
-      }
-    },
+    onError: reportError,
     onStage(stage) {
       if (
         stage === 'window-activated' &&
+        !pluginHandlesHostReporting &&
         parentPort !== null
       ) {
         parentPort.postMessage({ type: 'ready' })
@@ -759,8 +840,30 @@ export function runApp<
     },
   })
 
-  return app.run().then((exitCode) => {
-    if (parentPort !== null) {
+  return (async () => {
+    let exitCode = 1
+    try {
+      for (const plugin of plugins) {
+        await plugin.beforeStart?.()
+      }
+      exitCode = await app.run()
+    }
+    catch (error) {
+      exitCode = 1
+      reportError(error)
+    }
+    for (const plugin of [...plugins].reverse()) {
+      try {
+        plugin.onDispose?.()
+      }
+      catch (error) {
+        exitCode = 1
+        reportError(error)
+      }
+    }
+    const shouldExit =
+      options.exitOnComplete ?? parentPort !== null
+    if (shouldExit) {
       const proc = (
         globalThis as {
           readonly process?: {
@@ -777,5 +880,5 @@ export function runApp<
       }
     }
     return exitCode
-  })
+  })()
 }

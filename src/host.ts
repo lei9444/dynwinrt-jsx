@@ -158,6 +158,22 @@ export {
   type WinUIWorkerWindow,
 } from './runtime/window-lifecycle'
 
+export {
+  isWorkerHostStatusMessage,
+  parseWorkerHostStatus,
+  readWorkerHostStatus,
+  resetWorkerExportStatus,
+  type WinUIHostHotReloadMessage,
+  type WinUIHostStatusMessage,
+  type WinUIHostToWorkerMessage,
+  type WinUIWorkerToHostMessage,
+} from './runtime/worker-protocol'
+
+export {
+  workerRuntimePlugin,
+  type WorkerRuntimePluginOptions,
+} from './runtime/worker-runtime-plugin'
+
 export type {
   CreateWinUIWorkerRuntimeOptions,
   WinUIWorkerHostStatus,

@@ -1,30 +1,23 @@
 import {
   computed,
   signal,
-  type RefObject,
 } from 'dynwinrt-jsx'
 import {
   type AppContext,
-  type ToggleInstance,
   UI,
 } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
 
 export function ToggleSwitchPage(context: AppContext) {
-  const simpleSwitch: RefObject<ToggleInstance> = { current: null }
-  const workSwitch: RefObject<ToggleInstance> = { current: null }
   const simpleOn = signal(false)
   const working = signal(true)
 
-  const update = (
-    toggle: RefObject<ToggleInstance>,
-    value: { value: boolean },
+  const commit = (
+    target: { value: boolean },
+    next: boolean,
   ) => {
-    const next = toggle.current?.isOn
-    if (next !== undefined && next !== value.value) {
-      value.value = next
-      context.model.recordInteraction()
-    }
+    target.value = next
+    context.model.recordInteraction()
   }
 
   return (
@@ -38,22 +31,21 @@ export function ToggleSwitchPage(context: AppContext) {
       <SampleCard
         automationId="GalleryBasicInputToggleSwitchSample"
         title="Simple switch"
-        description="Toggled reads the native IsOn value into application state."
+        description="Controlled onIsOnChange syncs user toggles without manual refs or echo loops."
         code={`
 const isOn = signal(false)
 <UI.ToggleSwitch
   isOn={isOn}
-  onToggled={(sender) => isOn.value = sender.isOn}
+  onIsOnChange={(next) => { isOn.value = next }}
 />
         `}
       >
         <UI.StackPanel spacing={10}>
           <UI.ToggleSwitch
             automationId="GalleryBasicInputToggleSwitchControl"
-            ref={simpleSwitch}
             header="Notifications"
             isOn={simpleOn}
-            onToggled={() => update(simpleSwitch, simpleOn)}
+            onIsOnChange={(next) => commit(simpleOn, next)}
           />
           <UI.TextBlock
             text={computed(() =>
@@ -73,18 +65,18 @@ const isOn = signal(false)
   isOn={working}
   onContent="Working"
   offContent="Do work"
+  onIsOnChange={(next) => { working.value = next }}
 />
 <UI.ProgressRing isActive={working} width={32} />
         `}
       >
         <UI.StackPanel spacing={12}>
           <UI.ToggleSwitch
-            ref={workSwitch}
             header="Toggle work"
             isOn={working}
             onContent="Working"
             offContent="Do work"
-            onToggled={() => update(workSwitch, working)}
+            onIsOnChange={(next) => commit(working, next)}
           />
           <UI.ProgressRing
             isActive={working}
