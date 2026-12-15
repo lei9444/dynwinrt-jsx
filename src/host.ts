@@ -117,6 +117,32 @@ export type {
 } from './renderer/dynwinrt-loader'
 
 export {
+  BOOTSTRAP_DLL_FILENAME,
+  DEFAULT_NUGET_FLAT_CONTAINER_URL,
+  DEFAULT_WINAPPSDK_BOOTSTRAP_PACKAGE,
+  DEFAULT_WINAPPSDK_BOOTSTRAP_VERSION,
+  DEFAULT_WINAPPSDK_MAJOR,
+  DEFAULT_WINAPPSDK_MINOR,
+  extractBootstrapDllFromNupkg,
+  findCachedWindowsAppSdkBootstrap,
+  formatWindowsAppSdkBootstrapError,
+  getCachedBootstrapDllPath,
+  getDefaultBootstrapCacheDirectory,
+  getWindowsAppRuntimeWingetId,
+  isMissingWindowsAppRuntimeError,
+  normalizeBootstrapArchitecture,
+  resolveWindowsAppSdkBootstrap,
+  type ResolvedWinAppSdkBootstrap,
+  type WinAppSdkBootstrapArch,
+  type WinAppSdkBootstrapFetch,
+  type WinAppSdkBootstrapLogger,
+  type WinAppSdkBootstrapMetadata,
+  type WinAppSdkBootstrapResolutionOptions,
+  type WinAppSdkBootstrapResponse,
+  type WinAppSdkBootstrapSource,
+} from './runtime/bootstrap-cache'
+
+export {
   defineWinUIHost,
   type DefinedWinUIHost,
   type DefineWinUIHostOptions,

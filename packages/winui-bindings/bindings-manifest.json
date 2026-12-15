@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "packageName": "dynwinrt-jsx-winui",
+  "dynwinrtRuntimeVersion": "0.1.0",
+  "winAppSdk": {
+    "major": 2,
+    "minor": 2,
+    "sdkPackage": "Microsoft.WindowsAppSDK",
+    "sdkVersion": "2.2.0",
+    "bootstrapPackage": "Microsoft.WindowsAppSDK.Foundation",
+    "bootstrapVersion": "2.1.0"
+  },
+  "winappPackages": [
+    {
+      "name": "Microsoft.Windows.CppWinRT",
+      "version": "3.0.260520.1"
+    },
+    {
+      "name": "Microsoft.WindowsAppSDK",
+      "version": "2.2.0"
+    },
+    {
+      "name": "Microsoft.Windows.ImplementationLibrary",
+      "version": "1.0.260126.7"
+    },
+    {
+      "name": "Microsoft.Windows.SDK.CPP",
+      "version": "10.0.28000.2270"
+    },
+    {
+      "name": "Microsoft.Windows.SDK.CPP.x64",
+      "version": "10.0.28000.2270"
+    },
+    {
+      "name": "Microsoft.Windows.SDK.CPP.arm64",
+      "version": "10.0.28000.2270"
+    }
+  ],
+  "additionalWinmds": [
+    {
+      "namespace": "Windows.Foundation",
+      "classes": [
+        "Uri"
+      ]
+    },
+    {
+      "namespace": "Windows.ApplicationModel.DataTransfer",
+      "classes": [
+        "Clipboard",
+        "DataPackage"
+      ]
+    },
+    {
+      "namespace": "Windows.UI.ViewManagement",
+      "classes": [
+        "AccessibilitySettings",
+        "UISettings"
+      ]
+    },
+    {
+      "namespace": "Microsoft.UI.Windowing",
+      "classes": [
+        "AppWindow"
+      ]
+    },
+    {
+      "namespace": "Microsoft.UI.Xaml",
+      "classes": [
+        "Application",
+        "ResourceDictionary",
+        "Window"
+      ]
+    },
+    {
+      "namespace": "Microsoft.UI.Xaml.Automation",
+      "classes": [
+        "AutomationProperties"
+      ]
+    },
+    {
+      "namespace": "Microsoft.UI.Xaml.Documents",
+      "classes": [
+        "Paragraph",
+        "Run"
+      ]
+    },
+    {
+      "namespace": "Microsoft.UI.Xaml.Controls",
+      "classes": [
+        "AnnotatedScrollBar",
+        "AnnotatedScrollBarLabel",
+        "AppBarButton",
+        "AppBarSeparator",
+        "AppBarToggleButton",
+        "AutoSuggestBox",
+        "BitmapIcon",
+        "Border",
+        "BreadcrumbBar",
+        "Button",
+        "CalendarDatePicker",
+        "CalendarView",
+        "Canvas",
+        "CheckBox",
+        "ColorPicker",
+        "ColumnDefinition",
+        "ComboBox",
+        "ComboBoxItem",
+        "CommandBar",
+        "CommandBarFlyout",
+        "ContentControl",
+        "ContentDialog",
+        "DatePicker",
+        "DropDownButton",
+        "Expander",
+        "FlipView",
+        "Flyout",
+        "FontIcon",
+        "Grid",
+        "GridView",
+        "HyperlinkButton",
+        "Image",
+        "ImageIconSource",
+        "InfoBadge",
+        "InfoBar",
+        "ItemContainer",
+        "ItemsRepeater",
+        "ItemsView",
+        "ListView",
+        "ListViewItem",
+        "MenuBar",
+        "MenuBarItem",
+        "MenuFlyout",
+        "MenuFlyoutItem",
+        "MenuFlyoutSeparator",
+        "MenuFlyoutSubItem",
+        "NavigationView",
+        "NavigationViewItem",
+        "NavigationViewItemHeader",
+        "NavigationViewItemSeparator",
+        "NumberBox",
+        "PasswordBox",
+        "PersonPicture",
+        "PipsPager",
+        "Pivot",
+        "PivotItem",
+        "ProgressBar",
+        "ProgressRing",
+        "RadioButton",
+        "RadioButtons",
+        "RatingControl",
+        "RelativePanel",
+        "RichTextBlock",
+        "RowDefinition",
+        "ScrollView",
+        "ScrollViewer",
+        "SelectorBar",
+        "SelectorBarItem",
+        "SemanticZoom",
+        "Slider",
+        "SplitButton",
+        "SplitView",
+        "StackLayout",
+        "StackPanel",
+        "SwipeControl",
+        "SwipeItem",
+        "SwipeItems",
+        "SymbolIcon",
+        "TabView",
+        "TabViewItem",
+        "TeachingTip",
+        "TextBlock",
+        "TextBox",
+        "TimePicker",
+        "TitleBar",
+        "ToggleSplitButton",
+        "ToggleSwitch",
+        "ToolTipService",
+        "TreeView",
+        "TreeViewNode",
+        "VariableSizedWrapGrid",
+        "Viewbox"
+      ]
+    },
+    {
+      "namespace": "Microsoft.UI.Xaml.Controls.Primitives",
+      "classes": [
+        "Popup",
+        "RepeatButton",
+        "Selector",
+        "ToggleButton"
+      ]
+    },
+    {
+      "namespace": "Microsoft.UI.Xaml.Media",
+      "classes": [
+        "DesktopAcrylicBackdrop",
+        "FontFamily",
+        "MicaBackdrop",
+        "SolidColorBrush"
+      ]
+    },
+    {
+      "namespace": "Microsoft.UI.Xaml.Media.Imaging",
+      "classes": [
+        "BitmapImage"
+      ]
+    }
+  ]
+}

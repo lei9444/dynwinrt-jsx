@@ -1276,6 +1276,11 @@
           "signature": "import(\"<repo>/src/runtime/capability\").AvailableCapability<Value, Details>"
         },
         {
+          "name": "BOOTSTRAP_DLL_FILENAME",
+          "kind": "value",
+          "signature": "\"Microsoft.WindowsAppRuntime.Bootstrap.dll\""
+        },
+        {
           "name": "Capability",
           "kind": "type",
           "signature": "import(\"<repo>/src/runtime/capability\").Capability<Value, Details>"
@@ -1369,6 +1374,31 @@
           "name": "CreateWinUIWorkerRuntimeOptions",
           "kind": "interface",
           "signature": "import(\"<repo>/src/runtime/worker-session\").CreateWinUIWorkerRuntimeOptions<State, Patch, Command, Event>"
+        },
+        {
+          "name": "DEFAULT_NUGET_FLAT_CONTAINER_URL",
+          "kind": "value",
+          "signature": "\"https://api.nuget.org/v3-flatcontainer\""
+        },
+        {
+          "name": "DEFAULT_WINAPPSDK_BOOTSTRAP_PACKAGE",
+          "kind": "value",
+          "signature": "\"Microsoft.WindowsAppSDK.Foundation\""
+        },
+        {
+          "name": "DEFAULT_WINAPPSDK_BOOTSTRAP_VERSION",
+          "kind": "value",
+          "signature": "\"2.1.0\""
+        },
+        {
+          "name": "DEFAULT_WINAPPSDK_MAJOR",
+          "kind": "value",
+          "signature": "2"
+        },
+        {
+          "name": "DEFAULT_WINAPPSDK_MINOR",
+          "kind": "value",
+          "signature": "2"
         },
         {
           "name": "DefinedWinUIHost",
@@ -1571,6 +1601,16 @@
           "signature": "import(\"<repo>/src/renderer/dynwinrt-loader\").DynWinRTRuntime"
         },
         {
+          "name": "extractBootstrapDllFromNupkg",
+          "kind": "function",
+          "signature": "(nupkgBytes: Uint8Array, arch: import(\"<repo>/src/runtime/bootstrap-cache\").WinAppSdkBootstrapArch): { readonly entryName: string; readonly bytes: Uint8Array; } | null"
+        },
+        {
+          "name": "findCachedWindowsAppSdkBootstrap",
+          "kind": "function",
+          "signature": "(options?: import(\"<repo>/src/runtime/bootstrap-cache\").WinAppSdkBootstrapResolutionOptions): import(\"<repo>/src/runtime/bootstrap-cache\").ResolvedWinAppSdkBootstrap | null"
+        },
+        {
           "name": "formatDiagnosticEvidenceBundle",
           "kind": "function",
           "signature": "(evidence: import(\"<repo>/src/runtime/diagnostic-evidence\").DiagnosticEvidenceBundle): string"
@@ -1596,9 +1636,29 @@
           "signature": "(diagnostics: import(\"<repo>/src/diagnostics\").RendererDiagnostics): string"
         },
         {
+          "name": "formatWindowsAppSdkBootstrapError",
+          "kind": "function",
+          "signature": "(error: unknown, context: { readonly major: number; readonly minor: number; readonly arch: import(\"<repo>/src/runtime/bootstrap-cache\").WinAppSdkBootstrapArch; readonly dllPath: string; }): Error"
+        },
+        {
+          "name": "getCachedBootstrapDllPath",
+          "kind": "function",
+          "signature": "(options?: { readonly major?: number; readonly minor?: number; readonly packageId?: string; readonly packageVersion?: string; readonly cacheDirectory?: string; readonly arch?: string; }): string"
+        },
+        {
+          "name": "getDefaultBootstrapCacheDirectory",
+          "kind": "function",
+          "signature": "(): string"
+        },
+        {
           "name": "getRendererHeartbeatSharedState",
           "kind": "function",
           "signature": "(buffer: SharedArrayBuffer): BigInt64Array"
+        },
+        {
+          "name": "getWindowsAppRuntimeWingetId",
+          "kind": "function",
+          "signature": "(major: number, minor: number): string"
         },
         {
           "name": "hasActiveRendererInspection",
@@ -1646,6 +1706,11 @@
           "signature": "(value: unknown): value is import(\"<repo>/src/runtime/diagnostics\").DiagnosticProtocolRecord"
         },
         {
+          "name": "isMissingWindowsAppRuntimeError",
+          "kind": "function",
+          "signature": "(error: unknown): boolean"
+        },
+        {
           "name": "isWorkerHostStatusMessage",
           "kind": "function",
           "signature": "(value: unknown): value is import(\"<repo>/src/runtime/worker-protocol\").WinUIHostStatusMessage"
@@ -1679,6 +1744,11 @@
           "name": "MessageTransport",
           "kind": "interface",
           "signature": "import(\"<repo>/src/runtime/bridge\").MessageTransport"
+        },
+        {
+          "name": "normalizeBootstrapArchitecture",
+          "kind": "function",
+          "signature": "(architecture?: string): import(\"<repo>/src/runtime/bootstrap-cache\").WinAppSdkBootstrapArch"
         },
         {
           "name": "parseWorkerHostStatus",
@@ -1764,6 +1834,16 @@
           "name": "resetWorkerExportStatus",
           "kind": "function",
           "signature": "(sharedState: BigInt64Array | null | undefined): void"
+        },
+        {
+          "name": "ResolvedWinAppSdkBootstrap",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/bootstrap-cache\").ResolvedWinAppSdkBootstrap"
+        },
+        {
+          "name": "resolveWindowsAppSdkBootstrap",
+          "kind": "function",
+          "signature": "(options?: import(\"<repo>/src/runtime/bootstrap-cache\").WinAppSdkBootstrapResolutionOptions): Promise<import(\"<repo>/src/runtime/bootstrap-cache\").ResolvedWinAppSdkBootstrap>"
         },
         {
           "name": "RoApartmentContextLike",
@@ -1854,6 +1934,41 @@
           "name": "UnavailableCapability",
           "kind": "interface",
           "signature": "import(\"<repo>/src/runtime/capability\").UnavailableCapability<Details>"
+        },
+        {
+          "name": "WinAppSdkBootstrapArch",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/runtime/bootstrap-cache\").WinAppSdkBootstrapArch"
+        },
+        {
+          "name": "WinAppSdkBootstrapFetch",
+          "kind": "type",
+          "signature": "(url: string): Promise<import(\"<repo>/src/runtime/bootstrap-cache\").WinAppSdkBootstrapResponse>"
+        },
+        {
+          "name": "WinAppSdkBootstrapLogger",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/bootstrap-cache\").WinAppSdkBootstrapLogger"
+        },
+        {
+          "name": "WinAppSdkBootstrapMetadata",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/bootstrap-cache\").WinAppSdkBootstrapMetadata"
+        },
+        {
+          "name": "WinAppSdkBootstrapResolutionOptions",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/bootstrap-cache\").WinAppSdkBootstrapResolutionOptions"
+        },
+        {
+          "name": "WinAppSdkBootstrapResponse",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/runtime/bootstrap-cache\").WinAppSdkBootstrapResponse"
+        },
+        {
+          "name": "WinAppSdkBootstrapSource",
+          "kind": "type",
+          "signature": "import(\"<repo>/src/runtime/bootstrap-cache\").WinAppSdkBootstrapSource"
         },
         {
           "name": "WinAppSdkContextLike",
@@ -3669,7 +3784,7 @@
     },
     {
       "file": "host.d.ts",
-      "sha256": "10ac222e3801fe96b4cd21d01fdcf458d99c01984194b9e7ca1bae3510b14615"
+      "sha256": "3f9158e77329c0235901a8e39ef0e37882dc44f8a367d17e9f58339e585d44cf"
     },
     {
       "file": "index.d.ts",
@@ -3736,6 +3851,10 @@
       "sha256": "620836a0b7e252655af4a3fe9bd12b8247fee54a83f7c2bc625a0e5a61e85438"
     },
     {
+      "file": "runtime/bootstrap-cache.d.ts",
+      "sha256": "3e90412eeac607de40f6aebd420da587ecf46b7647f85e3554bd279cd8493460"
+    },
+    {
       "file": "runtime/bridge.d.ts",
       "sha256": "5eab5b23ac680ae088adf7b04dcb2004dff81ac6c7ca0621e836bbca3c182532"
     },
@@ -3761,7 +3880,7 @@
     },
     {
       "file": "runtime/host-app.d.ts",
-      "sha256": "59981ac267c2c49c00f892e671c097b9e0ff90a2fdb5fae6a58d44d101ef6766"
+      "sha256": "5a33f70d9ba1b58e8df4ca923869e6ae30356f098d871a521c87d59f420b751c"
     },
     {
       "file": "runtime/host-evidence.d.ts",

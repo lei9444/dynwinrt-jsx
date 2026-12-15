@@ -1,0 +1,72 @@
+name: Build prebuilt WinUI bindings
+
+on:
+  workflow_dispatch:
+    inputs:
+      winapp_version:
+        description: "Exact @microsoft/winappcli version"
+        default: "1.0.0"
+      codegen_version:
+        description: "Exact @microsoft/dynwinrt-codegen version"
+        default: "0.1.0"
+  push:
+    tags:
+      - "winui-bindings-v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build-winui-bindings:
+    name: Generate & pack dynwinrt-jsx-winui
+    runs-on: windows-2025
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 24.18.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.18.0
+          cache: npm
+
+      - name: Install codegen and winapp tools in isolated staging directory
+        shell: pwsh
+        run: |
+          $toolDir = Join-Path $env:RUNNER_TEMP "winui-bindings-tools"
+          New-Item -ItemType Directory -Force -Path $toolDir | Out-Null
+          Push-Location $toolDir
+          try {
+            npm init -y | Out-Null
+            $winappVer = if ("${{ inputs.winapp_version }}") { "${{ inputs.winapp_version }}" } else { "1.0.0" }
+            $codegenVer = if ("${{ inputs.codegen_version }}") { "${{ inputs.codegen_version }}" } else { "0.1.0" }
+            npm install --no-audit --no-fund "@microsoft/winappcli@$winappVer" "@microsoft/dynwinrt-codegen@$codegenVer"
+          } finally {
+            Pop-Location
+          }
+          $winappCmd = Join-Path $toolDir "node_modules\.bin\winapp.cmd"
+          "WINAPP_BIN=$winappCmd" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Generate and verify prebuilt WinUI bindings
+        shell: pwsh
+        run: |
+          node packages/winui-bindings/scripts/generate.js --winapp "$env:WINAPP_BIN"
+
+      - name: Pack dynwinrt-jsx-winui tarball
+        shell: pwsh
+        working-directory: packages/winui-bindings
+        run: |
+          npm pack --quiet
+          $tgz = (Get-ChildItem -Filter "dynwinrt-jsx-winui-*.tgz" | Select-Object -First 1).Name
+          $entries = @(tar -tf $tgz)
+          $binaries = @($entries | Where-Object { $_ -match '\.(dll|exe|winmd|node)$' })
+          if ($binaries.Count -gt 0) {
+            throw "Unexpected binary files in prebuilt bindings tarball: $($binaries -join ', ')"
+          }
+
+      - name: Upload prebuilt bindings tarball
+        uses: actions/upload-artifact@v4
+        with:
+          name: dynwinrt-jsx-winui
+          path: packages/winui-bindings/dynwinrt-jsx-winui-*.tgz
+          if-no-files-found: error

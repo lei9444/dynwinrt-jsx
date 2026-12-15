@@ -100,12 +100,12 @@ adoption map.
 | WinUI control descriptors & extensions | `src/winui/controls.ts`, `src/winui/control-descriptors.ts`, `src/winui/controls-types.ts`, `src/winui/native-extensions.ts` |
 | Worker state, protocol, and persistence | `src/runtime/bridge.ts`, `src/runtime/worker-protocol.ts`, `src/runtime/persistence.ts` |
 | Diagnostics and heartbeat | `src/runtime/diagnostics.ts`, `src/runtime/diagnostic-evidence.ts`, `src/runtime/heartbeat.ts`, `src/runtime/host-evidence.ts` |
-| Worker Window lifecycle and hot reload | `src/runtime/worker-host.ts`, `src/runtime/winui-app.ts`, `src/runtime/run-app.ts`, `src/runtime/worker-runtime-plugin.ts` |
+| Worker Window lifecycle and hot reload | `src/runtime/worker-host.ts`, `src/runtime/winui-app.ts`, `src/runtime/run-app.ts`, `src/runtime/worker-runtime-plugin.ts`, `src/runtime/bootstrap-cache.ts` |
 | Worker runtime and cleanup composition | `src/runtime/worker-session.ts`, `src/runtime/cleanup.ts` |
 | Native and Composition resource ownership | `src/renderer/projected-owner.ts`, `src/renderer/native-resource.ts`, `src/winui/composition.ts` |
 | Root replacement | `src/renderer/hot.ts` |
 | Public exports | `src/index.ts`, `src/host.ts`, `src/native.ts`, `src/diagnostics.ts` |
-| Project creation | `bin/create.js`, `templates/winui`, `templates/winui-minimal` |
+| Project creation & prebuilt bindings | `bin/create.js`, `templates/winui`, `templates/winui-minimal`, `packages/winui-bindings` |
 | Pinned release-set validation | `scripts/pack-release-set.ps1`, `scripts/smoke-generated-app-release.ps1` |
 | Representative native app | `examples/dashboard` |
 | Gallery route modules | `examples/gallery/src/pages/routes.tsx`, `examples/gallery/src/pages/*/routes.tsx` |

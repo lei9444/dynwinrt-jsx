@@ -664,4 +664,16 @@ preserves a row scope while its key remains stable.
   - `DynWinRTRuntime` and related runtime loader interfaces are exported from
     `dynwinrt-jsx/host` and `dynwinrt-jsx/native`.
 
+## Zero-`winappcli` onboarding: shared `Bootstrap.dll` cache & prebuilt `dynwinrt-jsx-winui`
+
+- **4-tier `Bootstrap.dll` resolution & shared cache** (`src/runtime/bootstrap-cache.ts`, exported from `dynwinrt-jsx/host`):
+  - `defineWinUIHost()` now resolves `Microsoft.WindowsAppRuntime.Bootstrap.dll` in order: explicit `dllPath` → `WINAPPSDK_BOOTSTRAP_DLL_PATH` → project-local `.winapp/bin/<arch>/` → shared cache `%LOCALAPPDATA%\dynwinrt-jsx\bootstrap\<major>.<minor>\<pkg>-<ver>\<arch>\` → automatic single-package NuGet download (extracting only `Bootstrap.dll` with SHA-256 verification and atomic rename; disable with `autoDownload: false` or `DYNWINRT_JSX_BOOTSTRAP_AUTO_DOWNLOAD=0`).
+  - Missing Windows App Runtime errors from `enterWinappsdk()` are formatted with exact `winget` / official installer guidance.
+- **Prebuilt WinUI 3 bindings package** (`packages/winui-bindings`, `dynwinrt-jsx-winui`):
+  - Tracks a single latest stable Windows App SDK baseline (`2.2` / `Foundation 2.1.0`), ships pure `.js`/`.d.ts` bindings (no proprietary binaries), and exposes `dynwinrt-jsx-winui/metadata` (`winAppSdk`) for main-process `defineWinUIHost({ bootstrap: winAppSdk })`.
+- **CLI & templates**:
+  - `templates/winui` and `templates/winui-minimal` default to `dynwinrt-jsx-winui` with `#winapp/bindings` mapped directly to it — no `winappcli`, `dynwinrt-codegen`, or `winapp.yaml` required for `npm install && npm start`.
+  - Added `dynwinrt-jsx setup`, `dynwinrt-jsx doctor`, `dynwinrt-jsx eject-bindings`, and `create --custom-bindings` so applications can opt into local `winappcli` + `dynwinrt-codegen` at any time without modifying `src/`.
+
+
 

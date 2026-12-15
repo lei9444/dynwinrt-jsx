@@ -3,6 +3,7 @@
 const {
   defineWinUIHost,
 } = require('dynwinrt-jsx/host')
+const { winAppSdk } = require('dynwinrt-jsx-winui/metadata')
 const WinUIRuntime = require('@microsoft/dynwinrt')
 const {
   createDefaultPersistedAppState,
@@ -13,6 +14,7 @@ const {
 const host = defineWinUIHost({
   rootDirectory: __dirname,
   runtime: WinUIRuntime,
+  bootstrap: winAppSdk,
   hotReload: {
     reloadFiles: [],
   },
