@@ -167,7 +167,6 @@ export interface WinUIProjectedLifetimeScope {
   disposeAsync?(timeoutMs?: number): Promise<void>
   createChildScope?(): WinUIProjectedLifetimeScope
   run?<T>(callback: () => T): T
-  track?<T extends object>(value: T): T | void
 }
 
 export type WinUIWorkerRuntimeCleanup =

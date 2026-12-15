@@ -3828,7 +3828,7 @@
     },
     {
       "file": "renderer/projected-owner.d.ts",
-      "sha256": "da11cebf28ab6c592992476217f89fa4850158cf22c794bdf891a606f8e640e7"
+      "sha256": "1b9d9f088ab433b5812fd57848a2553f07df0d45cb8165b8e676b1f44afdbe9d"
     },
     {
       "file": "renderer/renderer-children.d.ts",
@@ -3904,7 +3904,7 @@
     },
     {
       "file": "runtime/worker-host.d.ts",
-      "sha256": "aa20f5780c5d1c468d36946ebe646f7f19dee0be5cedae7a363913eb7c1305ae"
+      "sha256": "89acf09414913f6b1fbc2afc976b2bec0cfe622b1b655774a5091d734828844d"
     },
     {
       "file": "runtime/worker-protocol.d.ts",
