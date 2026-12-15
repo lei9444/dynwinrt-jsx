@@ -1,0 +1,153 @@
+'use strict'
+
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
+const test = require('node:test')
+
+const pkgRoot = path.join(__dirname, '..', 'packages', 'winui-bindings')
+const {
+  collectDeclaredClassNames,
+  loadManifest,
+  renderWinappYaml,
+  verifyGeneratedBindings,
+  wrapGeneratedBindings,
+} = require(path.join(pkgRoot, 'scripts', 'generate.js'))
+const metadata = require(path.join(pkgRoot, 'metadata.js'))
+const {
+  WINUI_CONTROL_DESCRIPTORS,
+} = require('../dist/winui/control-descriptors.js')
+
+test('dynwinrt-jsx-winui manifest covers every built-in control descriptor and special builder', () => {
+  const manifest = loadManifest()
+  const declared = new Set(collectDeclaredClassNames(manifest))
+
+  // Every control in WINUI_CONTROL_DESCRIPTORS plus special control builders must be included.
+  const requiredControls = [
+    ...Object.keys(WINUI_CONTROL_DESCRIPTORS),
+    'Grid',
+    'RowDefinition',
+    'ColumnDefinition',
+    'SelectorBar',
+    'ItemsRepeater',
+    'ItemsView',
+    'ContentControl',
+    'ItemContainer',
+    'BreadcrumbBar',
+    'Application',
+    'Window',
+    'AppWindow',
+    'ResourceDictionary',
+    'AutomationProperties',
+    'MicaBackdrop',
+    'DesktopAcrylicBackdrop',
+    'SolidColorBrush',
+    'FontFamily',
+    'BitmapImage',
+    'Uri',
+    'AccessibilitySettings',
+    'UISettings',
+    'StackPanel',
+    'Border',
+    'ScrollViewer',
+  ]
+
+  const missing = requiredControls.filter((name) => !declared.has(name))
+  assert.deepEqual(missing, [])
+})
+
+test('dynwinrt-jsx-winui metadata exports Host-compatible winAppSdk bootstrap options without loading WinUI', () => {
+  const {
+    DEFAULT_WINAPPSDK_BOOTSTRAP_PACKAGE,
+    DEFAULT_WINAPPSDK_BOOTSTRAP_VERSION,
+    DEFAULT_WINAPPSDK_MAJOR,
+    DEFAULT_WINAPPSDK_MINOR,
+  } = require('../dist/host.js')
+
+  assert.equal(metadata.winAppSdk.major, DEFAULT_WINAPPSDK_MAJOR)
+  assert.equal(metadata.winAppSdk.minor, DEFAULT_WINAPPSDK_MINOR)
+  assert.equal(
+    metadata.winAppSdk.packageId,
+    DEFAULT_WINAPPSDK_BOOTSTRAP_PACKAGE,
+  )
+  assert.equal(
+    metadata.winAppSdk.packageVersion,
+    DEFAULT_WINAPPSDK_BOOTSTRAP_VERSION,
+  )
+  assert.equal(metadata.dynwinrtRuntimeVersion, '0.1.0')
+
+  const yaml = renderWinappYaml(metadata.bindingsManifest)
+  assert.match(yaml, /Microsoft\.WindowsAppSDK/)
+  assert.match(yaml, /2\.2\.0/)
+})
+
+test('wrapGeneratedBindings injects winAppSdk metadata idempotently and rejects native binaries', (t) => {
+  const manifest = loadManifest()
+  const tempRoot = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'dynwinrt-winui-pkg-'),
+  )
+  t.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }))
+
+  const fakeGenerated = path.join(tempRoot, 'generated')
+  const fakePkgRoot = path.join(tempRoot, 'pkg')
+  const fakeDist = path.join(fakePkgRoot, 'dist')
+  fs.mkdirSync(fakeGenerated, { recursive: true })
+  fs.mkdirSync(fakePkgRoot, { recursive: true })
+  fs.copyFileSync(
+    path.join(pkgRoot, 'metadata.js'),
+    path.join(fakePkgRoot, 'metadata.js'),
+  )
+  fs.copyFileSync(
+    path.join(pkgRoot, 'bindings-manifest.json'),
+    path.join(fakePkgRoot, 'bindings-manifest.json'),
+  )
+
+  const declared = collectDeclaredClassNames(manifest)
+  const jsLines = [
+    "'use strict';",
+    ...declared.map((name) => `exports.${name} = class ${name} {};`),
+    'exports.createProjectedLifetimeScope = () => ({ disposed: false, dispose() {} });',
+    'exports.releaseProjected = () => {};',
+    '',
+  ]
+  const dtsLines = [
+    ...declared.map((name) => `export declare class ${name} {}`),
+    'export declare function createProjectedLifetimeScope(): { readonly disposed: boolean; dispose(): void };',
+    'export declare function releaseProjected(value: object | null | undefined): void;',
+    '',
+  ]
+  fs.writeFileSync(path.join(fakeGenerated, 'index.js'), jsLines.join('\n'))
+  fs.writeFileSync(path.join(fakeGenerated, 'index.d.ts'), dtsLines.join('\n'))
+
+  const buildManifest = wrapGeneratedBindings(fakeGenerated, fakeDist, manifest)
+  assert.equal(buildManifest.classCount, declared.length)
+  assert.ok(fs.existsSync(path.join(fakeDist, 'build-manifest.json')))
+
+  const loaded = require(path.join(fakeDist, 'index.js'))
+  assert.equal(loaded.winAppSdk.major, 2)
+  assert.equal(loaded.winAppSdk.minor, 2)
+  assert.equal(typeof loaded.Button, 'function')
+  assert.equal(typeof loaded.MicaBackdrop, 'function')
+
+  // Idempotent re-wrap does not duplicate metadata markers.
+  wrapGeneratedBindings(fakeDist, path.join(fakePkgRoot, 'dist2'), manifest)
+  const indexJs2 = fs.readFileSync(
+    path.join(fakePkgRoot, 'dist2', 'index.js'),
+    'utf8',
+  )
+  assert.equal(
+    (indexJs2.match(/dynwinrt-jsx-winui:metadata/g) ?? []).length,
+    1,
+  )
+
+  // Verification must reject any proprietary DLL/WinMD copied into dist/.
+  fs.writeFileSync(
+    path.join(fakeDist, 'Microsoft.WindowsAppRuntime.Bootstrap.dll'),
+    'MZ',
+  )
+  assert.throws(
+    () => verifyGeneratedBindings(fakeDist, manifest),
+    /must not contain native binaries/,
+  )
+})
