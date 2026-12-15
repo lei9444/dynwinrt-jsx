@@ -194,26 +194,32 @@ function Assert-ExactProjectManifest(
     $Project,
     $ReleaseSet
 ) {
-    foreach ($entry in $ReleaseSet.template.dependencies.PSObject.Properties) {
-        $actual = if ($entry.Name -in @(
-            "@microsoft/dynwinrt",
-            "dynwinrt-jsx"
-        )) {
-            $Project.dependencies.PSObject.Properties[$entry.Name].Value
-        }
-        else {
-            $Project.devDependencies.PSObject.Properties[$entry.Name].Value
-        }
-        if ($actual -cne $entry.Value) {
+    foreach ($entry in $Project.dependencies.PSObject.Properties) {
+        $expected = $ReleaseSet.template.dependencies.PSObject.Properties[$entry.Name]
+        if ($expected -and $entry.Value -cne $expected.Value) {
             throw (
                 "Generated app declares {0}@{1}; expected {2}." -f
                 $entry.Name,
-                $actual,
-                $entry.Value
+                $entry.Value,
+                $expected.Value
             )
         }
-        if ($actual -match "^(file:|https?:)|[~^*]") {
-            throw "Generated app dependency is not exact: $($entry.Name)@$actual"
+        if ($entry.Value -match "^(file:|https?:)|[~^*]") {
+            throw "Generated app dependency is not exact: $($entry.Name)@$($entry.Value)"
+        }
+    }
+    foreach ($entry in $Project.devDependencies.PSObject.Properties) {
+        $expected = $ReleaseSet.template.dependencies.PSObject.Properties[$entry.Name]
+        if ($expected -and $entry.Value -cne $expected.Value) {
+            throw (
+                "Generated app declares {0}@{1}; expected {2}." -f
+                $entry.Name,
+                $entry.Value,
+                $expected.Value
+            )
+        }
+        if ($entry.Value -match "^(file:|https?:)|[~^*]") {
+            throw "Generated app dependency is not exact: $($entry.Name)@$($entry.Value)"
         }
     }
 }
@@ -342,9 +348,8 @@ try {
 
     $tarballs = @(
         "@microsoft/dynwinrt",
-        "@microsoft/dynwinrt-codegen",
-        "@microsoft/winappcli",
-        "dynwinrt-jsx"
+        "dynwinrt-jsx",
+        "dynwinrt-jsx-winui"
     ) | ForEach-Object {
         $package = Get-Package $releaseSet $_
         Join-Path $ReleaseSetDirectory $package.file
@@ -364,6 +369,22 @@ try {
         $installArguments `
         $target
 
+    # Install @microsoft/winappcli into the isolated creator directory only for UIA verification.
+    $winappPackage = Get-Package $releaseSet "@microsoft/winappcli"
+    Invoke-Checked `
+        $npmPath `
+        @(
+            "install",
+            "--no-save",
+            "--package-lock=false",
+            "--no-audit",
+            "--no-fund",
+            "--cache",
+            $npmCache,
+            (Join-Path $ReleaseSetDirectory $winappPackage.file)
+        ) `
+        $creatorRoot
+
     $projectManifest = Get-Content `
         -LiteralPath (Join-Path $target "package.json") `
         -Raw |
@@ -378,16 +399,12 @@ try {
             path = "node_modules\@microsoft\dynwinrt"
         },
         [pscustomobject]@{
-            name = "@microsoft/dynwinrt-codegen"
-            path = "node_modules\@microsoft\dynwinrt-codegen"
-        },
-        [pscustomobject]@{
-            name = "@microsoft/winappcli"
-            path = "node_modules\@microsoft\winappcli"
-        },
-        [pscustomobject]@{
             name = "dynwinrt-jsx"
             path = "node_modules\dynwinrt-jsx"
+        },
+        [pscustomobject]@{
+            name = "dynwinrt-jsx-winui"
+            path = "node_modules\dynwinrt-jsx-winui"
         },
         [pscustomobject]@{
             name = "typescript"
@@ -422,7 +439,7 @@ try {
     Invoke-Checked $npmPath @("run", "build") $target
 
     $winappPath = Join-Path `
-        $target `
+        $creatorRoot `
         "node_modules\@microsoft\winappcli\bin\win-x64\winapp.exe"
     $oldStatePath = $env:DYNWINRT_JSX_STATE_PATH
     try {

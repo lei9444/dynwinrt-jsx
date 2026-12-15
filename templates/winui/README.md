@@ -2,6 +2,8 @@
 
 The generated application includes:
 
+- prebuilt lazy-loaded WinUI 3 bindings (`dynwinrt-jsx-winui`) and automatic
+  `Bootstrap.dll` caching (no `winappcli` or local C++ SDK required);
 - a Worker-owned WinUI STA and stable host state bridge;
 - a NavigationView application shell;
 - scoped ContentDialog rendering;
@@ -9,14 +11,27 @@ The generated application includes:
 - versioned TSX hot reload that preserves the Window and model state.
 
 ```powershell
-npm run setup
+npm install
 npm start
 ```
 
-Use development hot reload after setup:
+Run `npm run doctor` to verify your Windows App Runtime, or `npm run setup` to
+pre-warm the shared `%LOCALAPPDATA%\dynwinrt-jsx\bootstrap` cache ahead of time.
+Use development hot reload:
 
 ```powershell
 npm run dev
+```
+
+Need custom WinRT APIs, a different Windows App SDK version, or MSIX packaging?
+Eject to local `winappcli` + `@microsoft/dynwinrt-codegen` without changing
+your `src/` files:
+
+```powershell
+npm run eject-bindings
+npm install
+npm run setup
+npm run generate
 ```
 
 Changes to `src/app.tsx` replace the root tree without restarting the Worker.

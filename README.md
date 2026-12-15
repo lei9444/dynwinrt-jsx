@@ -69,11 +69,12 @@ void runApp({
 
 Dependencies in the generated project use exact versions; the command does not resolve npm `latest`.
 
+By default, generated projects use prebuilt lazy-loaded WinUI 3 bindings (`dynwinrt-jsx-winui`) and automatic single-DLL `Bootstrap.dll` caching (`%LOCALAPPDATA%\dynwinrt-jsx\bootstrap`) — no `@microsoft/winappcli`, local C++ SDK download, or codegen step is required:
+
 ```powershell
 npx dynwinrt-jsx@1.0.0 create my-winui-app
 cd my-winui-app
 npm install
-npm run setup
 npm start
 ```
 
@@ -82,6 +83,21 @@ hot reload. Start with a zero-boilerplate `runApp()` Counter:
 
 ```powershell
 npx dynwinrt-jsx@1.0.0 create my-winui-app --template minimal
+```
+
+Run `npm run doctor` (or `npx dynwinrt-jsx doctor`) to verify your local
+Windows App Runtime installation, or `npm run setup` to pre-warm the shared
+`Bootstrap.dll` cache ahead of time.
+
+When you need custom WinRT namespaces, a different Windows App SDK version, or
+MSIX packaging via `winappcli`, eject at any time without modifying `src/` (or
+pass `--custom-bindings` to `create`):
+
+```powershell
+npm run eject-bindings
+npm install
+npm run setup
+npm run generate
 ```
 
 Follow the [Task Dashboard tutorial](docs/tutorial-dashboard/README.md) to

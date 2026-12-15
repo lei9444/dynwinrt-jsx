@@ -77,6 +77,27 @@ test('dynwinrt-jsx-winui metadata exports Host-compatible winAppSdk bootstrap op
   )
   assert.equal(metadata.dynwinrtRuntimeVersion, '0.1.0')
 
+  const {
+    DASHBOARD_ADDITIONAL_WINMDS,
+    MINIMAL_ADDITIONAL_WINMDS,
+    WINAPP_PACKAGES,
+  } = require('../bin/create.js')
+  assert.deepEqual(
+    WINAPP_PACKAGES,
+    metadata.bindingsManifest.winappPackages,
+  )
+  const declared = new Set(collectDeclaredClassNames(metadata.bindingsManifest))
+  for (const list of [DASHBOARD_ADDITIONAL_WINMDS, MINIMAL_ADDITIONAL_WINMDS]) {
+    for (const entry of list) {
+      for (const className of entry.classes) {
+        assert.ok(
+          declared.has(className),
+          `eject preset class ${entry.namespace}.${className} must be covered by bindings-manifest.json`,
+        )
+      }
+    }
+  }
+
   const yaml = renderWinappYaml(metadata.bindingsManifest)
   assert.match(yaml, /Microsoft\.WindowsAppSDK/)
   assert.match(yaml, /2\.2\.0/)

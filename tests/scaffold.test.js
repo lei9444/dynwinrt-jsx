@@ -9,6 +9,7 @@ const test = require('node:test')
 
 const {
   createProject,
+  ejectBindings,
 } = require('../bin/create.js')
 
 function createTempDirectory(t) {
@@ -122,7 +123,7 @@ function assertLifetimeTeardownSource(workerSource) {
   )
 }
 
-test('create scaffolds a WinUI project with pinned dependencies', (t) => {
+test('create scaffolds a WinUI project with pinned prebuilt bindings and zero winappcli dependency', (t) => {
   const temp = createTempDirectory(t)
   const target = path.join(temp, 'My Native App')
   createProject(target)
@@ -132,12 +133,13 @@ test('create scaffolds a WinUI project with pinned dependencies', (t) => {
   assert.deepEqual(manifest.dependencies, {
     '@microsoft/dynwinrt': '0.1.0',
     'dynwinrt-jsx': '1.0.0',
+    'dynwinrt-jsx-winui': '1.0.0',
   })
   assert.deepEqual(manifest.devDependencies, {
-    '@microsoft/dynwinrt-codegen': '0.1.0',
-    '@microsoft/winappcli': '1.0.0',
     typescript: '5.9.2',
   })
+  assert.equal(manifest.winapp, undefined)
+  assert.equal(fs.existsSync(path.join(target, 'winapp.yaml')), false)
   assert.ok(fs.existsSync(path.join(target, '.gitignore')))
   assert.ok(
     fs.existsSync(path.join(target, 'src', 'winui-worker.tsx')),
@@ -146,6 +148,9 @@ test('create scaffolds a WinUI project with pinned dependencies', (t) => {
   assert.ok(fs.existsSync(path.join(target, 'src', 'app-model.ts')))
   assert.ok(fs.existsSync(path.join(target, 'src', 'app-state.ts')))
   assert.ok(fs.existsSync(path.join(target, 'dev.js')))
+  assert.equal(manifest.scripts.setup, 'dynwinrt-jsx setup')
+  assert.equal(manifest.scripts.doctor, 'dynwinrt-jsx doctor')
+  assert.equal(manifest.scripts['eject-bindings'], 'dynwinrt-jsx eject-bindings')
   assert.equal(manifest.scripts.dev, 'node dev.js')
   const devSource = fs.readFileSync(
     path.join(target, 'dev.js'),
@@ -161,11 +166,12 @@ test('create scaffolds a WinUI project with pinned dependencies', (t) => {
     generatedMainSource,
     /hotReload:\s*\{\s*reloadFiles:\s*\[\]/s,
   )
-  assert.deepEqual(manifest.imports['#winapp/bindings'], {
-    types: './.winapp/bindings/index.d.ts',
-    require: './.winapp/bindings/index.js',
-    default: './.winapp/bindings/index.js',
-  })
+  assert.match(generatedMainSource, /dynwinrt-jsx-winui\/metadata/)
+  assert.match(generatedMainSource, /bootstrap:\s*winAppSdk/)
+  assert.equal(
+    manifest.imports['#winapp/bindings'],
+    'dynwinrt-jsx-winui',
+  )
   const workerSource = fs.readFileSync(
     path.join(target, 'src', 'winui-worker.tsx'),
     'utf8',
@@ -243,11 +249,47 @@ test('create scaffolds a WinUI project with pinned dependencies', (t) => {
   assert.match(mainSource, /runtime:\s*WinUIRuntime/)
   assert.doesNotMatch(mainSource, /new MessageChannel/)
   assert.doesNotMatch(mainSource, /initWinappsdk/)
+
+  // Ejecting switches to local winappcli + dynwinrt-codegen without touching src/.
+  const appBeforeEject = fs.readFileSync(
+    path.join(target, 'src', 'app.tsx'),
+    'utf8',
+  )
+  ejectBindings(target)
   assert.equal(
-    generatedClasses(manifest, 'Windows.Foundation').includes('PropertyValue'),
+    fs.readFileSync(path.join(target, 'src', 'app.tsx'), 'utf8'),
+    appBeforeEject,
+  )
+  const ejectedManifest = readManifest(target)
+  assert.deepEqual(ejectedManifest.dependencies, {
+    '@microsoft/dynwinrt': '0.1.0',
+    'dynwinrt-jsx': '1.0.0',
+  })
+  assert.deepEqual(ejectedManifest.devDependencies, {
+    '@microsoft/dynwinrt-codegen': '0.1.0',
+    '@microsoft/winappcli': '1.0.0',
+    typescript: '5.9.2',
+  })
+  assert.deepEqual(ejectedManifest.imports['#winapp/bindings'], {
+    types: './.winapp/bindings/index.d.ts',
+    require: './.winapp/bindings/index.js',
+    default: './.winapp/bindings/index.js',
+  })
+  assert.equal(ejectedManifest.scripts.setup, 'winapp restore')
+  assert.equal(
+    ejectedManifest.scripts.generate,
+    'winapp node generate-bindings',
+  )
+  assert.equal(ejectedManifest.scripts['eject-bindings'], undefined)
+  assert.ok(fs.existsSync(path.join(target, 'winapp.yaml')))
+  const ejectedMain = fs.readFileSync(path.join(target, 'main.js'), 'utf8')
+  assert.doesNotMatch(ejectedMain, /dynwinrt-jsx-winui/)
+  assert.doesNotMatch(ejectedMain, /bootstrap:\s*winAppSdk/)
+  assert.equal(
+    generatedClasses(ejectedManifest, 'Windows.Foundation').includes('PropertyValue'),
     false,
   )
-  const controls = manifest.winapp.jsBindings.additionalWinmds
+  const controls = ejectedManifest.winapp.jsBindings.additionalWinmds
     .find((entry) =>
       entry.namespace === 'Microsoft.UI.Xaml.Controls'
     )
@@ -276,7 +318,7 @@ test('create scaffolds a WinUI project with pinned dependencies', (t) => {
     assert.ok(controls.includes(control))
   }
   assert.ok(
-    manifest.winapp.jsBindings.additionalWinmds.some(
+    ejectedManifest.winapp.jsBindings.additionalWinmds.some(
       (entry) =>
         entry.namespace === 'Microsoft.UI.Xaml.Automation' &&
         entry.classes.includes('AutomationProperties'),
@@ -291,16 +333,16 @@ test('create scaffolds a WinUI project with pinned dependencies', (t) => {
     ['Microsoft.UI.Xaml.Media.Imaging', 'BitmapImage'],
   ]) {
     assert.ok(
-    manifest.winapp.jsBindings.additionalWinmds.some(
-      (entry) =>
-        entry.namespace === namespace &&
-        entry.classes.includes(className),
-    ),
+      ejectedManifest.winapp.jsBindings.additionalWinmds.some(
+        (entry) =>
+          entry.namespace === namespace &&
+          entry.classes.includes(className),
+      ),
     )
   }
 })
 
-test('create offers a minimal Counter starter', (t) => {
+test('create offers a minimal Counter starter with zero winappcli and supports --custom-bindings', (t) => {
   const temp = createTempDirectory(t)
   const target = path.join(temp, 'minimal-app')
   createProject(target, { template: 'minimal' })
@@ -310,13 +352,16 @@ test('create offers a minimal Counter starter', (t) => {
     manifest.description,
     'Minimal native WinUI 3 app built with dynwinrt-jsx.',
   )
-  assert.deepEqual(
-    generatedClasses(
-      manifest,
-      'Microsoft.UI.Xaml.Controls',
-    ),
-    ['Button', 'StackPanel', 'TextBlock'],
-  )
+  assert.deepEqual(manifest.dependencies, {
+    '@microsoft/dynwinrt': '0.1.0',
+    'dynwinrt-jsx': '1.0.0',
+    'dynwinrt-jsx-winui': '1.0.0',
+  })
+  assert.deepEqual(manifest.devDependencies, {
+    typescript: '5.9.2',
+  })
+  assert.equal(manifest.imports['#winapp/bindings'], 'dynwinrt-jsx-winui')
+  assert.equal(fs.existsSync(path.join(target, 'winapp.yaml')), false)
   assert.equal(
     fs.existsSync(path.join(target, 'dev.js')),
     false,
@@ -346,6 +391,8 @@ test('create offers a minimal Counter starter', (t) => {
     'utf8',
   )
   assert.match(mainSource, /defineWinUIHost/)
+  assert.match(mainSource, /dynwinrt-jsx-winui\/metadata/)
+  assert.match(mainSource, /bootstrap:\s*winAppSdk/)
   assert.match(mainSource, /runtime:\s*WinUIRuntime/)
   assert.doesNotMatch(mainSource, /app-state|StateBridge|defaultState/)
   assert.match(appSource, /createWinUIControls/)
@@ -353,10 +400,27 @@ test('create offers a minimal Counter starter', (t) => {
   assert.match(appSource, /runtime: WinUIRuntime/)
   assert.match(appSource, /from 'dynwinrt-jsx'/)
   assert.doesNotMatch(appSource, /createRouter|diagnostics|native|roInitialize|StateBridge/)
+
+  // --custom-bindings scaffolds directly in ejected winappcli mode.
+  const customTarget = path.join(temp, 'minimal-custom-app')
+  createProject(customTarget, {
+    template: 'minimal',
+    customBindings: true,
+  })
+  const customManifest = readManifest(customTarget)
+  assert.deepEqual(
+    generatedClasses(
+      customManifest,
+      'Microsoft.UI.Xaml.Controls',
+    ),
+    ['Button', 'StackPanel', 'TextBlock'],
+  )
   assert.equal(
-    generatedClasses(manifest, 'Windows.Foundation').includes('PropertyValue'),
+    generatedClasses(customManifest, 'Windows.Foundation').includes('PropertyValue'),
     false,
   )
+  assert.ok(fs.existsSync(path.join(customTarget, 'winapp.yaml')))
+  assert.equal(customManifest.dependencies['dynwinrt-jsx-winui'], undefined)
 })
 
 test('dashboard and template keep lifetime teardown retry-safe', () => {
@@ -551,9 +615,18 @@ test('release validation preserves normal-mode exact packages', () => {
   )
 })
 
-test('dashboard and template include Phase 2 and theme WinMD roots', () => {
-  const template = readManifest(
-    path.join(__dirname, '..', 'templates', 'winui'),
+test('dashboard and prebuilt winui-bindings include Phase 2 and theme WinMD roots', () => {
+  const prebuiltManifest = JSON.parse(
+    fs.readFileSync(
+      path.join(
+        __dirname,
+        '..',
+        'packages',
+        'winui-bindings',
+        'bindings-manifest.json',
+      ),
+      'utf8',
+    ),
   )
   const dashboard = readManifest(
     path.join(__dirname, '..', 'examples', 'dashboard'),
@@ -579,14 +652,20 @@ test('dashboard and template include Phase 2 and theme WinMD roots', () => {
   ])
 
   for (const [namespace, classNames] of expected) {
-    for (const manifest of [template, dashboard]) {
-      const classes = generatedClasses(manifest, namespace)
-      for (const className of classNames) {
-        assert.ok(
-          classes.includes(className),
-          `${namespace}.${className} is missing`,
-        )
-      }
+    const prebuiltClasses =
+      prebuiltManifest.additionalWinmds.find(
+        (entry) => entry.namespace === namespace,
+      )?.classes ?? []
+    const dashboardClasses = generatedClasses(dashboard, namespace)
+    for (const className of classNames) {
+      assert.ok(
+        prebuiltClasses.includes(className),
+        `prebuilt ${namespace}.${className} is missing`,
+      )
+      assert.ok(
+        dashboardClasses.includes(className),
+        `dashboard ${namespace}.${className} is missing`,
+      )
     }
   }
 })

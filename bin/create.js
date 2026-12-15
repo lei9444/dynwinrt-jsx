@@ -11,15 +11,111 @@ const templateRoots = {
   minimal: path.join(packageRoot, 'templates', 'winui-minimal'),
 }
 
+const WINAPP_CLI_VERSION = '1.0.0'
+const DYNWINRT_CODEGEN_VERSION = '0.1.0'
+
+const WINAPP_PACKAGES = [
+  { name: 'Microsoft.Windows.CppWinRT', version: '3.0.260520.1' },
+  { name: 'Microsoft.WindowsAppSDK', version: '2.2.0' },
+  { name: 'Microsoft.Windows.ImplementationLibrary', version: '1.0.260126.7' },
+  { name: 'Microsoft.Windows.SDK.CPP', version: '10.0.28000.2270' },
+  { name: 'Microsoft.Windows.SDK.CPP.x64', version: '10.0.28000.2270' },
+  { name: 'Microsoft.Windows.SDK.CPP.arm64', version: '10.0.28000.2270' },
+]
+
+const MINIMAL_ADDITIONAL_WINMDS = [
+  { namespace: 'Microsoft.UI.Windowing', classes: ['AppWindow'] },
+  {
+    namespace: 'Microsoft.UI.Xaml',
+    classes: ['Application', 'ResourceDictionary', 'Window'],
+  },
+  {
+    namespace: 'Microsoft.UI.Xaml.Automation',
+    classes: ['AutomationProperties'],
+  },
+  {
+    namespace: 'Microsoft.UI.Xaml.Controls',
+    classes: ['Button', 'StackPanel', 'TextBlock'],
+  },
+  {
+    namespace: 'Microsoft.UI.Xaml.Media',
+    classes: ['MicaBackdrop'],
+  },
+]
+
+const DASHBOARD_ADDITIONAL_WINMDS = [
+  { namespace: 'Windows.Foundation', classes: ['Uri'] },
+  { namespace: 'Microsoft.UI.Windowing', classes: ['AppWindow'] },
+  {
+    namespace: 'Microsoft.UI.Xaml',
+    classes: ['Application', 'ResourceDictionary', 'Window'],
+  },
+  {
+    namespace: 'Microsoft.UI.Xaml.Automation',
+    classes: ['AutomationProperties'],
+  },
+  {
+    namespace: 'Microsoft.UI.Xaml.Controls',
+    classes: [
+      'Button',
+      'BitmapIcon',
+      'CheckBox',
+      'ComboBox',
+      'ContentDialog',
+      'ContentControl',
+      'Flyout',
+      'FontIcon',
+      'Grid',
+      'Image',
+      'ItemsRepeater',
+      'ListView',
+      'ListViewItem',
+      'MenuFlyout',
+      'MenuFlyoutItem',
+      'MenuFlyoutSeparator',
+      'NavigationView',
+      'NavigationViewItem',
+      'NavigationViewItemHeader',
+      'NavigationViewItemSeparator',
+      'ScrollViewer',
+      'StackPanel',
+      'StackLayout',
+      'SymbolIcon',
+      'TeachingTip',
+      'TextBlock',
+      'TextBox',
+      'ToggleSwitch',
+    ],
+  },
+  {
+    namespace: 'Microsoft.UI.Xaml.Controls.Primitives',
+    classes: ['Selector'],
+  },
+  {
+    namespace: 'Microsoft.UI.Xaml.Media',
+    classes: ['FontFamily', 'MicaBackdrop', 'SolidColorBrush'],
+  },
+  {
+    namespace: 'Microsoft.UI.Xaml.Media.Imaging',
+    classes: ['BitmapImage'],
+  },
+  {
+    namespace: 'Windows.UI.ViewManagement',
+    classes: ['AccessibilitySettings', 'UISettings'],
+  },
+]
+
 function usage() {
   return [
     'Usage:',
-    '  dynwinrt-jsx create <directory> [--template <dashboard|minimal>] [--local-root <work-directory>]',
+    '  dynwinrt-jsx create <directory> [--template <dashboard|minimal>] [--custom-bindings] [--local-root <work-directory>]',
     '  dynwinrt-jsx setup [--major <n>] [--minor <n>] [--package <id>] [--package-version <ver>] [--cache-dir <dir>]',
     '  dynwinrt-jsx doctor [directory] [--major <n>] [--minor <n>] [--package <id>] [--package-version <ver>] [--cache-dir <dir>]',
+    '  dynwinrt-jsx eject-bindings [directory] [--template <dashboard|minimal>]',
     '',
     'Options:',
     '  --template         Choose the full dashboard starter or minimal Counter starter.',
+    '  --custom-bindings  Scaffold with winappcli + dynwinrt-codegen instead of prebuilt dynwinrt-jsx-winui.',
     '  --local-root       Use local dynwinrt, dynwinrt-jsx, and winappCli repositories.',
     '  --major / --minor  Windows App SDK major/minor version (default 2.2).',
     '  --package          NuGet package ID for Bootstrap.dll (default Microsoft.WindowsAppSDK.Foundation).',
@@ -286,6 +382,90 @@ function configureLocalDependencies(target, manifest, localRoot) {
   )
 }
 
+function renderWinappYaml() {
+  const lines = ['packages:']
+  for (const pkg of WINAPP_PACKAGES) {
+    lines.push(`  - name: ${pkg.name}`)
+    lines.push(`    version: ${pkg.version}`)
+  }
+  return `${lines.join('\n')}\n`
+}
+
+function ejectBindings(directory, options = {}) {
+  const target = path.resolve(directory ?? process.cwd())
+  const manifestPath = path.join(target, 'package.json')
+  if (!fs.existsSync(manifestPath)) {
+    throw new Error(`package.json was not found at ${manifestPath}.`)
+  }
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+  const template =
+    options.template ??
+    (fs.existsSync(path.join(target, 'src', 'winui-worker.tsx'))
+      ? 'dashboard'
+      : 'minimal')
+  if (!(template in templateRoots)) {
+    throw new Error(
+      `Unknown template "${template}". Expected dashboard or minimal.`,
+    )
+  }
+
+  manifest.dependencies = manifest.dependencies ?? {}
+  delete manifest.dependencies['dynwinrt-jsx-winui']
+
+  manifest.devDependencies = manifest.devDependencies ?? {}
+  manifest.devDependencies['@microsoft/dynwinrt-codegen'] =
+    manifest.devDependencies['@microsoft/dynwinrt-codegen'] ??
+    DYNWINRT_CODEGEN_VERSION
+  manifest.devDependencies['@microsoft/winappcli'] =
+    manifest.devDependencies['@microsoft/winappcli'] ??
+    WINAPP_CLI_VERSION
+
+  manifest.imports = manifest.imports ?? {}
+  manifest.imports['#winapp/bindings'] = {
+    types: './.winapp/bindings/index.d.ts',
+    require: './.winapp/bindings/index.js',
+    default: './.winapp/bindings/index.js',
+  }
+
+  manifest.scripts = manifest.scripts ?? {}
+  manifest.scripts.setup = 'winapp restore'
+  manifest.scripts.generate = 'winapp node generate-bindings'
+  delete manifest.scripts['eject-bindings']
+
+  manifest.winapp = manifest.winapp ?? {}
+  manifest.winapp.jsBindings = manifest.winapp.jsBindings ?? {}
+  if (!Array.isArray(manifest.winapp.jsBindings.additionalWinmds)) {
+    manifest.winapp.jsBindings.additionalWinmds =
+      template === 'minimal'
+        ? MINIMAL_ADDITIONAL_WINMDS
+        : DASHBOARD_ADDITIONAL_WINMDS
+  }
+
+  fs.writeFileSync(
+    manifestPath,
+    `${JSON.stringify(manifest, null, 2)}\n`,
+  )
+
+  const winappYamlPath = path.join(target, 'winapp.yaml')
+  if (!fs.existsSync(winappYamlPath)) {
+    fs.writeFileSync(winappYamlPath, renderWinappYaml())
+  }
+
+  const mainPath = path.join(target, 'main.js')
+  if (fs.existsSync(mainPath)) {
+    let mainSource = fs.readFileSync(mainPath, 'utf8')
+    mainSource = mainSource
+      .replace(
+        /^const\s*\{\s*winAppSdk\s*\}\s*=\s*require\(['"]dynwinrt-jsx-winui\/metadata['"]\)\r?\n/m,
+        '',
+      )
+      .replace(/^\s*bootstrap:\s*winAppSdk,\r?\n/m, '')
+    fs.writeFileSync(mainPath, mainSource)
+  }
+
+  return target
+}
+
 function createProject(directory, options = {}) {
   const target = path.resolve(directory)
   const template = options.template ?? 'dashboard'
@@ -313,19 +493,30 @@ function createProject(directory, options = {}) {
   const manifestPath = path.join(target, 'package.json')
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
   manifest.name = projectName(target)
-
-  if (options.localRoot) {
-    configureLocalDependencies(
-      target,
-      manifest,
-      path.resolve(options.localRoot),
-    )
-  }
-
   fs.writeFileSync(
     manifestPath,
     `${JSON.stringify(manifest, null, 2)}\n`,
   )
+
+  if (options.customBindings || options.localRoot) {
+    ejectBindings(target, { template })
+  }
+
+  if (options.localRoot) {
+    const ejectedManifest = JSON.parse(
+      fs.readFileSync(manifestPath, 'utf8'),
+    )
+    configureLocalDependencies(
+      target,
+      ejectedManifest,
+      path.resolve(options.localRoot),
+    )
+    fs.writeFileSync(
+      manifestPath,
+      `${JSON.stringify(ejectedManifest, null, 2)}\n`,
+    )
+  }
+
   return target
 }
 
@@ -534,12 +725,38 @@ function parseArguments(args) {
       ...parseBootstrapFlags(args, hasDir ? 2 : 1),
     }
   }
+  if (args[0] === 'eject-bindings') {
+    const hasDir = args[1] && !args[1].startsWith('-')
+    const directory = hasDir ? args[1] : undefined
+    let template
+    for (let index = hasDir ? 2 : 1; index < args.length; index += 1) {
+      const argument = args[index]
+      if (argument === '--template') {
+        template = args[index + 1]
+        if (!template || !(template in templateRoots)) {
+          throw new Error(
+            `Unknown template "${template ?? ''}". Expected dashboard or minimal.`,
+          )
+        }
+        index += 1
+      } else {
+        throw new Error(`Unknown option: ${argument}`)
+      }
+    }
+    return {
+      help: false,
+      command: 'eject-bindings',
+      directory,
+      template,
+    }
+  }
   if (args[0] !== 'create' || !args[1]) {
     throw new Error(usage())
   }
 
   let localRoot
   let template = 'dashboard'
+  let customBindings = false
   for (let index = 2; index < args.length; index += 1) {
     const argument = args[index]
     if (argument === '--template') {
@@ -559,6 +776,8 @@ function parseArguments(args) {
         throw new Error('--local-root requires a directory.')
       }
       index += 1
+    } else if (argument === '--custom-bindings') {
+      customBindings = true
     } else {
       throw new Error(`Unknown option: ${argument}`)
     }
@@ -569,6 +788,7 @@ function parseArguments(args) {
     directory: args[1],
     localRoot,
     template,
+    customBindings,
   }
 }
 
@@ -605,12 +825,26 @@ async function main(args = process.argv.slice(2)) {
     return
   }
 
+  if (parsed.command === 'eject-bindings') {
+    const target = ejectBindings(parsed.directory, {
+      template: parsed.template,
+    })
+    console.log(`Ejected ${target} to local winappcli + dynwinrt-codegen bindings.`)
+    console.log('Next: npm install && npm run setup && npm run generate && npm start')
+    return
+  }
+
   const target = createProject(parsed.directory, {
     localRoot: parsed.localRoot,
     template: parsed.template,
+    customBindings: parsed.customBindings,
   })
   console.log(`Created ${target}`)
-  console.log('Next: npm install && npm run setup && npm start')
+  if (parsed.customBindings || parsed.localRoot) {
+    console.log('Next: npm install && npm run setup && npm start')
+  } else {
+    console.log('Next: npm install && npm start')
+  }
 }
 
 if (require.main === module) {
@@ -623,7 +857,11 @@ if (require.main === module) {
 }
 
 module.exports = {
+  DASHBOARD_ADDITIONAL_WINMDS,
+  MINIMAL_ADDITIONAL_WINMDS,
+  WINAPP_PACKAGES,
   createProject,
+  ejectBindings,
   main,
   parseArguments,
   projectName,

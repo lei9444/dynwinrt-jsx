@@ -35,6 +35,9 @@ $winappProject = Join-Path `
 $templateManifestPath = Join-Path `
     $repoRoot `
     "templates\winui\package.json"
+$winuiBindingsRoot = Join-Path `
+    $repoRoot `
+    "packages\winui-bindings"
 
 function Resolve-Node([string]$RequestedPath) {
     $candidates = @()
@@ -263,16 +266,19 @@ $runtimeManifest = Read-Manifest $dynwinrtRuntimeRoot
 $codegenManifest = Read-Manifest $codegenRoot
 $winappManifest = Read-Manifest $winappNpmRoot
 $jsxManifest = Read-Manifest $repoRoot
+$winuiBindingsManifest = Read-Manifest $winuiBindingsRoot
 
 $expected = [ordered]@{
     "@microsoft/dynwinrt" =
         $template.dependencies."@microsoft/dynwinrt"
     "dynwinrt-jsx" =
         $template.dependencies."dynwinrt-jsx"
+    "dynwinrt-jsx-winui" =
+        $template.dependencies."dynwinrt-jsx-winui"
     "@microsoft/dynwinrt-codegen" =
-        $template.devDependencies."@microsoft/dynwinrt-codegen"
+        $codegenManifest.version
     "@microsoft/winappcli" =
-        $template.devDependencies."@microsoft/winappcli"
+        $winappManifest.version
     "typescript" =
         $template.devDependencies.typescript
 }
@@ -283,6 +289,7 @@ foreach ($entry in $expected.GetEnumerator()) {
 $actualVersions = [ordered]@{
     "@microsoft/dynwinrt" = $runtimeManifest.version
     "dynwinrt-jsx" = $jsxManifest.version
+    "dynwinrt-jsx-winui" = $winuiBindingsManifest.version
     "@microsoft/dynwinrt-codegen" = $codegenManifest.version
     "@microsoft/winappcli" = $winappManifest.version
 }
@@ -389,6 +396,19 @@ try {
             $winappRoot
     }
 
+    if (-not $SkipBuild) {
+        Invoke-Checked `
+            $NodePath `
+            @(
+                (Join-Path $winuiBindingsRoot "scripts\generate.js"),
+                "--local-root",
+                $WorkRoot,
+                "--winapp",
+                (Join-Path $winappNpmRoot "bin\win-x64\winapp.exe")
+            ) `
+            $winuiBindingsRoot
+    }
+
     $packages = @(
         Pack-Package `
             $dynwinrtRuntimeRoot `
@@ -405,6 +425,11 @@ try {
             "@microsoft/winappcli" `
             $winappManifest.version `
             $expected["@microsoft/winappcli"]
+        Pack-Package `
+            $winuiBindingsRoot `
+            "dynwinrt-jsx-winui" `
+            $winuiBindingsManifest.version `
+            $expected["dynwinrt-jsx-winui"]
         Pack-Package `
             $repoRoot `
             "dynwinrt-jsx" `
