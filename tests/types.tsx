@@ -128,10 +128,15 @@ import {
   createWinUICleanup,
   createWinUIWorkerRuntime,
   defineWinUIHost,
+  findCachedWindowsAppSdkBootstrap,
+  formatWindowsAppSdkBootstrapError,
   installWinUIWindowLifecycle,
   readWorkerHostStatus,
+  resolveWindowsAppSdkBootstrap,
   runWinUIWorkerApp,
   workerRuntimePlugin,
+  type ResolvedWinAppSdkBootstrap,
+  type WinAppSdkBootstrapResolutionOptions,
   type WinUIWindowClosePhase,
   type WinUIWindowCloseState,
   type WinUIWorkerStage,
@@ -3065,6 +3070,25 @@ const specializedRunAppPromise: Promise<number> = runApp({
   },
 })
 void specializedRunAppPromise
+
+const bootstrapResolutionOptions: WinAppSdkBootstrapResolutionOptions = {
+  major: 2,
+  minor: 2,
+  packageId: 'Microsoft.WindowsAppSDK.Foundation',
+  packageVersion: '2.1.0',
+  autoDownload: false,
+}
+const cachedBootstrap: ResolvedWinAppSdkBootstrap | null =
+  findCachedWindowsAppSdkBootstrap(bootstrapResolutionOptions)
+const resolvedBootstrapPromise: Promise<ResolvedWinAppSdkBootstrap> =
+  resolveWindowsAppSdkBootstrap(bootstrapResolutionOptions)
+const formattedBootstrapError: Error = formatWindowsAppSdkBootstrapError(
+  new Error('0x80040010'),
+  { major: 2, minor: 2, arch: 'x64', dllPath: 'C:\\bootstrap.dll' },
+)
+void cachedBootstrap
+void resolvedBootstrapPromise
+void formattedBootstrapError
 
 
 

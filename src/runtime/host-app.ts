@@ -27,6 +27,14 @@ import {
   type WinUIHostEvidenceSession,
 } from './host-evidence'
 import {
+  DEFAULT_WINAPPSDK_MAJOR,
+  DEFAULT_WINAPPSDK_MINOR,
+  findCachedWindowsAppSdkBootstrap,
+  formatWindowsAppSdkBootstrapError,
+  resolveWindowsAppSdkBootstrap,
+  type WinAppSdkBootstrapFetch,
+} from './bootstrap-cache'
+import {
   resolveDynWinRTRuntime,
   type DynWinRTRuntime,
   type WinAppSdkContextLike,
@@ -167,6 +175,13 @@ export interface WinUIHostBootstrapOptions {
     | readonly [number, number, number, number]
   readonly options?: number
   readonly skipWhenPackaged?: boolean
+  readonly packageId?: string
+  readonly packageVersion?: string
+  readonly cacheDirectory?: string
+  readonly nugetFeedUrl?: string
+  readonly expectedSha256?: string
+  readonly autoDownload?: boolean
+  readonly fetch?: WinAppSdkBootstrapFetch
 }
 
 export interface WinUIHostStateOptions<
@@ -310,56 +325,44 @@ function describeError(error: unknown): string {
     : String(error)
 }
 
-function requireArchitecture(architecture: string): string {
-  const supported: Readonly<Record<string, string>> = {
-    arm64: 'arm64',
-    x64: 'x64',
-  }
-  const directory = supported[architecture]
-  if (!directory) {
-    throw new Error(
-      `Unsupported Node.js architecture: ${architecture}`,
-    )
-  }
-  return directory
-}
-
-function initializeWindowsAppSdk(
+async function initializeWindowsAppSdk(
   options: false | WinUIHostBootstrapOptions,
   rootDirectory: string,
-  runtime: HostRuntimeModules,
   explicitRuntime: DynWinRTRuntime | undefined,
-): WinAppSdkContextLike | null {
+  logger: WinUIHostLogger,
+): Promise<WinAppSdkContextLike | null> {
   if (options === false) {
     return null
   }
-  const architecture = requireArchitecture(process.arch)
-  const bootstrapDll =
-    options.dllPath ??
-    process.env.WINAPPSDK_BOOTSTRAP_DLL_PATH ??
-    runtime.path.join(
-      rootDirectory,
-      '.winapp',
-      'bin',
-      architecture,
-      'Microsoft.WindowsAppRuntime.Bootstrap.dll',
-    )
-  const bootstrapDllExists =
-    runtime.fs.existsSync(bootstrapDll)
+  const major = options.major ?? DEFAULT_WINAPPSDK_MAJOR
+  const minor = options.minor ?? DEFAULT_WINAPPSDK_MINOR
   const isPackaged =
     process.env.DYNWINRT_JSX_PACKAGED === '1'
-  if (
-    options.skipWhenPackaged !== false &&
-    isPackaged &&
-    !bootstrapDllExists
-  ) {
-    return null
+  const resolutionOptions = {
+    rootDirectory,
+    dllPath: options.dllPath,
+    major,
+    minor,
+    packageId: options.packageId,
+    packageVersion: options.packageVersion,
+    cacheDirectory: options.cacheDirectory,
+    nugetFeedUrl: options.nugetFeedUrl,
+    expectedSha256: options.expectedSha256,
+    autoDownload: options.autoDownload,
+    fetch: options.fetch,
+    logger,
   }
-  if (!bootstrapDllExists) {
-    throw new Error(
-      `Windows App SDK bootstrap DLL was not found at ${bootstrapDll}. Run npm run setup first.`,
+  if (options.skipWhenPackaged !== false && isPackaged) {
+    const existing = findCachedWindowsAppSdkBootstrap(
+      resolutionOptions,
     )
+    if (!existing) {
+      return null
+    }
   }
+  const resolved = await resolveWindowsAppSdkBootstrap(
+    resolutionOptions,
+  )
   const dynwinrt = resolveDynWinRTRuntime(
     explicitRuntime,
     rootDirectory,
@@ -381,9 +384,9 @@ function initializeWindowsAppSdk(
       ? options.options
       : (options.options ?? 0) | onPackageIdentityNoop
   const bootstrapOptions: WinAppSdkEnterOptions = {
-    major: options.major ?? 2,
-    minor: options.minor ?? 2,
-    bootstrapDllPath: bootstrapDll,
+    major,
+    minor,
+    bootstrapDllPath: resolved.dllPath,
     ...(options.versionTag !== undefined
       ? { versionTag: options.versionTag }
       : {}),
@@ -394,7 +397,17 @@ function initializeWindowsAppSdk(
       ? { options: initOptions }
       : {}),
   }
-  return dynwinrt.enterWinappsdk(bootstrapOptions)
+  try {
+    return dynwinrt.enterWinappsdk(bootstrapOptions)
+  }
+  catch (error) {
+    throw formatWindowsAppSdkBootstrapError(error, {
+      major,
+      minor,
+      arch: resolved.arch,
+      dllPath: resolved.dllPath,
+    })
+  }
 }
 
 export function defineWinUIHost<
@@ -656,16 +669,17 @@ export function defineWinUIHost<
         )
       }
       started = true
-      runPromise = new Promise<number>((resolve) => {
+      const exitPromise = new Promise<number>((resolve) => {
         resolveExit = resolve
       })
-      try {
-        winappsdkContext = initializeWindowsAppSdk(
-          options.bootstrap ?? {},
-          options.rootDirectory,
-          runtime,
-          options.runtime,
-        )
+      runPromise = (async () => {
+        try {
+          winappsdkContext = await initializeWindowsAppSdk(
+            options.bootstrap ?? {},
+            options.rootDirectory,
+            options.runtime,
+            logger,
+          )
         let stateStore:
           | ReturnType<typeof createJsonStateStore<PersistedState>>
           | undefined
@@ -1307,60 +1321,58 @@ export function defineWinUIHost<
         }
 
       }
-      catch (error) {
-        const failedWorker = worker
-        worker = null
-        let cleanupError = cleanup()
-        disposed =
-          cleanupComplete &&
-          failedWorker === null &&
-          winappsdkContext === null
-        resolveExit?.(1)
-        resolveExit = null
-        runPromise = (
-          async () => {
-            let terminationError: unknown
-            if (failedWorker !== null) {
-              try {
-                await failedWorker.terminate()
-              }
-              catch (error) {
-                terminationError = error
-              }
+        catch (error) {
+          const failedWorker = worker
+          worker = null
+          let cleanupError = cleanup()
+          disposed =
+            cleanupComplete &&
+            failedWorker === null &&
+            winappsdkContext === null
+          resolveExit?.(1)
+          resolveExit = null
+          let terminationError: unknown
+          if (failedWorker !== null) {
+            try {
+              await failedWorker.terminate()
             }
-            const shutdownError =
-              terminationError === undefined
-                ? shutdownWindowsAppSdk()
-                : undefined
-            if (!cleanupComplete) {
-              cleanupError = cleanup() ?? cleanupError
+            catch (terminateFailure) {
+              terminationError = terminateFailure
             }
-            if (cleanupComplete) {
-              cleanupError = undefined
-            }
-            disposed =
-              cleanupComplete &&
-              terminationError === undefined &&
-              shutdownError === undefined &&
-              winappsdkContext === null
-            const failures = [
-              error,
-              cleanupError,
-              terminationError,
-              shutdownError,
-            ].filter(
-              (failure) => failure !== undefined,
-            )
-            if (failures.length > 1) {
-              throw new AggregateError(
-                failures,
-                'WinUI Host startup and cleanup failed.',
-              )
-            }
-            throw error
           }
-        )()
-      }
+          const shutdownError =
+            terminationError === undefined
+              ? shutdownWindowsAppSdk()
+              : undefined
+          if (!cleanupComplete) {
+            cleanupError = cleanup() ?? cleanupError
+          }
+          if (cleanupComplete) {
+            cleanupError = undefined
+          }
+          disposed =
+            cleanupComplete &&
+            terminationError === undefined &&
+            shutdownError === undefined &&
+            winappsdkContext === null
+          const failures = [
+            error,
+            cleanupError,
+            terminationError,
+            shutdownError,
+          ].filter(
+            (failure) => failure !== undefined,
+          )
+          if (failures.length > 1) {
+            throw new AggregateError(
+              failures,
+              'WinUI Host startup and cleanup failed.',
+            )
+          }
+          throw error
+        }
+        return await exitPromise
+      })()
       return runPromise
     },
     async dispose() {
