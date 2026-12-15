@@ -270,7 +270,7 @@ Source: `src/host.ts`
 | `assertRendererIdle` | function | `(diagnostics: import("<repo>/src/diagnostics").RendererDiagnostics, label?: string): void` | `src/runtime/diagnostics.ts:1025` |
 | `assertRendererInspectionIdle` | function | `(snapshot: import("<repo>/src/diagnostics").RendererInspectionSnapshot, label?: string): void` | `src/runtime/diagnostic-evidence.ts:270` |
 | `AvailableCapability` | interface | `import("<repo>/src/runtime/capability").AvailableCapability<Value, Details>` | `src/runtime/capability.ts:1` |
-| `BOOTSTRAP_DLL_FILENAME` | value | `"Microsoft.WindowsAppRuntime.Bootstrap.dll"` | `src/runtime/bootstrap-cache.ts:71` |
+| `BOOTSTRAP_DLL_FILENAME` | value | `"Microsoft.WindowsAppRuntime.Bootstrap.dll"` | `src/runtime/bootstrap-cache.ts:72` |
 | `Capability` | type | `import("<repo>/src/runtime/capability").Capability<Value, Details>` | `src/runtime/capability.ts:18` |
 | `capabilityAvailable` | function | `<Value>(value: Value): import("<repo>/src/runtime/capability").AvailableCapability<Value> \| <Value, Details>(value: Value, details: Details): import("<repo>/src/runtime/capability").AvailableCapability<Value, Details>` | `src/runtime/capability.ts:25` |
 | `capabilityUnavailable` | function | `(reason: string): import("<repo>/src/runtime/capability").UnavailableCapability \| <Details>(reason: string, details: Details): import("<repo>/src/runtime/capability").UnavailableCapability<Details>` | `src/runtime/capability.ts:43` |
@@ -290,13 +290,13 @@ Source: `src/host.ts`
 | `createWinUICleanup` | function | `(cleanups: readonly import("<repo>/src/runtime/cleanup").WinUICleanup[], label?: string): import("<repo>/src/runtime/cleanup").WinUICleanup` | `src/runtime/cleanup.ts:42` |
 | `createWinUIWorkerRuntime` | function | `<State, Extra extends object = Record<string, never>, Patch = never, Command = never, Event = never>(options: import("<repo>/src/runtime/worker-session").CreateWinUIWorkerRuntimeOptions<State, Patch, Command, Event>): i…` | `src/runtime/worker-host.ts:903` |
 | `CreateWinUIWorkerRuntimeOptions` | interface | `import("<repo>/src/runtime/worker-session").CreateWinUIWorkerRuntimeOptions<State, Patch, Command, Event>` | `src/runtime/worker-session.ts:220` |
-| `DEFAULT_NUGET_FLAT_CONTAINER_URL` | value | `"https://api.nuget.org/v3-flatcontainer"` | `src/runtime/bootstrap-cache.ts:69` |
-| `DEFAULT_WINAPPSDK_BOOTSTRAP_PACKAGE` | value | `"Microsoft.WindowsAppSDK.Foundation"` | `src/runtime/bootstrap-cache.ts:66` |
-| `DEFAULT_WINAPPSDK_BOOTSTRAP_VERSION` | value | `"2.1.0"` | `src/runtime/bootstrap-cache.ts:68` |
-| `DEFAULT_WINAPPSDK_MAJOR` | value | `2` | `src/runtime/bootstrap-cache.ts:64` |
-| `DEFAULT_WINAPPSDK_MINOR` | value | `2` | `src/runtime/bootstrap-cache.ts:65` |
+| `DEFAULT_NUGET_FLAT_CONTAINER_URL` | value | `"https://api.nuget.org/v3-flatcontainer"` | `src/runtime/bootstrap-cache.ts:70` |
+| `DEFAULT_WINAPPSDK_BOOTSTRAP_PACKAGE` | value | `"Microsoft.WindowsAppSDK.Foundation"` | `src/runtime/bootstrap-cache.ts:67` |
+| `DEFAULT_WINAPPSDK_BOOTSTRAP_VERSION` | value | `"2.1.0"` | `src/runtime/bootstrap-cache.ts:69` |
+| `DEFAULT_WINAPPSDK_MAJOR` | value | `2` | `src/runtime/bootstrap-cache.ts:65` |
+| `DEFAULT_WINAPPSDK_MINOR` | value | `2` | `src/runtime/bootstrap-cache.ts:66` |
 | `DefinedWinUIHost` | interface | `import("<repo>/src/runtime/host-app").DefinedWinUIHost<State, Patch, Command, Event>` | `src/runtime/host-app.ts:265` |
-| `defineWinUIHost` | function | `<State = unknown, PersistedState = unknown, Patch = never, Command = never, Event = never>(options: import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>): import("<r…` | `src/runtime/host-app.ts:413` |
+| `defineWinUIHost` | function | `<State = unknown, PersistedState = unknown, Patch = never, Command = never, Event = never>(options: import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>): import("<r…` | `src/runtime/host-app.ts:422` |
 | `DefineWinUIHostOptions` | interface | `import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>` | `src/runtime/host-app.ts:230` |
 | `describeDiagnosticError` | function | `(error: unknown, detail?: import("<repo>/src/runtime/diagnostics").DiagnosticErrorDetail): import("<repo>/src/runtime/diagnostics").DiagnosticErrorDescription` | `src/runtime/diagnostics.ts:444` |
 | `DiagnosticBuffer` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBuffer` | `src/runtime/diagnostic-evidence.ts:35` |
@@ -335,17 +335,18 @@ Source: `src/host.ts`
 | `DiagnosticRouteTrigger` | type | `import("<repo>/src/core/router").RouterTransitionTrigger` | `src/runtime/diagnostics.ts:133` |
 | `DiagnosticSnapshotEvent` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticSnapshotEvent` | `src/runtime/diagnostics.ts:168` |
 | `DynWinRTRuntime` | interface | `import("<repo>/src/renderer/dynwinrt-loader").DynWinRTRuntime` | `src/renderer/dynwinrt-loader.ts:46` |
-| `extractBootstrapDllFromNupkg` | function | `(nupkgBytes: Uint8Array, arch: import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapArch): { readonly entryName: string; readonly bytes: Uint8Array; } \| null` | `src/runtime/bootstrap-cache.ts:358` |
-| `findCachedWindowsAppSdkBootstrap` | function | `(options?: import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResolutionOptions): import("<repo>/src/runtime/bootstrap-cache").ResolvedWinAppSdkBootstrap \| null` | `src/runtime/bootstrap-cache.ts:487` |
+| `extractBootstrapDllFromNupkg` | function | `(nupkgBytes: Uint8Array, arch: import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapArch): { readonly entryName: string; readonly bytes: Uint8Array; } \| null` | `src/runtime/bootstrap-cache.ts:403` |
+| `findCachedWindowsAppSdkBootstrap` | function | `(options?: import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResolutionOptions): import("<repo>/src/runtime/bootstrap-cache").ResolvedWinAppSdkBootstrap \| null` | `src/runtime/bootstrap-cache.ts:552` |
 | `formatDiagnosticEvidenceBundle` | function | `(evidence: import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundle): string` | `src/runtime/diagnostic-evidence.ts:333` |
 | `formatDiagnosticProtocolRecord` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord): string` | `src/runtime/diagnostics.ts:989` |
 | `formatDiagnosticProtocolRecordSummary` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord): string` | `src/runtime/diagnostic-evidence.ts:237` |
 | `formatDiagnosticRecord` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticRecord): string` | `src/runtime/diagnostics.ts:1010` |
 | `formatRendererDiagnostics` | function | `(diagnostics: import("<repo>/src/diagnostics").RendererDiagnostics): string` | `src/runtime/diagnostics.ts:1036` |
-| `formatWindowsAppSdkBootstrapError` | function | `(error: unknown, context: { readonly major: number; readonly minor: number; readonly arch: import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapArch; readonly dllPath: string; }): Error` | `src/runtime/bootstrap-cache.ts:798` |
-| `getCachedBootstrapDllPath` | function | `(options?: { readonly major?: number; readonly minor?: number; readonly packageId?: string; readonly packageVersion?: string; readonly cacheDirectory?: string; readonly arch?: string; }): string` | `src/runtime/bootstrap-cache.ts:161` |
-| `getDefaultBootstrapCacheDirectory` | function | `(): string` | `src/runtime/bootstrap-cache.ts:147` |
+| `formatWindowsAppSdkBootstrapError` | function | `(error: unknown, context: { readonly major: number; readonly minor: number; readonly arch: import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapArch; readonly dllPath: string; }): Error` | `src/runtime/bootstrap-cache.ts:881` |
+| `getCachedBootstrapDllPath` | function | `(options?: { readonly major?: number; readonly minor?: number; readonly packageId?: string; readonly packageVersion?: string; readonly cacheDirectory?: string; readonly arch?: string; }): string` | `src/runtime/bootstrap-cache.ts:165` |
+| `getDefaultBootstrapCacheDirectory` | function | `(): string` | `src/runtime/bootstrap-cache.ts:151` |
 | `getRendererHeartbeatSharedState` | function | `(buffer: SharedArrayBuffer): BigInt64Array` | `src/runtime/heartbeat.ts:31` |
+| `getWindowsAppRuntimeWingetId` | function | `(major: number, minor: number): string` | `src/runtime/bootstrap-cache.ts:852` |
 | `hasActiveRendererInspection` | function | `(snapshot: import("<repo>/src/diagnostics").RendererInspectionSnapshot): boolean` | `src/runtime/diagnostic-evidence.ts:264` |
 | `hasActiveRendererRecords` | function | `(diagnostics: import("<repo>/src/diagnostics").RendererDiagnostics): boolean` | `src/runtime/diagnostics.ts:1016` |
 | `HotReloadController` | interface | `import("<repo>/src/runtime/worker-host").HotReloadController` | `src/runtime/worker-host.ts:785` |
@@ -355,7 +356,7 @@ Source: `src/host.ts`
 | `HotReloadMessagePort` | interface | `import("<repo>/src/runtime/worker-host").HotReloadMessagePort` | `src/runtime/worker-host.ts:757` |
 | `installWinUIWindowLifecycle` | function | `(options: import("<repo>/src/runtime/window-lifecycle").WinUIWindowLifecycleOptions): import("<repo>/src/runtime/window-lifecycle").WinUIWindowLifecycleController` | `src/runtime/window-lifecycle.ts:172` |
 | `isDiagnosticProtocolRecord` | function | `(value: unknown): value is import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord` | `src/runtime/diagnostics.ts:790` |
-| `isMissingWindowsAppRuntimeError` | function | `(error: unknown): boolean` | `src/runtime/bootstrap-cache.ts:778` |
+| `isMissingWindowsAppRuntimeError` | function | `(error: unknown): boolean` | `src/runtime/bootstrap-cache.ts:861` |
 | `isWorkerHostStatusMessage` | function | `(value: unknown): value is import("<repo>/src/runtime/worker-protocol").WinUIHostStatusMessage` | `src/runtime/worker-protocol.ts:124` |
 | `JsonStateLoadResult` | interface | `import("<repo>/src/runtime/persistence").JsonStateLoadResult<State>` | `src/runtime/persistence.ts:26` |
 | `JsonStateStore` | interface | `import("<repo>/src/runtime/persistence").JsonStateStore<State>` | `src/runtime/persistence.ts:33` |
@@ -363,7 +364,7 @@ Source: `src/host.ts`
 | `mapCapability` | function | `<Value, Result, Details>(capability: import("<repo>/src/runtime/capability").Capability<Value, Details>, map: (value: Value) => Result): import("<repo>/src/runtime/capability").Capability<Result, Details>` | `src/runtime/capability.ts:67` |
 | `MessageEndpoint` | interface | `import("<repo>/src/runtime/bridge").MessageEndpoint` | `src/runtime/bridge.ts:13` |
 | `MessageTransport` | interface | `import("<repo>/src/runtime/bridge").MessageTransport` | `src/runtime/bridge.ts:8` |
-| `normalizeBootstrapArchitecture` | function | `(architecture?: string): import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapArch` | `src/runtime/bootstrap-cache.ts:136` |
+| `normalizeBootstrapArchitecture` | function | `(architecture?: string): import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapArch` | `src/runtime/bootstrap-cache.ts:140` |
 | `parseWorkerHostStatus` | function | `(value: unknown): import("<repo>/src/runtime/worker-protocol").WinUIWorkerHostStatus \| null` | `src/runtime/worker-protocol.ts:50` |
 | `readWorkerHostStatus` | function | `(sharedState: BigInt64Array \| null \| undefined): import("<repo>/src/runtime/worker-protocol").WinUIWorkerHostStatus \| null` | `src/runtime/worker-protocol.ts:77` |
 | `RendererHeartbeat` | interface | `import("<repo>/src/runtime/heartbeat").RendererHeartbeat` | `src/runtime/heartbeat.ts:5` |
@@ -381,8 +382,8 @@ Source: `src/host.ts`
 | `RendererInspectionIdleSummary` | interface | `import("<repo>/src/runtime/diagnostic-evidence").RendererInspectionIdleSummary` | `src/runtime/diagnostic-evidence.ts:58` |
 | `RendererOwnershipCounts` | type | `Readonly<Record<string, number> & { readonly nativeCreated: number; readonly nativeDisposed: number; readonly activeNative: number; readonly componentsMounted: number; readonly componentsDisposed: number; readonly activ…` | `src/runtime/diagnostics.ts:110` |
 | `resetWorkerExportStatus` | function | `(sharedState: BigInt64Array \| null \| undefined): void` | `src/runtime/worker-protocol.ts:111` |
-| `ResolvedWinAppSdkBootstrap` | interface | `import("<repo>/src/runtime/bootstrap-cache").ResolvedWinAppSdkBootstrap` | `src/runtime/bootstrap-cache.ts:42` |
-| `resolveWindowsAppSdkBootstrap` | function | `(options?: import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResolutionOptions): Promise<import("<repo>/src/runtime/bootstrap-cache").ResolvedWinAppSdkBootstrap>` | `src/runtime/bootstrap-cache.ts:584` |
+| `ResolvedWinAppSdkBootstrap` | interface | `import("<repo>/src/runtime/bootstrap-cache").ResolvedWinAppSdkBootstrap` | `src/runtime/bootstrap-cache.ts:43` |
+| `resolveWindowsAppSdkBootstrap` | function | `(options?: import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResolutionOptions): Promise<import("<repo>/src/runtime/bootstrap-cache").ResolvedWinAppSdkBootstrap>` | `src/runtime/bootstrap-cache.ts:657` |
 | `RoApartmentContextLike` | interface | `import("<repo>/src/renderer/dynwinrt-loader").RoApartmentContextLike` | `src/renderer/dynwinrt-loader.ts:24` |
 | `runWinUIWorkerApp` | function | `<Window extends import("<repo>/src/runtime/worker-host").WinUIWorkerActivatableWindow<AppWindow>, AppWindow extends import("<repo>/src/runtime/window-lifecycle").WinUIWorkerAppWindow, ProjectionScope extends { readonly …` | `src/runtime/worker-host.ts:206` |
 | `RunWinUIWorkerAppOptions` | interface | `import("<repo>/src/runtime/worker-host").RunWinUIWorkerAppOptions<Window, AppWindow, ProjectionScope, ReleaseValue>` | `src/runtime/worker-host.ts:113` |
@@ -404,7 +405,7 @@ Source: `src/host.ts`
 | `WinAppSdkBootstrapArch` | type | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapArch` | `src/runtime/bootstrap-cache.ts:1` |
 | `WinAppSdkBootstrapFetch` | type | `(url: string): Promise<import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResponse>` | `src/runtime/bootstrap-cache.ts:17` |
 | `WinAppSdkBootstrapLogger` | interface | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapLogger` | `src/runtime/bootstrap-cache.ts:21` |
-| `WinAppSdkBootstrapMetadata` | interface | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapMetadata` | `src/runtime/bootstrap-cache.ts:53` |
+| `WinAppSdkBootstrapMetadata` | interface | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapMetadata` | `src/runtime/bootstrap-cache.ts:54` |
 | `WinAppSdkBootstrapResolutionOptions` | interface | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResolutionOptions` | `src/runtime/bootstrap-cache.ts:26` |
 | `WinAppSdkBootstrapResponse` | interface | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResponse` | `src/runtime/bootstrap-cache.ts:10` |
 | `WinAppSdkBootstrapSource` | type | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapSource` | `src/runtime/bootstrap-cache.ts:3` |

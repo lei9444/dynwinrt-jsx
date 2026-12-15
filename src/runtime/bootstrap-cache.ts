@@ -34,6 +34,7 @@ export interface WinAppSdkBootstrapResolutionOptions {
   readonly nugetFeedUrl?: string
   readonly expectedSha256?: string
   readonly autoDownload?: boolean
+  readonly includeGlobalCache?: boolean
   readonly arch?: string
   readonly fetch?: WinAppSdkBootstrapFetch
   readonly logger?: WinAppSdkBootstrapLogger
@@ -85,7 +86,10 @@ interface NodeFs {
     path: string,
     options?: { readonly force?: boolean },
   ): void
-  statSync(path: string): { readonly size: number }
+  statSync(path: string): {
+    readonly size: number
+    isFile(): boolean
+  }
 }
 
 interface NodeOs {
@@ -211,9 +215,30 @@ function verifyExpectedSha256(
 interface ZipCentralDirectoryEntry {
   readonly fileName: string
   readonly compressionMethod: number
+  readonly crc32: number
   readonly compressedSize: number
   readonly uncompressedSize: number
   readonly localHeaderOffset: number
+}
+
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256)
+  for (let i = 0; i < 256; i += 1) {
+    let c = i
+    for (let k = 0; k < 8; k += 1) {
+      c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+    }
+    table[i] = c >>> 0
+  }
+  return table
+})()
+
+function computeCrc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff
+  for (let i = 0; i < bytes.byteLength; i += 1) {
+    crc = CRC32_TABLE[(crc ^ bytes[i]!) & 0xff]! ^ (crc >>> 8)
+  }
+  return (crc ^ 0xffffffff) >>> 0
 }
 
 function readUint16LE(bytes: Uint8Array, offset: number): number {
@@ -253,8 +278,11 @@ function listZipEntries(
     offset -= 1
   ) {
     if (readUint32LE(zipBytes, offset) === 0x06054b50) {
-      eocdOffset = offset
-      break
+      const commentLength = readUint16LE(zipBytes, offset + 20)
+      if (offset + minEocdSize + commentLength === zipBytes.byteLength) {
+        eocdOffset = offset
+        break
+      }
     }
   }
   if (eocdOffset < 0) {
@@ -286,6 +314,7 @@ function listZipEntries(
       )
     }
     const compressionMethod = readUint16LE(zipBytes, cursor + 10)
+    const crc32 = readUint32LE(zipBytes, cursor + 16)
     const compressedSize = readUint32LE(zipBytes, cursor + 20)
     const uncompressedSize = readUint32LE(zipBytes, cursor + 24)
     const fileNameLength = readUint16LE(zipBytes, cursor + 28)
@@ -305,6 +334,7 @@ function listZipEntries(
     entries.push({
       fileName,
       compressionMethod,
+      crc32,
       compressedSize,
       uncompressedSize,
       localHeaderOffset,
@@ -337,22 +367,37 @@ function readZipEntryData(
     )
   }
   const compressed = zipBytes.subarray(dataStart, dataEnd)
+  let output: Uint8Array
   if (entry.compressionMethod === 0) {
-    return new Uint8Array(compressed)
+    if (entry.compressedSize !== entry.uncompressedSize) {
+      throw new Error(
+        `Invalid NuGet package archive: stored size mismatch for "${entry.fileName}".`,
+      )
+    }
+    output = new Uint8Array(compressed)
   }
-  if (entry.compressionMethod === 8) {
+  else if (entry.compressionMethod === 8) {
     const { zlib } = loadNodeModules()
-    const inflated = zlib.inflateRawSync(compressed)
-    if (inflated.byteLength !== entry.uncompressedSize) {
+    output = zlib.inflateRawSync(compressed)
+    if (output.byteLength !== entry.uncompressedSize) {
       throw new Error(
         `Invalid NuGet package archive: decompressed size mismatch for "${entry.fileName}".`,
       )
     }
-    return inflated
   }
-  throw new Error(
-    `Unsupported ZIP compression method ${entry.compressionMethod} for "${entry.fileName}".`,
-  )
+  else {
+    throw new Error(
+      `Unsupported ZIP compression method ${entry.compressionMethod} for "${entry.fileName}".`,
+    )
+  }
+
+  const actualCrc32 = computeCrc32(output)
+  if (actualCrc32 !== entry.crc32) {
+    throw new Error(
+      `Invalid NuGet package archive: CRC-32 mismatch for "${entry.fileName}" (expected 0x${entry.crc32.toString(16)}, got 0x${actualCrc32.toString(16)}).`,
+    )
+  }
+  return output
 }
 
 export function extractBootstrapDllFromNupkg(
@@ -442,17 +487,37 @@ function buildNupkgUrl(
 
 function atomicWriteFile(targetPath: string, data: Uint8Array | string): void {
   const { fs, path, crypto } = loadNodeModules()
+  const expectedBytes =
+    typeof data === 'string'
+      ? new TextEncoder().encode(data)
+      : data
+  const expectedHash = computeSha256Hex(expectedBytes)
   fs.mkdirSync(path.dirname(targetPath), { recursive: true })
   const tempPath = `${targetPath}.${process.pid}.${crypto
     .randomBytes(6)
     .toString('hex')}.tmp`
   try {
-    fs.writeFileSync(tempPath, data)
+    fs.writeFileSync(tempPath, expectedBytes)
     try {
       fs.renameSync(tempPath, targetPath)
     }
     catch (error) {
-      if (fs.existsSync(targetPath)) {
+      let concurrentMatch = false
+      try {
+        if (
+          fs.existsSync(targetPath) &&
+          fs.statSync(targetPath).isFile()
+        ) {
+          const existingHash = computeSha256Hex(
+            fs.readFileSync(targetPath),
+          )
+          concurrentMatch = existingHash === expectedHash
+        }
+      }
+      catch {
+        concurrentMatch = false
+      }
+      if (concurrentMatch) {
         fs.rmSync(tempPath, { force: true })
         return
       }
@@ -548,6 +613,10 @@ export function findCachedWindowsAppSdkBootstrap(
     }
   }
 
+  if (options.includeGlobalCache === false) {
+    return null
+  }
+
   const cachedDll = getCachedBootstrapDllPath({
     major,
     minor,
@@ -556,7 +625,11 @@ export function findCachedWindowsAppSdkBootstrap(
     cacheDirectory: options.cacheDirectory,
     arch,
   })
-  if (fs.existsSync(cachedDll) && fs.statSync(cachedDll).size > 0) {
+  if (
+    fs.existsSync(cachedDll) &&
+    fs.statSync(cachedDll).isFile() &&
+    fs.statSync(cachedDll).size > 0
+  ) {
     let sha256: string | undefined
     if (options.expectedSha256) {
       sha256 = computeSha256Hex(fs.readFileSync(cachedDll))
@@ -769,11 +842,21 @@ const MISSING_RUNTIME_HRESULTS = [
   '-2147023728',
   '0x80073d54',
   '-2147009196',
+  '0x80670002',
+  '-2140733438',
   'staterepository_e_dependency_not_found',
   'no matching windows app runtime',
   'ddlm',
-  'windowsappruntime',
 ]
+
+export function getWindowsAppRuntimeWingetId(
+  major: number,
+  minor: number,
+): string {
+  return major >= 2
+    ? `Microsoft.WindowsAppRuntime.${major}`
+    : `Microsoft.WindowsAppRuntime.${major}.${minor}`
+}
 
 export function isMissingWindowsAppRuntimeError(
   error: unknown,
@@ -812,10 +895,14 @@ export function formatWindowsAppSdkBootstrapError(
       : new Error(baseMessage)
   }
   const versionLabel = `${context.major}.${context.minor}`
+  const wingetId = getWindowsAppRuntimeWingetId(
+    context.major,
+    context.minor,
+  )
   const guidance = [
     `Windows App Runtime ${versionLabel} (${context.arch}) was not found on this machine.`,
     `Install it once with:`,
-    `  winget install --id Microsoft.WindowsAppRuntime.${versionLabel} -e`,
+    `  winget install --id ${wingetId} -e`,
     `or download the official Windows App Runtime installer from:`,
     `  https://aka.ms/windowsappsdk/latest-installer`,
     `Then verify your environment with: npx dynwinrt-jsx doctor`,

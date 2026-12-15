@@ -456,10 +456,15 @@ function ejectBindings(directory, options = {}) {
     let mainSource = fs.readFileSync(mainPath, 'utf8')
     mainSource = mainSource
       .replace(
-        /^const\s*\{\s*winAppSdk\s*\}\s*=\s*require\(['"]dynwinrt-jsx-winui\/metadata['"]\)\r?\n/m,
+        /^const\s*\{\s*winAppSdk\s*,?\s*\}\s*=\s*require\(['"]dynwinrt-jsx-winui\/metadata['"]\)\s*;?[ \t]*(?:\r?\n|$)/m,
         '',
       )
-      .replace(/^\s*bootstrap:\s*winAppSdk,\r?\n/m, '')
+      .replace(/^[ \t]*bootstrap:\s*winAppSdk\s*,?[ \t]*(?:\r?\n|$)/m, '')
+    if (/dynwinrt-jsx-winui/.test(mainSource)) {
+      throw new Error(
+        `eject-bindings could not automatically remove all dynwinrt-jsx-winui references from ${mainPath}; please remove them manually.`,
+      )
+    }
     fs.writeFileSync(mainPath, mainSource)
   }
 
@@ -578,11 +583,52 @@ function parseBootstrapFlags(args, startIndex) {
   return options
 }
 
-function probeInstalledWindowsAppRuntimes(major, minor) {
+function matchesWindowsAppRuntimePackageName(
+  packageFullName,
+  major,
+  minor,
+  arch,
+) {
+  const lower = String(packageFullName).trim().toLowerCase()
+  const expectedArch = String(arch).toLowerCase()
+  if (major >= 2) {
+    // Windows App SDK 2.x unified family name: Microsoft.WindowsAppRuntime.<major>_<verMajor>.<verMinor>.<patch>.<rev>_<arch>__<pubId>
+    const match =
+      /^microsoft\.windowsappruntime\.(\d+)_(\d+)\.(\d+)\.\d+\.\d+_([a-z0-9]+)__/i.exec(
+        lower,
+      )
+    if (!match) {
+      return false
+    }
+    const familyMajor = Number(match[1])
+    const versionMajor = Number(match[2])
+    const versionMinor = Number(match[3])
+    const pkgArch = match[4]
+    return (
+      familyMajor === major &&
+      pkgArch === expectedArch &&
+      (versionMajor > major ||
+        (versionMajor === major && versionMinor >= minor))
+    )
+  }
+  const v1Match =
+    /^microsoft\.windowsappruntime\.(\d+)\.(\d+)_[^_]+_([a-z0-9]+)__/i.exec(
+      lower,
+    )
+  if (!v1Match) {
+    return false
+  }
+  return (
+    Number(v1Match[1]) === major &&
+    Number(v1Match[2]) === minor &&
+    v1Match[3] === expectedArch
+  )
+}
+
+function probeInstalledWindowsAppRuntimes(major, minor, arch) {
   if (process.platform !== 'win32') {
     return { supported: false, packages: [], matched: false }
   }
-  const expectedPrefix = `Microsoft.WindowsAppRuntime.${major}.${minor}`
   const command =
     `@(Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime.*' -ErrorAction SilentlyContinue | ` +
     `Select-Object -ExpandProperty PackageFullName) -join "\`n"`
@@ -599,7 +645,7 @@ function probeInstalledWindowsAppRuntimes(major, minor) {
     .map((line) => line.trim())
     .filter(Boolean)
   const matched = packages.some((name) =>
-    name.toLowerCase().startsWith(`${expectedPrefix.toLowerCase()}_`),
+    matchesWindowsAppRuntimePackageName(name, major, minor, arch),
   )
   return { supported: true, packages, matched }
 }
@@ -634,8 +680,9 @@ function runDoctorCommand(options = {}) {
   })
 
   let archOk = true
+  let normalizedArch = 'x64'
   try {
-    host.normalizeBootstrapArchitecture(process.arch)
+    normalizedArch = host.normalizeBootstrapArchitecture(process.arch)
   } catch (error) {
     archOk = false
     checks.push({
@@ -675,18 +722,19 @@ function runDoctorCommand(options = {}) {
   }
 
   const runtimeProbe =
-    options.probeRuntimes?.(major, minor) ??
-    probeInstalledWindowsAppRuntimes(major, minor)
+    options.probeRuntimes?.(major, minor, normalizedArch) ??
+    probeInstalledWindowsAppRuntimes(major, minor, normalizedArch)
   if (runtimeProbe.supported) {
+    const wingetId = host.getWindowsAppRuntimeWingetId(major, minor)
     checks.push({
       name: 'windows-app-runtime',
       ok: runtimeProbe.matched,
       detail: runtimeProbe.matched
-        ? `Windows App Runtime ${major}.${minor} installed (${runtimeProbe.packages.length} package(s) detected)`
-        : `Windows App Runtime ${major}.${minor} not detected`,
+        ? `Windows App Runtime ${major}.${minor} (${normalizedArch}) installed (${runtimeProbe.packages.length} package(s) detected)`
+        : `Windows App Runtime ${major}.${minor} (${normalizedArch}) not detected`,
       remediation: runtimeProbe.matched
         ? undefined
-        : `Install with: winget install --id Microsoft.WindowsAppRuntime.${major}.${minor} -e (or https://aka.ms/windowsappsdk/latest-installer)`,
+        : `Install with: winget install --id ${wingetId} -e (or https://aka.ms/windowsappsdk/latest-installer)`,
     })
   }
 
@@ -863,6 +911,7 @@ module.exports = {
   createProject,
   ejectBindings,
   main,
+  matchesWindowsAppRuntimePackageName,
   parseArguments,
   projectName,
   runDoctorCommand,

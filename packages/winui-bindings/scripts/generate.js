@@ -52,20 +52,46 @@ function sha256File(filePath) {
     .digest('hex')
 }
 
+function isEsmDist(distDir, jsSource) {
+  const pkgPath = path.join(distDir, 'package.json')
+  if (fs.existsSync(pkgPath)) {
+    try {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'))
+      if (pkg.type === 'module') {
+        return true
+      }
+    } catch {
+      // Ignore malformed dist package.json and inspect syntax below.
+    }
+  }
+  return /^\s*export\s+(?:\{|\*|default|const|let|var|function|class)\b/m.test(
+    jsSource,
+  )
+}
+
 function appendMetadataExports(distDir) {
   const indexJsPath = path.join(distDir, 'index.js')
   const indexDtsPath = path.join(distDir, 'index.d.ts')
 
   const jsSource = fs.readFileSync(indexJsPath, 'utf8')
   if (!jsSource.includes(METADATA_JS_MARKER)) {
-    const snippet = [
-      '',
-      METADATA_JS_MARKER,
-      "const __winuiMetadata = require('../metadata.js');",
-      "Object.defineProperty(exports, 'winAppSdk', { enumerable: true, value: __winuiMetadata.winAppSdk });",
-      "Object.defineProperty(exports, 'bindingsManifest', { enumerable: true, value: __winuiMetadata.bindingsManifest });",
-      '',
-    ].join('\n')
+    const snippet = isEsmDist(distDir, jsSource)
+      ? [
+          '',
+          METADATA_JS_MARKER,
+          "import __winuiMetadata from '../metadata.js';",
+          'export const winAppSdk = __winuiMetadata.winAppSdk;',
+          'export const bindingsManifest = __winuiMetadata.bindingsManifest;',
+          '',
+        ].join('\n')
+      : [
+          '',
+          METADATA_JS_MARKER,
+          "const __winuiMetadata = require('../metadata.js');",
+          "Object.defineProperty(exports, 'winAppSdk', { enumerable: true, value: __winuiMetadata.winAppSdk });",
+          "Object.defineProperty(exports, 'bindingsManifest', { enumerable: true, value: __winuiMetadata.bindingsManifest });",
+          '',
+        ].join('\n')
     fs.writeFileSync(indexJsPath, `${jsSource.trimEnd()}\n${snippet}`)
   }
 
@@ -74,7 +100,7 @@ function appendMetadataExports(distDir) {
     const dtsSnippet = [
       '',
       METADATA_DTS_MARKER,
-      "export { winAppSdk, bindingsManifest, type WinUIWinAppSdkMetadata, type WinUIBindingsManifest } from '../metadata';",
+      "export { winAppSdk, bindingsManifest, type WinUIWinAppSdkMetadata, type WinUIBindingsManifest } from '../metadata.js';",
       '',
     ].join('\n')
     fs.writeFileSync(indexDtsPath, `${dtsSource.trimEnd()}\n${dtsSnippet}`)
@@ -118,12 +144,49 @@ function wrapGeneratedBindings(sourceDir, distDir, manifest) {
   return buildManifest
 }
 
+function hasJsExport(jsSource, symbol) {
+  const escaped = symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return (
+    new RegExp(
+      `(?:__exportLazy\\(\\s*['"]${escaped}['"]|Object\\.defineProperty\\(\\s*exports\\s*,\\s*['"]${escaped}['"]|\\bexports\\.${escaped}\\b\\s*=)`,
+    ).test(jsSource) ||
+    new RegExp(
+      `^\\s*export\\s+(?:const|let|var|function|class)\\s+${escaped}\\b`,
+      'm',
+    ).test(jsSource) ||
+    new RegExp(
+      `^\\s*export\\s*\\{[^}]*\\b(?:as\\s+)?${escaped}\\b[^}]*\\}`,
+      'm',
+    ).test(jsSource)
+  )
+}
+
+function hasDtsExport(dtsSource, symbol) {
+  const escaped = symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return (
+    new RegExp(
+      `^\\s*export\\s+(?:declare\\s+)?(?:class|interface|type|const|let|var|function|enum|namespace)\\s+${escaped}\\b`,
+      'm',
+    ).test(dtsSource) ||
+    new RegExp(
+      `^\\s*export\\s*\\{[^}]*\\b(?:as\\s+)?${escaped}\\b[^}]*\\}`,
+      'm',
+    ).test(dtsSource)
+  )
+}
+
 function verifyGeneratedBindings(distDir, manifest) {
   const indexJsPath = path.join(distDir, 'index.js')
   const indexDtsPath = path.join(distDir, 'index.d.ts')
   if (!fs.existsSync(indexJsPath) || !fs.existsSync(indexDtsPath)) {
     throw new Error(
       `Prebuilt WinUI bindings are missing in ${distDir}. Run "npm run generate" inside packages/winui-bindings before packing.`,
+    )
+  }
+  const metadataPath = path.resolve(distDir, '..', 'metadata.js')
+  if (!fs.existsSync(metadataPath)) {
+    throw new Error(
+      `Expected package metadata.js beside ${distDir} at ${metadataPath}.`,
     )
   }
 
@@ -157,12 +220,10 @@ function verifyGeneratedBindings(distDir, manifest) {
   const missingJs = []
   const missingDts = []
   for (const symbol of requiredSymbols) {
-    const jsRe = new RegExp(`['"]${symbol}['"]|\\b${symbol}\\b`)
-    const dtsRe = new RegExp(`\\b${symbol}\\b`)
-    if (!jsRe.test(indexJs)) {
+    if (!hasJsExport(indexJs, symbol)) {
       missingJs.push(symbol)
     }
-    if (!dtsRe.test(indexDts)) {
+    if (!hasDtsExport(indexDts, symbol)) {
       missingDts.push(symbol)
     }
   }
@@ -187,14 +248,31 @@ function verifyGeneratedBindings(distDir, manifest) {
 }
 
 function runChecked(command, args, cwd) {
-  const result = spawnSync(command, args, {
+  let executable = command
+  let finalArgs = args
+  let useShell = false
+
+  if (/\.(?:c|m)?js$/i.test(command)) {
+    executable = process.execPath
+    finalArgs = [command, ...args]
+  } else if (process.platform === 'win32') {
+    const isBareName = !command.includes('\\') && !command.includes('/')
+    useShell = isBareName || /\.(cmd|bat)$/i.test(command)
+  }
+
+  const result = spawnSync(executable, finalArgs, {
     cwd,
     stdio: 'inherit',
-    shell: process.platform === 'win32' && /\.(cmd|bat)$/i.test(command),
+    shell: useShell,
   })
+  if (result.error) {
+    throw new Error(
+      `Failed to execute ${executable} ${finalArgs.join(' ')}: ${result.error.message}`,
+    )
+  }
   if (result.status !== 0) {
     throw new Error(
-      `${command} ${args.join(' ')} exited with code ${result.status ?? 1}.`,
+      `${executable} ${finalArgs.join(' ')} exited with code ${result.status ?? 1}.`,
     )
   }
 }
@@ -219,13 +297,48 @@ function generateFromWinapp(options) {
         },
       },
     }
+    let resolvedWinapp = options.winapp ?? 'winapp'
     if (options.localRoot) {
       const localRoot = path.resolve(options.localRoot)
+      const localCodegenNpm = path.join(
+        localRoot,
+        'dynwinrt',
+        'tools',
+        'dynwinrt-codegen',
+        'npm',
+      )
+      const localWinappCliJs = path.join(
+        localRoot,
+        'winappCli',
+        'src',
+        'winapp-npm',
+        'dist',
+        'cli.js',
+      )
+      if (!fs.existsSync(localCodegenNpm)) {
+        throw new Error(
+          `Local @microsoft/dynwinrt-codegen package was not found at ${localCodegenNpm}.`,
+        )
+      }
+      // Copy local codegen package (no junctions/symlinks) so winapp-npm resolves it cleanly.
+      const stagedCodegenDir = path.join(
+        stagingDir,
+        'node_modules',
+        '@microsoft',
+        'dynwinrt-codegen',
+      )
+      fs.mkdirSync(path.dirname(stagedCodegenDir), { recursive: true })
+      fs.cpSync(localCodegenNpm, stagedCodegenDir, { recursive: true })
+
       stagingPkg.dependencies = {
         '@microsoft/dynwinrt': `file:${path.join(localRoot, 'dynwinrt', 'bindings', 'js')}`,
       }
       stagingPkg.devDependencies = {
+        '@microsoft/dynwinrt-codegen': `file:${localCodegenNpm}`,
         '@microsoft/winappcli': `file:${path.join(localRoot, 'winappCli', 'src', 'winapp-npm')}`,
+      }
+      if (!options.winapp && fs.existsSync(localWinappCliJs)) {
+        resolvedWinapp = localWinappCliJs
       }
     }
     fs.writeFileSync(
@@ -233,9 +346,8 @@ function generateFromWinapp(options) {
       `${JSON.stringify(stagingPkg, null, 2)}\n`,
     )
 
-    const winappBin = options.winapp ?? 'winapp'
-    runChecked(winappBin, ['restore'], stagingDir)
-    runChecked(winappBin, ['node', 'generate-bindings'], stagingDir)
+    runChecked(resolvedWinapp, ['restore'], stagingDir)
+    runChecked(resolvedWinapp, ['node', 'generate-bindings'], stagingDir)
 
     const generatedDir = path.join(stagingDir, '.winapp', 'bindings')
     return wrapGeneratedBindings(generatedDir, options.distDir, manifest)

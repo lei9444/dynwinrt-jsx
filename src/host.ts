@@ -128,6 +128,7 @@ export {
   formatWindowsAppSdkBootstrapError,
   getCachedBootstrapDllPath,
   getDefaultBootstrapCacheDirectory,
+  getWindowsAppRuntimeWingetId,
   isMissingWindowsAppRuntimeError,
   normalizeBootstrapArchitecture,
   resolveWindowsAppSdkBootstrap,

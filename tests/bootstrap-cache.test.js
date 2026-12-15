@@ -19,15 +19,37 @@ const {
   resolveWindowsAppSdkBootstrap,
 } = require('../dist/host.js')
 const {
+  ejectBindings,
+  matchesWindowsAppRuntimePackageName,
   parseArguments,
   runDoctorCommand,
   runSetupCommand,
 } = require('../bin/create.js')
 
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256)
+  for (let i = 0; i < 256; i += 1) {
+    let c = i
+    for (let k = 0; k < 8; k += 1) {
+      c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+    }
+    table[i] = c >>> 0
+  }
+  return table
+})()
+
+function crc32(bytes) {
+  let crc = 0xffffffff
+  for (let i = 0; i < bytes.length; i += 1) {
+    crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8)
+  }
+  return (crc ^ 0xffffffff) >>> 0
+}
+
 /**
  * Build a valid minimal ZIP/nupkg buffer in memory supporting Stored (0) and Deflate (8).
  */
-function buildZipArchive(entries) {
+function buildZipArchive(entries, archiveComment = '') {
   const localParts = []
   const centralParts = []
   let offset = 0
@@ -41,13 +63,14 @@ function buildZipArchive(entries) {
     const payload = entry.compress
       ? zlib.deflateRawSync(rawData)
       : rawData
+    const entryCrc = entry.crcOverride ?? crc32(rawData)
 
     const localHeader = Buffer.alloc(30)
     localHeader.writeUInt32LE(0x04034b50, 0)
     localHeader.writeUInt16LE(20, 4)
     localHeader.writeUInt16LE(0, 6)
     localHeader.writeUInt16LE(method, 8)
-    localHeader.writeUInt32LE(0, 14) // CRC ignored by extractor
+    localHeader.writeUInt32LE(entryCrc, 14)
     localHeader.writeUInt32LE(payload.length, 18)
     localHeader.writeUInt32LE(rawData.length, 22)
     localHeader.writeUInt16LE(nameBytes.length, 26)
@@ -61,7 +84,7 @@ function buildZipArchive(entries) {
     centralHeader.writeUInt16LE(20, 6)
     centralHeader.writeUInt16LE(0, 8)
     centralHeader.writeUInt16LE(method, 10)
-    centralHeader.writeUInt32LE(0, 16)
+    centralHeader.writeUInt32LE(entryCrc, 16)
     centralHeader.writeUInt32LE(payload.length, 20)
     centralHeader.writeUInt32LE(rawData.length, 24)
     centralHeader.writeUInt16LE(nameBytes.length, 28)
@@ -74,15 +97,18 @@ function buildZipArchive(entries) {
   }
 
   const centralDir = Buffer.concat(centralParts)
+  const commentBytes = Buffer.isBuffer(archiveComment)
+    ? archiveComment
+    : Buffer.from(archiveComment, 'utf8')
   const eocd = Buffer.alloc(22)
   eocd.writeUInt32LE(0x06054b50, 0)
   eocd.writeUInt16LE(entries.length, 8)
   eocd.writeUInt16LE(entries.length, 10)
   eocd.writeUInt32LE(centralDir.length, 12)
   eocd.writeUInt32LE(offset, 16)
-  eocd.writeUInt16LE(0, 20)
+  eocd.writeUInt16LE(commentBytes.length, 20)
 
-  return Buffer.concat([...localParts, centralDir, eocd])
+  return Buffer.concat([...localParts, centralDir, eocd, commentBytes])
 }
 
 function makeTempDir(t, prefix) {
@@ -363,7 +389,7 @@ test('defineWinUIHost auto-resolves Bootstrap.dll from shared cache and formats 
     () => failingHost.run(),
     (error) => {
       assert.match(error.message, /Windows App Runtime 2\.2/)
-      assert.match(error.message, /winget install --id Microsoft\.WindowsAppRuntime\.2\.2/)
+      assert.match(error.message, /winget install --id Microsoft\.WindowsAppRuntime\.2 -e/)
       assert.match(error.message, /npx dynwinrt-jsx doctor/)
       return true
     },
@@ -372,6 +398,13 @@ test('defineWinUIHost auto-resolves Bootstrap.dll from shared cache and formats 
   assert.equal(
     isMissingWindowsAppRuntimeError(new Error('0x80040010')),
     true,
+  )
+  // DLL load/access errors echoing the DLL filename must NOT be misclassified as missing runtime.
+  assert.equal(
+    isMissingWindowsAppRuntimeError(
+      new Error('Cannot resolve Bootstrap DLL C:\\cache\\Microsoft.WindowsAppRuntime.Bootstrap.dll: Access is denied'),
+    ),
+    false,
   )
   assert.equal(
     isMissingWindowsAppRuntimeError(new Error('unrelated syntax failure')),
@@ -457,7 +490,226 @@ test('CLI setup and doctor commands parse flags, warm cache, and report status c
   const afterReport = runDoctorCommand({
     directory: emptyProject,
     cacheDirectory: cacheDir,
-    probeRuntimes: () => ({ supported: true, packages: ['Microsoft.WindowsAppRuntime.2.2_x64'], matched: true }),
+    probeRuntimes: () => ({ supported: true, packages: ['Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe'], matched: true }),
   })
   assert.equal(afterReport.ok, true)
+})
+
+test('ZIP extractor validates CRC-32 and EOCD comment signatures', () => {
+  const payload = Buffer.from('MZ-crc-checked-bytes')
+  const badCrcArchive = buildZipArchive([
+    {
+      name: `runtimes/win-x64/native/${BOOTSTRAP_DLL_FILENAME}`,
+      data: payload,
+      compress: true,
+      crcOverride: 0xdeadbeef,
+    },
+  ])
+  assert.throws(
+    () => extractBootstrapDllFromNupkg(badCrcArchive, 'x64'),
+    /CRC-32 mismatch/,
+  )
+
+  // Archive comment containing a fake PK\x05\x06 signature must still resolve the real EOCD.
+  const commentWithSignature = Buffer.from([
+    0x50, 0x4b, 0x05, 0x06, 0x00, 0x00, 0x00, 0x00, 0x99, 0x99,
+  ])
+  const archiveWithTrickyComment = buildZipArchive(
+    [
+      {
+        name: `runtimes/win-x64/native/${BOOTSTRAP_DLL_FILENAME}`,
+        data: payload,
+        compress: false,
+      },
+    ],
+    commentWithSignature,
+  )
+  const extracted = extractBootstrapDllFromNupkg(archiveWithTrickyComment, 'x64')
+  assert.ok(extracted)
+  assert.deepEqual(Buffer.from(extracted.bytes), payload)
+})
+
+test('defineWinUIHost dispose() during async bootstrap prevents orphaned Worker and WinAppSDK lease', async (t) => {
+  const directory = makeTempDir(t, 'dynwinrt-host-race-')
+  const cacheDir = makeTempDir(t, 'dynwinrt-host-race-cache-')
+  const arch = process.arch === 'arm64' ? 'arm64' : 'x64'
+  const nupkg = buildZipArchive([
+    {
+      name: `runtimes/win-${arch}/native/${BOOTSTRAP_DLL_FILENAME}`,
+      data: Buffer.from('MZ-race-test'),
+      compress: false,
+    },
+  ])
+
+  let releaseFetch
+  const fetchStarted = new Promise((resolve) => {
+    releaseFetch = resolve
+  })
+  let resolveDownload
+  const downloadGate = new Promise((resolve) => {
+    resolveDownload = resolve
+  })
+
+  let enteredCount = 0
+  let workerCreatedCount = 0
+  const host = defineWinUIHost({
+    rootDirectory: directory,
+    workerPath: path.join(__dirname, 'fixtures', 'host-stateless-worker.js'),
+    runtime: {
+      enterWinappsdk() {
+        enteredCount += 1
+        return { disposed: false, shutdown() { this.disposed = true } }
+      },
+    },
+    bootstrap: {
+      cacheDirectory: cacheDir,
+      fetch: async () => {
+        releaseFetch()
+        await downloadGate
+        return {
+          ok: true,
+          status: 200,
+          async arrayBuffer() {
+            return nupkg.buffer.slice(
+              nupkg.byteOffset,
+              nupkg.byteOffset + nupkg.byteLength,
+            )
+          },
+        }
+      },
+    },
+    onWorkerCreated() {
+      workerCreatedCount += 1
+    },
+    logger: { log() {}, warn() {}, error() {} },
+  })
+
+  const runPromise = host.run()
+  await fetchStarted
+  const disposePromise = host.dispose()
+  resolveDownload()
+  const [exitCode] = await Promise.all([runPromise, disposePromise])
+
+  assert.equal(exitCode, 1)
+  assert.equal(host.disposed, true)
+  assert.equal(host.worker, null)
+  assert.equal(enteredCount, 0)
+  assert.equal(workerCreatedCount, 0)
+})
+
+test('defineWinUIHost skips external global bootstrap cache when packaged', async (t) => {
+  const directory = makeTempDir(t, 'dynwinrt-host-pkg-')
+  const cacheDir = makeTempDir(t, 'dynwinrt-host-pkg-cache-')
+  const cachedPath = getCachedBootstrapDllPath({ cacheDirectory: cacheDir })
+  fs.mkdirSync(path.dirname(cachedPath), { recursive: true })
+  fs.writeFileSync(cachedPath, 'external-unpackaged-dll')
+
+  const previousPackaged = process.env.DYNWINRT_JSX_PACKAGED
+  process.env.DYNWINRT_JSX_PACKAGED = '1'
+  t.after(() => {
+    if (previousPackaged === undefined) {
+      delete process.env.DYNWINRT_JSX_PACKAGED
+    } else {
+      process.env.DYNWINRT_JSX_PACKAGED = previousPackaged
+    }
+  })
+
+  let entered = 0
+  let fetched = 0
+  const host = defineWinUIHost({
+    rootDirectory: directory,
+    workerPath: path.join(__dirname, 'fixtures', 'host-stateless-worker.js'),
+    runtime: {
+      enterWinappsdk() {
+        entered += 1
+        return { disposed: false, shutdown() {} }
+      },
+    },
+    bootstrap: {
+      cacheDirectory: cacheDir,
+      expectedSha256: '0'.repeat(64),
+      fetch: async () => {
+        fetched += 1
+        throw new Error('packaged app must not download')
+      },
+    },
+    logger: { log() {}, warn() {}, error() {} },
+  })
+
+  assert.equal(await host.run(), 0)
+  assert.equal(entered, 0)
+  assert.equal(fetched, 0)
+})
+
+test('matchesWindowsAppRuntimePackageName handles WinAppSDK 2.x unified family, 1.x family, and arch filtering', () => {
+  assert.equal(
+    matchesWindowsAppRuntimePackageName(
+      'Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe',
+      2,
+      2,
+      'x64',
+    ),
+    true,
+  )
+  assert.equal(
+    matchesWindowsAppRuntimePackageName(
+      'Microsoft.WindowsAppRuntime.2_2.1.0.0_x64__8wekyb3d8bbwe',
+      2,
+      2,
+      'x64',
+    ),
+    false,
+  )
+  assert.equal(
+    matchesWindowsAppRuntimePackageName(
+      'Microsoft.WindowsAppRuntime.2_2.7.2.0_x86__8wekyb3d8bbwe',
+      2,
+      2,
+      'x64',
+    ),
+    false,
+  )
+  assert.equal(
+    matchesWindowsAppRuntimePackageName(
+      'Microsoft.WindowsAppRuntime.1.8_8000.500.1.0_arm64__8wekyb3d8bbwe',
+      1,
+      8,
+      'arm64',
+    ),
+    true,
+  )
+})
+
+test('ejectBindings handles Prettier-formatted main.js with semicolons and trailing commas', (t) => {
+  const dir = makeTempDir(t, 'dynwinrt-eject-fmt-')
+  fs.writeFileSync(
+    path.join(dir, 'package.json'),
+    JSON.stringify({
+      name: 'fmt-app',
+      dependencies: {
+        '@microsoft/dynwinrt': '0.1.0',
+        'dynwinrt-jsx': '1.0.0',
+        'dynwinrt-jsx-winui': '1.0.0',
+      },
+      devDependencies: { typescript: '5.9.2' },
+      imports: { '#winapp/bindings': 'dynwinrt-jsx-winui' },
+      scripts: { setup: 'dynwinrt-jsx setup', 'eject-bindings': 'dynwinrt-jsx eject-bindings' },
+    }),
+  )
+  fs.writeFileSync(
+    path.join(dir, 'main.js'),
+    [
+      "const { defineWinUIHost } = require('dynwinrt-jsx/host');",
+      "const { winAppSdk, } = require(\"dynwinrt-jsx-winui/metadata\");  ",
+      'const host = defineWinUIHost({',
+      '  rootDirectory: __dirname,',
+      '  bootstrap: winAppSdk  ',
+      '});',
+      '',
+    ].join('\n'),
+  )
+  ejectBindings(dir, { template: 'minimal' })
+  const updatedMain = fs.readFileSync(path.join(dir, 'main.js'), 'utf8')
+  assert.doesNotMatch(updatedMain, /dynwinrt-jsx-winui/)
+  assert.doesNotMatch(updatedMain, /bootstrap:\s*winAppSdk/)
 })

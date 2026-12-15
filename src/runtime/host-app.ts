@@ -330,8 +330,9 @@ async function initializeWindowsAppSdk(
   rootDirectory: string,
   explicitRuntime: DynWinRTRuntime | undefined,
   logger: WinUIHostLogger,
+  isCancelled: () => boolean,
 ): Promise<WinAppSdkContextLike | null> {
-  if (options === false) {
+  if (options === false || isCancelled()) {
     return null
   }
   const major = options.major ?? DEFAULT_WINAPPSDK_MAJOR
@@ -352,17 +353,25 @@ async function initializeWindowsAppSdk(
     fetch: options.fetch,
     logger,
   }
+  let resolved
   if (options.skipWhenPackaged !== false && isPackaged) {
-    const existing = findCachedWindowsAppSdkBootstrap(
-      resolutionOptions,
-    )
-    if (!existing) {
+    // Packaged MSIX apps must never probe the unpackaged global cache or download from NuGet.
+    resolved = findCachedWindowsAppSdkBootstrap({
+      ...resolutionOptions,
+      includeGlobalCache: false,
+    })
+    if (!resolved) {
       return null
     }
   }
-  const resolved = await resolveWindowsAppSdkBootstrap(
-    resolutionOptions,
-  )
+  else {
+    resolved = await resolveWindowsAppSdkBootstrap(
+      resolutionOptions,
+    )
+  }
+  if (isCancelled()) {
+    return null
+  }
   const dynwinrt = resolveDynWinRTRuntime(
     explicitRuntime,
     rootDirectory,
@@ -474,6 +483,8 @@ export function defineWinUIHost<
   let started = false
   let disposed = false
   let disposing = false
+  let disposalRequested = false
+  let pendingBootstrap: Promise<unknown> | null = null
   let cleanupComplete = false
   let hotWatcher: HostFileWatcher | null = null
   let hotDebounceTimer: HostTimer | null = null
@@ -674,12 +685,31 @@ export function defineWinUIHost<
       })
       runPromise = (async () => {
         try {
-          winappsdkContext = await initializeWindowsAppSdk(
+          const bootstrapPromise = initializeWindowsAppSdk(
             options.bootstrap ?? {},
             options.rootDirectory,
             options.runtime,
             logger,
+            () => disposalRequested,
           )
+          pendingBootstrap = bootstrapPromise
+          try {
+            winappsdkContext = await bootstrapPromise
+          }
+          finally {
+            if (pendingBootstrap === bootstrapPromise) {
+              pendingBootstrap = null
+            }
+          }
+          if (disposalRequested) {
+            const shutdownError = shutdownWindowsAppSdk()
+            resolveExit?.(1)
+            resolveExit = null
+            if (shutdownError !== undefined) {
+              throw shutdownError
+            }
+            return 1
+          }
         let stateStore:
           | ReturnType<typeof createJsonStateStore<PersistedState>>
           | undefined
@@ -1376,11 +1406,20 @@ export function defineWinUIHost<
       return runPromise
     },
     async dispose() {
+      disposalRequested = true
       if (disposed || disposing) {
         return
       }
       disposing = true
       try {
+        if (pendingBootstrap !== null) {
+          try {
+            await pendingBootstrap
+          }
+          catch {
+            // Startup bootstrap errors are reported by run().
+          }
+        }
         const currentWorker = worker
         let cleanupError = cleanup()
         let terminationError: unknown

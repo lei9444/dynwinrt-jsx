@@ -1656,6 +1656,11 @@
           "signature": "(buffer: SharedArrayBuffer): BigInt64Array"
         },
         {
+          "name": "getWindowsAppRuntimeWingetId",
+          "kind": "function",
+          "signature": "(major: number, minor: number): string"
+        },
+        {
           "name": "hasActiveRendererInspection",
           "kind": "function",
           "signature": "(snapshot: import(\"<repo>/src/diagnostics\").RendererInspectionSnapshot): boolean"
@@ -3779,7 +3784,7 @@
     },
     {
       "file": "host.d.ts",
-      "sha256": "aa06fa2d2bea4ee1c4088167b38ce26d2abcee3896338c0a44e11dc9c9718600"
+      "sha256": "3f9158e77329c0235901a8e39ef0e37882dc44f8a367d17e9f58339e585d44cf"
     },
     {
       "file": "index.d.ts",
@@ -3847,7 +3852,7 @@
     },
     {
       "file": "runtime/bootstrap-cache.d.ts",
-      "sha256": "35fe763c72ffb029a1c6c75e9821b938c0505051d4677e13aaaec67e9fd89742"
+      "sha256": "3e90412eeac607de40f6aebd420da587ecf46b7647f85e3554bd279cd8493460"
     },
     {
       "file": "runtime/bridge.d.ts",

@@ -404,7 +404,7 @@ try {
                 "--local-root",
                 $WorkRoot,
                 "--winapp",
-                (Join-Path $winappNpmRoot "bin\win-x64\winapp.exe")
+                (Join-Path $winappNpmRoot "dist\cli.js")
             ) `
             $winuiBindingsRoot
     }

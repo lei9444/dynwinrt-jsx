@@ -55,6 +55,31 @@ test('dynwinrt-jsx-winui manifest covers every built-in control descriptor and s
 
   const missing = requiredControls.filter((name) => !declared.has(name))
   assert.deepEqual(missing, [])
+
+  // Cross-check every namespace/class pair against Gallery's verified WinMD manifest
+  // so classes like RepeatButton/ToggleButton are never misplaced out of Primitives.
+  const galleryPkg = JSON.parse(
+    fs.readFileSync(
+      path.join(__dirname, '..', 'examples', 'gallery', 'package.json'),
+      'utf8',
+    ),
+  )
+  const galleryNamespaceByClass = new Map()
+  for (const entry of galleryPkg.winapp.jsBindings.additionalWinmds) {
+    for (const cls of entry.classes) {
+      galleryNamespaceByClass.set(cls, entry.namespace)
+    }
+  }
+  const misplaced = []
+  for (const entry of manifest.additionalWinmds) {
+    for (const cls of entry.classes) {
+      const verifiedNs = galleryNamespaceByClass.get(cls)
+      if (verifiedNs && verifiedNs !== entry.namespace) {
+        misplaced.push(`${cls}: declared in ${entry.namespace}, expected ${verifiedNs}`)
+      }
+    }
+  }
+  assert.deepEqual(misplaced, [])
 })
 
 test('dynwinrt-jsx-winui metadata exports Host-compatible winAppSdk bootstrap options without loading WinUI', () => {
@@ -170,5 +195,49 @@ test('wrapGeneratedBindings injects winAppSdk metadata idempotently and rejects 
   assert.throws(
     () => verifyGeneratedBindings(fakeDist, manifest),
     /must not contain native binaries/,
+  )
+  fs.rmSync(path.join(fakeDist, 'Microsoft.WindowsAppRuntime.Bootstrap.dll'))
+
+  // Verification must reject path-substring false positives when a class is not actually exported.
+  const brokenDist = path.join(fakePkgRoot, 'dist-broken')
+  fs.cpSync(fakeDist, brokenDist, { recursive: true })
+  const brokenDts = fs
+    .readFileSync(path.join(brokenDist, 'index.d.ts'), 'utf8')
+    .replace(
+      'export declare class Button {}',
+      "export type { ButtonWritableProps } from './microsoft/ui/xaml/controls/Button.js';",
+    )
+  fs.writeFileSync(path.join(brokenDist, 'index.d.ts'), brokenDts)
+  assert.throws(
+    () => verifyGeneratedBindings(brokenDist, manifest),
+    /index\.d\.ts missing: Button/,
+  )
+
+  // ESM-generated bindings emit valid ESM metadata exports and Node16 .js declaration extension.
+  const esmSource = path.join(tempRoot, 'esm-generated')
+  const esmDist = path.join(fakePkgRoot, 'dist-esm')
+  fs.mkdirSync(esmSource, { recursive: true })
+  fs.writeFileSync(
+    path.join(esmSource, 'package.json'),
+    JSON.stringify({ type: 'module' }),
+  )
+  fs.writeFileSync(
+    path.join(esmSource, 'index.js'),
+    [
+      ...declared.map((name) => `export class ${name} {}`),
+      'export const createProjectedLifetimeScope = () => ({ disposed: false, dispose() {} });',
+      'export const releaseProjected = () => {};',
+      '',
+    ].join('\n'),
+  )
+  fs.writeFileSync(path.join(esmSource, 'index.d.ts'), dtsLines.join('\n'))
+  wrapGeneratedBindings(esmSource, esmDist, manifest)
+  assert.match(
+    fs.readFileSync(path.join(esmDist, 'index.js'), 'utf8'),
+    /import __winuiMetadata from '\.\.\/metadata\.js'/,
+  )
+  assert.match(
+    fs.readFileSync(path.join(esmDist, 'index.d.ts'), 'utf8'),
+    /from '\.\.\/metadata\.js'/,
   )
 })

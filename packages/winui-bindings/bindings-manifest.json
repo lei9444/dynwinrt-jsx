@@ -149,7 +149,6 @@
         "RadioButtons",
         "RatingControl",
         "RelativePanel",
-        "RepeatButton",
         "RichTextBlock",
         "RowDefinition",
         "ScrollView",
@@ -173,7 +172,6 @@
         "TextBox",
         "TimePicker",
         "TitleBar",
-        "ToggleButton",
         "ToggleSplitButton",
         "ToggleSwitch",
         "ToolTipService",
@@ -187,6 +185,7 @@
       "namespace": "Microsoft.UI.Xaml.Controls.Primitives",
       "classes": [
         "Popup",
+        "RepeatButton",
         "Selector",
         "ToggleButton"
       ]
