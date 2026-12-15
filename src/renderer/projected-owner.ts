@@ -33,7 +33,6 @@ export interface ProjectedLifetimeScopeLike {
   disposeAsync?(timeoutMs?: number): Promise<void>
   createChildScope?(): ProjectedLifetimeScopeLike
   run?<T>(callback: () => T): T
-  track?<T extends object>(value: T): T | void
 }
 
 export interface ProjectedScopeRuntime<
@@ -328,35 +327,18 @@ export function ownProjected<Value extends object>(
       'ownProjected() requires a projected release callback or a renderer configured with releaseProjected/releaseNative.',
     )
   }
-  if (scope.disposed) {
-    if (typeof runtime.releaseProjected === 'function') {
-      return ownProjectedValue(
-        value,
-        runtime.releaseProjected as unknown as (
-          current: Value,
-        ) => void,
-      )
-    }
-    return value
-  }
-  const childScope = getOrCreateScopedChildProjectionScope(
-    scope,
-    runtime,
-  )
-  if (childScope && typeof childScope.track === 'function') {
-    const tracked = childScope.track(value)
-    return (tracked ?? value) as Value
-  }
-  if (typeof runtime.releaseProjected === 'function') {
-    return ownProjectedValue(
-      value,
-      runtime.releaseProjected as unknown as (
-        current: Value,
-      ) => void,
+  // ProjectedLifetimeScope tracks raw DynWinRtValue handles internally (never
+  // projected JS wrappers), so ownProjected() always releases via releaseProjected.
+  if (typeof runtime.releaseProjected !== 'function') {
+    throw new Error(
+      'ownProjected() requires a projected release callback or a renderer configured with releaseProjected/releaseNative.',
     )
   }
-  throw new Error(
-    'ownProjected() requires a projected release callback or a projectionScope with track().',
+  return ownProjectedValue(
+    value,
+    runtime.releaseProjected as unknown as (
+      current: Value,
+    ) => void,
   )
 }
 
@@ -423,13 +405,6 @@ export function useProjected<Value extends object>(
         'useProjected() factory must return an object value.',
       )
     }
-    if (
-      !childScope.disposed &&
-      typeof childScope.track === 'function'
-    ) {
-      const tracked = childScope.track(value)
-      return (tracked ?? value) as Value
-    }
     if (typeof runtime.releaseProjected === 'function') {
       return ownProjectedValue(
         value,
@@ -440,12 +415,9 @@ export function useProjected<Value extends object>(
     }
     return value
   }
-  if (
-    !(childScope && typeof childScope.track === 'function') &&
-    typeof runtime.releaseProjected !== 'function'
-  ) {
+  if (typeof runtime.releaseProjected !== 'function') {
     throw new Error(
-      'useProjected() requires a projected release callback or a projectionScope with run()/track().',
+      'useProjected() requires a projected release callback or a projectionScope with run().',
     )
   }
   const value = factory()
@@ -453,14 +425,6 @@ export function useProjected<Value extends object>(
     throw new TypeError(
       'useProjected() factory must return an object value.',
     )
-  }
-  if (
-    childScope &&
-    !childScope.disposed &&
-    typeof childScope.track === 'function'
-  ) {
-    const tracked = childScope.track(value)
-    return (tracked ?? value) as Value
   }
   return ownProjectedValue(
     value,
@@ -506,22 +470,6 @@ export function createProjectedOwnership(
       )
     },
     ownProjected(value) {
-      const scope = getCurrentScope()
-      const runtime =
-        scope && !scope.disposed
-          ? getProjectedScopeRuntime()
-          : undefined
-      if (scope && runtime) {
-        const childScope =
-          getOrCreateScopedChildProjectionScope(
-            scope,
-            runtime,
-          )
-        if (childScope && typeof childScope.track === 'function') {
-          const tracked = childScope.track(value)
-          return (tracked ?? value) as typeof value
-        }
-      }
       return ownProjectedValue(value, release)
     },
     createProjected(factory) {
@@ -548,24 +496,7 @@ export function createProjectedOwnership(
               'createProjected() factory must return an object value.',
             )
           }
-          if (
-            !childScope.disposed &&
-            typeof childScope.track === 'function'
-          ) {
-            const tracked = childScope.track(value)
-            return (tracked ?? value) as typeof value
-          }
           return ownProjectedValue(value, release)
-        }
-        if (childScope && typeof childScope.track === 'function') {
-          const value = factory()
-          if (typeof value !== 'object' || value === null) {
-            throw new TypeError(
-              'createProjected() factory must return an object value.',
-            )
-          }
-          const tracked = childScope.track(value)
-          return (tracked ?? value) as typeof value
         }
       }
       return ownProjectedValue(factory(), release)

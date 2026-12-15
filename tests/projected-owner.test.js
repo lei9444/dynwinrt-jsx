@@ -169,7 +169,7 @@ test('ownProjected and useProjected automatically bind to renderer scope includi
   assert.equal(released.length, 4)
 })
 
-test('ownProjected and useProjected feature-detect ProjectedLifetimeScope.createChildScope() and sameWinrtObject', () => {
+test('ownProjected and useProjected feature-detect ProjectedLifetimeScope.createChildScope()/run() and sameWinrtObject without calling internal track()', () => {
   const { createRoot } = require('../dist/index.js')
   const {
     provideProjectedScope,
@@ -179,18 +179,98 @@ test('ownProjected and useProjected feature-detect ProjectedLifetimeScope.create
   } = require('../dist/native.js')
 
   const disposedScopes = []
-  const trackedInScopes = new Map()
-  const fallbackReleased = []
+  const runScopes = []
+  const released = []
   let activeScope = null
 
   const createMockProjectionScope = (name) => {
-    const tracked = []
     const scope = {
       name,
       disposed: false,
-      tracked,
       createChildScope() {
         return createMockProjectionScope(`${name}.child`)
+      },
+      run(callback) {
+        runScopes.push(name)
+        const previous = activeScope
+        activeScope = scope
+        try {
+          return callback()
+        }
+        finally {
+          activeScope = previous
+        }
+      },
+      dispose() {
+        scope.disposed = true
+        disposedScopes.push(name)
+      },
+    }
+    return scope
+  }
+
+  const rootProjectionScope = createMockProjectionScope('root')
+  let createdByUse
+  let secondByUse
+  let createdByOwn
+
+  createRoot((dispose) => {
+    provideProjectedScope({
+      releaseProjected(value) {
+        released.push(value)
+      },
+      projectionScope: rootProjectionScope,
+      sameWinrtObject(left, right) {
+        return left?.comPtr !== undefined && left.comPtr === right?.comPtr
+      },
+    })
+
+    createdByUse = useProjected(() => {
+      assert.equal(activeScope?.name, 'root.child')
+      return { comPtr: 42 }
+    })
+    secondByUse = useProjected(() => ({ comPtr: 77 }))
+    createdByOwn = ownProjected({ comPtr: 42 })
+
+    assert.equal(sameProjectedObject(createdByUse, createdByOwn), true)
+    assert.equal(sameProjectedObject(createdByUse, secondByUse), false)
+    assert.equal(sameProjectedObject(createdByUse, { comPtr: 99 }), false)
+    assert.equal(disposedScopes.length, 0)
+
+    dispose()
+  })
+
+  assert.deepEqual(runScopes, ['root.child', 'root.child'])
+  assert.deepEqual(disposedScopes, ['root.child'])
+  assert.deepEqual(released, [createdByOwn, secondByUse, createdByUse])
+})
+
+test('ownProjected, useProjected, and createProjectedOwnership never pass projected wrappers to legacy dynwinrt internal track(raw)', () => {
+  const { createRoot } = require('../dist/index.js')
+  const {
+    createProjectedOwnership,
+    ownProjected,
+    provideProjectedScope,
+    useProjected,
+  } = require('../dist/native.js')
+  const { FakePanel } = require('./fakes')
+  const UI = createControls({
+    Panel: FakePanel,
+    TextBlock: FakeTextBlock,
+  })
+
+  // Models dynwinrt preview.25 lifetime.js where internal scope.track(raw, typeName)
+  // expects a raw DynWinRtValue with .release(), NOT a projected wrapper ({ _obj }).
+  let activeScope = null
+  const createDynWinRtLifetimeScope = () => {
+    const rawEntries = new Set()
+    const childScopes = new Set()
+    const scope = {
+      disposed: false,
+      createChildScope() {
+        const child = createDynWinRtLifetimeScope()
+        childScopes.add(child)
+        return child
       },
       run(callback) {
         const previous = activeScope
@@ -202,61 +282,114 @@ test('ownProjected and useProjected feature-detect ProjectedLifetimeScope.create
           activeScope = previous
         }
       },
-      track(value) {
-        if (!tracked.includes(value)) {
-          tracked.push(value)
-        }
-        return value
+      track(rawValue) {
+        // Internal dynwinrt method: accepts silently at mount, calls raw.release() at dispose.
+        rawEntries.add(rawValue)
+      },
+      untrack(rawValue) {
+        rawEntries.delete(rawValue)
       },
       dispose() {
+        if (scope.disposed) {
+          return
+        }
         scope.disposed = true
-        disposedScopes.push(name)
-        trackedInScopes.set(name, [...tracked])
+        for (const child of [...childScopes].reverse()) {
+          child.dispose()
+        }
+        childScopes.clear()
+        for (const value of [...rawEntries].reverse()) {
+          // Throws TypeError: value.release is not a function if a wrapper was tracked.
+          value.release()
+        }
+        rawEntries.clear()
       },
     }
     return scope
   }
 
-  const rootProjectionScope = createMockProjectionScope('root')
-  let createdByUse
-  let untrackedByFactory
-  let createdByOwn
+  const allRawHandles = []
+  const createProjectedWrapper = (label) => {
+    const raw = {
+      label,
+      releaseCount: 0,
+      ownerScope: activeScope,
+      release() {
+        raw.releaseCount += 1
+        raw.ownerScope?.untrack(raw)
+      },
+    }
+    activeScope?.track(raw)
+    allRawHandles.push(raw)
+    // Projected JS wrapper has _obj but intentionally no .release() method.
+    return { label, _obj: raw }
+  }
 
+  const releaseProjected = (wrapper) => {
+    if (wrapper && typeof wrapper === 'object' && '_obj' in wrapper) {
+      wrapper._obj.release()
+    }
+  }
+
+  const rootProjectionScope = createDynWinRtLifetimeScope()
+  const ownership = createProjectedOwnership(releaseProjected)
+
+  function GalleryLikeApp() {
+    // Matches Gallery Shell: ownProjected(new ImageIconSource()) / Uri / BitmapImage
+    const appIcon = ownProjected(createProjectedWrapper('ImageIconSource'))
+    const ownedUri = ownership.ownProjected(createProjectedWrapper('Uri'))
+    // Matches Gallery ColorPage: useProjected(() => new MicaBackdrop()) with an intermediate temporary
+    const backdrop = useProjected(() => {
+      createProjectedWrapper('IntermediateTemp')
+      return createProjectedWrapper('MicaBackdrop')
+    })
+    const bitmap = ownership.createProjected(() => {
+      createProjectedWrapper('IntermediateUri')
+      return createProjectedWrapper('BitmapImage')
+    })
+    void appIcon
+    void ownedUri
+    void backdrop
+    void bitmap
+    return jsx(UI.Panel, {
+      children: jsx(UI.TextBlock, { text: 'Gallery' }),
+    })
+  }
+
+  const renderer = createRenderer({
+    releaseProjected,
+    projectionScope: rootProjectionScope,
+  })
+  const handle = renderer.render(jsx(GalleryLikeApp, {}), new FakeWindow())
+
+  // Simulate Window closing: renderer disposes component scopes, then root projection scope disposes.
+  handle.dispose()
+  rootProjectionScope.dispose()
+
+  assert.equal(rootProjectionScope.disposed, true)
+  assert.equal(allRawHandles.length, 6)
+  for (const raw of allRawHandles) {
+    assert.equal(
+      raw.releaseCount,
+      1,
+      `Expected ${raw.label} to be released exactly once, got ${raw.releaseCount}`,
+    )
+  }
+
+  // Also verify ownProjected() throws clearly when no releaseProjected is configured,
+  // rather than falling back to an internal scope.track().
+  const scopeOnly = createDynWinRtLifetimeScope()
   createRoot((dispose) => {
     provideProjectedScope({
-      releaseProjected(value) {
-        fallbackReleased.push(value)
-      },
-      projectionScope: rootProjectionScope,
-      sameWinrtObject(left, right) {
-        return left?.comPtr !== undefined && left.comPtr === right?.comPtr
-      },
+      projectionScope: scopeOnly,
     })
-
-    createdByUse = useProjected(() => {
-      const created = { comPtr: 42 }
-      activeScope?.track(created)
-      return created
-    })
-    // Factory does not manually call track() — useProjected must still track the returned object.
-    untrackedByFactory = useProjected(() => ({ comPtr: 77 }))
-    createdByOwn = ownProjected({ comPtr: 42 })
-
-    assert.equal(sameProjectedObject(createdByUse, createdByOwn), true)
-    assert.equal(sameProjectedObject(createdByUse, untrackedByFactory), false)
-    assert.equal(sameProjectedObject(createdByUse, { comPtr: 99 }), false)
-    assert.equal(disposedScopes.length, 0)
-
+    assert.throws(
+      () => ownProjected(createProjectedWrapper('NoReleaseCallback')),
+      /requires a projected release callback/,
+    )
     dispose()
   })
-
-  assert.deepEqual(disposedScopes, ['root.child'])
-  assert.deepEqual(trackedInScopes.get('root.child'), [
-    createdByUse,
-    untrackedByFactory,
-    createdByOwn,
-  ])
-  assert.deepEqual(fallbackReleased, [])
+  scopeOnly.dispose()
 })
 
 test('useProjected falls back to releaseProjected when childScope exposes run() without track()', () => {
@@ -306,15 +439,16 @@ test('useProjected falls back to releaseProjected when childScope exposes run() 
   assert.deepEqual(released, [returned])
 })
 
-test('createProjectedOwnership delegates to active projected scope child lifetime when available', () => {
+test('createProjectedOwnership runs createProjected inside active child projection scope and releases via its own callback', () => {
   const { createRoot } = require('../dist/index.js')
   const {
     createProjectedOwnership,
     provideProjectedScope,
   } = require('../dist/native.js')
 
-  const tracked = []
-  const fallbackReleased = []
+  const customReleased = []
+  const scopeReleased = []
+  let runCalls = 0
   let childDisposed = false
   const rootScope = {
     disposed: false,
@@ -323,11 +457,8 @@ test('createProjectedOwnership delegates to active projected scope child lifetim
       const child = {
         disposed: false,
         run(callback) {
+          runCalls += 1
           return callback()
-        },
-        track(value) {
-          tracked.push(value)
-          return value
         },
         dispose() {
           child.disposed = true
@@ -338,7 +469,7 @@ test('createProjectedOwnership delegates to active projected scope child lifetim
     },
   }
   const ownership = createProjectedOwnership((value) => {
-    fallbackReleased.push(value)
+    customReleased.push(value)
   })
 
   let a
@@ -346,7 +477,7 @@ test('createProjectedOwnership delegates to active projected scope child lifetim
   createRoot((dispose) => {
     provideProjectedScope({
       releaseProjected(value) {
-        fallbackReleased.push(value)
+        scopeReleased.push(value)
       },
       projectionScope: rootScope,
     })
@@ -355,9 +486,10 @@ test('createProjectedOwnership delegates to active projected scope child lifetim
     dispose()
   })
 
+  assert.equal(runCalls, 1)
   assert.equal(childDisposed, true)
-  assert.deepEqual(tracked, [a, b])
-  assert.deepEqual(fallbackReleased, [])
+  assert.deepEqual(customReleased, [b, a])
+  assert.deepEqual(scopeReleased, [])
 })
 
 test('createProjectedOwnership preserves custom release when active scope lacks child-scope tracking', () => {
