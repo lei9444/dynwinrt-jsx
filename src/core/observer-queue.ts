@@ -4,6 +4,196 @@ interface QueueEntry<Value> {
   index: number
 }
 
+export interface IntrusiveQueueItem {
+  readonly depth: number
+  queueIndex: number
+  queueOrder: number
+}
+
+export class IntrusiveConsumerQueue<Value extends IntrusiveQueueItem> {
+  private readonly items: Array<Value | undefined> = []
+  private head = 0
+  private count = 0
+  private nextOrder = 0
+  private uniformDepth = -1
+  private isHeap = false
+
+  get size(): number {
+    return this.count
+  }
+
+  has(value: Value): boolean {
+    return value.queueIndex !== -1
+  }
+
+  add(value: Value): void {
+    if (value.queueIndex !== -1) {
+      return
+    }
+    value.queueOrder = this.nextOrder++
+    if (this.count === 0) {
+      this.items.length = 0
+      this.head = 0
+      this.uniformDepth = value.depth
+      this.isHeap = false
+      value.queueIndex = 0
+      this.items.push(value)
+      this.count = 1
+      return
+    }
+    if (!this.isHeap && value.depth === this.uniformDepth) {
+      value.queueIndex = this.items.length
+      this.items.push(value)
+      this.count += 1
+      return
+    }
+    if (!this.isHeap) {
+      this.promoteToHeap()
+    }
+    const index = this.items.length
+    this.items.push(value)
+    value.queueIndex = index
+    this.count += 1
+    this.moveUp(value)
+  }
+
+  delete(value: Value): boolean {
+    const index = value.queueIndex
+    if (index === -1) {
+      return false
+    }
+    value.queueIndex = -1
+    this.count -= 1
+    if (!this.isHeap) {
+      this.items[index] = undefined
+      if (this.count === 0) {
+        this.reset()
+      }
+      return true
+    }
+    const last = this.items.pop()!
+    if (this.count === 0) {
+      this.reset()
+      return true
+    }
+    if (last !== value) {
+      this.place(last, index)
+      const parentIndex = (index - 1) >> 1
+      const parent =
+        parentIndex >= 0 ? this.items[parentIndex] : undefined
+      if (parent && this.precedes(last, parent)) {
+        this.moveUp(last)
+      }
+      else {
+        this.moveDown(last)
+      }
+    }
+    return true
+  }
+
+  take(): Value | undefined {
+    if (this.count === 0) {
+      return undefined
+    }
+    if (!this.isHeap) {
+      while (this.items[this.head] === undefined) {
+        this.head += 1
+      }
+      const value = this.items[this.head]!
+      this.items[this.head] = undefined
+      this.head += 1
+      value.queueIndex = -1
+      this.count -= 1
+      if (this.count === 0) {
+        this.reset()
+      }
+      else if (
+        this.head >= 256 &&
+        this.head * 2 >= this.items.length
+      ) {
+        this.compactFifo()
+      }
+      return value
+    }
+    const value = this.items[0]!
+    this.delete(value)
+    return value
+  }
+
+  private reset(): void {
+    this.items.length = 0
+    this.head = 0
+    this.nextOrder = 0
+    this.uniformDepth = -1
+    this.isHeap = false
+  }
+
+  private compactFifo(): void {
+    let write = 0
+    for (let read = this.head; read < this.items.length; read += 1) {
+      const item = this.items[read]
+      if (item !== undefined) {
+        item.queueIndex = write
+        this.items[write] = item
+        write += 1
+      }
+    }
+    this.items.length = write
+    this.head = 0
+  }
+
+  private promoteToHeap(): void {
+    this.compactFifo()
+    this.isHeap = true
+  }
+
+  private precedes(left: Value, right: Value): boolean {
+    return (
+      left.depth < right.depth ||
+      (left.depth === right.depth &&
+        left.queueOrder < right.queueOrder)
+    )
+  }
+
+  private place(entry: Value, index: number): void {
+    this.items[index] = entry
+    entry.queueIndex = index
+  }
+
+  private moveUp(entry: Value): void {
+    let index = entry.queueIndex
+    while (index > 0) {
+      const parentIndex = (index - 1) >> 1
+      const parent = this.items[parentIndex]!
+      if (!this.precedes(entry, parent)) {
+        break
+      }
+      this.place(parent, index)
+      index = parentIndex
+    }
+    this.place(entry, index)
+  }
+
+  private moveDown(entry: Value): void {
+    let index = entry.queueIndex
+    const length = this.items.length
+    while ((index << 1) + 1 < length) {
+      let childIndex = (index << 1) + 1
+      const right = this.items[childIndex + 1]
+      if (right && this.precedes(right, this.items[childIndex]!)) {
+        childIndex += 1
+      }
+      const child = this.items[childIndex]!
+      if (!this.precedes(child, entry)) {
+        break
+      }
+      this.place(child, index)
+      index = childIndex
+    }
+    this.place(entry, index)
+  }
+}
+
 export class ComputedQueue<Value extends { readonly depth: number }> {
   private readonly heap: QueueEntry<Value>[] = []
   private readonly entries = new Map<Value, QueueEntry<Value>>()

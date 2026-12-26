@@ -1144,3 +1144,104 @@ test('scopes created inside nested effects stay deeper than their creating effec
   assert.equal(childScope.disposed, true)
   rootScope.dispose()
 })
+
+test('inline single-observer and single-dependency fast paths stay consistent across transitions and inspection', () => {
+  const scope = createScope()
+  const a = signal(1)
+  const b = signal(10)
+  const c = signal(100)
+  const mode = signal('single')
+  const seen = []
+  let disposeSecondObserver
+
+  runInScope(scope, () => {
+    // Transition 0 -> 1 -> 2 -> 1 -> 0 observers on `a`.
+    const c1 = computed(() => {
+      if (mode.value === 'single') {
+        return a.value
+      }
+      if (mode.value === 'multi') {
+        return a.value + b.value + c.value
+      }
+      return b.value
+    })
+    effect(() => {
+      seen.push(c1.value)
+    })
+    disposeSecondObserver = effect(() => {
+      a.value
+    })
+
+    const initialGraph = inspectReactiveScopes([scope])
+    const computedNode = initialGraph.observers.find(
+      (observer) => observer.kind === 'computed',
+    )
+    assert.ok(computedNode)
+    assert.equal(computedNode.dependencyIds.length, 2)
+  })
+
+  assert.deepEqual(seen, [1])
+  disposeSecondObserver()
+
+  // Single observer remaining on `a` still propagates.
+  a.value = 2
+  assert.deepEqual(seen, [1, 2])
+
+  // Promote computed from 2 deps -> 4 deps (`dep0` + `extraDeps`).
+  mode.value = 'multi'
+  assert.deepEqual(seen, [1, 2, 112])
+  c.value = 200
+  assert.deepEqual(seen, [1, 2, 112, 212])
+
+  // Switch away from `a` and `c` back to 2 deps (`mode` + `b`): writes to `a` and `c` must not trigger.
+  mode.value = 'b-only'
+  assert.deepEqual(seen, [1, 2, 112, 212, 10])
+  a.value = 999
+  c.value = 999
+  assert.deepEqual(seen, [1, 2, 112, 212, 10])
+  b.value = 20
+  assert.deepEqual(seen, [1, 2, 112, 212, 10, 20])
+
+  // Self-write to previous dep before reading it does not spuriously re-run,
+  // while self-write after reading current dep settles synchronously.
+  const s = signal(0)
+  const selfLog = []
+  runInScope(scope, () => {
+    effect(() => {
+      const value = s.value
+      selfLog.push(value)
+      if (value === 1) {
+        s.value = 2
+      }
+    })
+  })
+  assert.deepEqual(selfLog, [0])
+  s.value = 1
+  assert.deepEqual(selfLog, [0, 1, 2])
+
+  // Inspecting scopes during onError before an effect reads any deps does not report stale dep0.
+  const errScope = createScope()
+  const trigger = signal(0)
+  let snapshotDepCount = -1
+  setScopeErrorHandler(errScope, () => {
+    const graph = inspectReactiveScopes([errScope])
+    const eff = graph.observers.find((o) => o.kind === 'effect')
+    snapshotDepCount = eff ? eff.dependencyIds.length : -1
+    return true
+  })
+  let shouldThrow = false
+  runInScope(errScope, () => {
+    effect(() => {
+      if (shouldThrow) {
+        throw new Error('fail before read')
+      }
+      trigger.value
+    })
+  })
+  shouldThrow = true
+  trigger.value = 1
+  assert.equal(snapshotDepCount, 0)
+  errScope.dispose()
+
+  scope.dispose()
+})

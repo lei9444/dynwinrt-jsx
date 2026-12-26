@@ -771,3 +771,137 @@ test('onBeforeCleanup runs with live refs inside Show and For branch disposal', 
   handle.dispose()
 })
 
+test('flat sibling mount and disposal avoid quadratic child synchronization work', () => {
+  let toArrayCalls = 0
+  let appendCalls = 0
+  let removeAtCalls = 0
+
+  class CountingCollection {
+    constructor() {
+      this.items = []
+    }
+    get size() {
+      return this.items.length
+    }
+    getAt(index) {
+      return this.items[index]
+    }
+    toArray() {
+      toArrayCalls += 1
+      return [...this.items]
+    }
+    insertAt(index, value) {
+      this.items.splice(index, 0, value)
+    }
+    removeAt(index) {
+      removeAtCalls += 1
+      this.items.splice(index, 1)
+    }
+    append(value) {
+      appendCalls += 1
+      this.items.push(value)
+    }
+    clear() {
+      this.items.length = 0
+    }
+  }
+
+  class CountingPanel {
+    constructor() {
+      this.children = new CountingCollection()
+    }
+  }
+
+  const Local = createControls({
+    Panel: CountingPanel,
+    TextBlock: FakeTextBlock,
+  })
+  const count = 400
+  const renderer = createRenderer()
+  const window = new FakeWindow()
+  const handle = renderer.render(
+    jsx(Local.Panel, {
+      children: Array.from({ length: count }, (_, i) =>
+        jsx(Local.TextBlock, { text: `Cell ${i}` }),
+      ),
+    }),
+    window,
+  )
+
+  const panel = window.content
+  assert.equal(panel.children.size, count)
+  assert.equal(appendCalls, count)
+  assert.ok(toArrayCalls <= 2, `Expected linear mount sync, saw ${toArrayCalls} toArray calls`)
+
+  toArrayCalls = 0
+  handle.dispose()
+  assert.equal(window.content, null)
+  assert.equal(panel.children.size, 0)
+  assert.equal(removeAtCalls, count)
+  assert.ok(toArrayCalls <= 2, `Expected linear dispose sync, saw ${toArrayCalls} toArray calls`)
+})
+
+test('property converters with default parameters receive conversionContext and resource bindings do not re-subscribe during disposal', () => {
+  const contexts = []
+  let activeResourceSubs = 0
+  const extra = signal(0)
+  const mode = signal('literal')
+  const { resource } = require('../dist')
+
+  class SubElement extends FakeTextBlock {
+    constructor() {
+      super()
+      this.foreground = null
+    }
+    onClick() {
+      return () => {
+        extra.value = extra.peek() + 1
+      }
+    }
+  }
+
+  const Local = createControls({ Element: SubElement })
+  const renderer = createRenderer({
+    resolveResource(key) {
+      return `resolved:${key}`
+    },
+    observeResourceChanges(_target, _cb) {
+      activeResourceSubs += 1
+      return () => {
+        activeResourceSubs -= 1
+      }
+    },
+    propertyConverters: {
+      text(_target, value, _property, context = { missing: true }) {
+        contexts.push(context)
+        return String(value)
+      },
+    },
+  })
+
+  const value = signal('hello')
+  const computedFg = computed(() => {
+    extra.value
+    return mode.value === 'resource' ? resource('Brush') : 'red'
+  })
+
+  const handle = renderer.render(
+    jsx(Local.Element, {
+      text: value,
+      foreground: computedFg,
+      onClick: () => {},
+    }),
+    new FakeWindow(),
+  )
+
+  assert.equal(contexts.length, 1)
+  assert.equal(contexts[0].missing, undefined)
+  assert.ok(contexts[0].scope)
+
+  mode.value = 'resource'
+  assert.equal(activeResourceSubs, 1)
+
+  handle.dispose()
+  assert.equal(activeResourceSubs, 0)
+})
+

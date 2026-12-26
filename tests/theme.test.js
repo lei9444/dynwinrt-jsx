@@ -1100,3 +1100,213 @@ test('subtree resourceOverrides matching uses sameWinrtObject for distinct proje
   handle.dispose()
 })
 
+test('multiple theme resources on one element multiplex native events and share a single ancestor walk', () => {
+  const resources = createThemeDictionary(
+    [
+      ['TextFillColorPrimaryBrush', 'light-fg'],
+      ['CardBackgroundFillColorDefaultBrush', 'light-bg'],
+      ['CardStrokeColorDefaultBrush', 'light-border'],
+    ],
+    [
+      ['TextFillColorPrimaryBrush', 'dark-fg'],
+      ['CardBackgroundFillColorDefaultBrush', 'dark-bg'],
+      ['CardStrokeColorDefaultBrush', 'dark-border'],
+    ],
+    [
+      ['TextFillColorPrimaryBrush', 'hc-fg'],
+      ['CardBackgroundFillColorDefaultBrush', 'hc-bg'],
+      ['CardStrokeColorDefaultBrush', 'hc-border'],
+    ],
+  )
+  let parentReads = 0
+  class CountingElement extends TestElement {
+    constructor() {
+      super()
+      this._parent = null
+      this.requestedTheme = 'Default'
+      this.actualTheme = 'Light'
+      this.background = null
+      this.borderBrush = null
+    }
+    get parent() {
+      parentReads += 1
+      return this._parent
+    }
+    set parent(value) {
+      this._parent = value
+    }
+  }
+
+  const fg = signal(theme.primaryText)
+  let element
+  const UI = createControls({ Element: CountingElement })
+  const handle = createWinUIRenderer(createBindings(resources)).render(
+    UI.Element({
+      ref(value) {
+        element = value
+      },
+      foreground: fg,
+      background: theme.cardBackground,
+      borderBrush: themeResource('CardStrokeColorDefaultBrush'),
+    }),
+    new TestWindow(),
+  )
+
+  // Three theme resources share one onLoaded and one onActualThemeChanged native listener.
+  assert.equal(element.loadedListeners.size, 1)
+  assert.equal(element.listeners.size, 1)
+
+  // Attach to a 4-level ancestor chain and trigger onLoaded once.
+  let ancestor = new CountingElement()
+  for (let i = 0; i < 3; i += 1) {
+    const next = new CountingElement()
+    next._parent = ancestor
+    ancestor = next
+  }
+  element._parent = ancestor
+
+  parentReads = 0
+  element.emitLoaded()
+  // Exactly one parent-chain walk (5 nodes: element + 4 ancestors), shared across all 3 theme properties.
+  assert.equal(parentReads, 5)
+  assert.equal(element.foreground, 'light-fg')
+  assert.equal(element.background, 'light-bg')
+  assert.equal(element.borderBrush, 'light-border')
+
+  // Switching one property to a literal keeps the multiplexed listeners alive for the remaining two.
+  fg.value = 'literal-fg'
+  assert.equal(element.foreground, 'literal-fg')
+  assert.equal(element.loadedListeners.size, 1)
+  assert.equal(element.listeners.size, 1)
+
+  element.requestedTheme = 'Dark'
+  element.emitThemeChanged()
+  assert.equal(element.foreground, 'literal-fg')
+  assert.equal(element.background, 'dark-bg')
+  assert.equal(element.borderBrush, 'dark-border')
+
+  const mounted = element
+  handle.dispose()
+  assert.equal(mounted.loadedListeners.size, 0)
+  assert.equal(mounted.listeners.size, 0)
+})
+
+test('resourceOverrides mutations during a batched theme refresh invalidate cached dictionary and ancestor lookups', () => {
+  const resources = createThemeDictionary(
+    [
+      ['SysAccent', 'light-accent'],
+      ['PanelAccent', 'app-light'],
+    ],
+    [
+      ['SysAccent', 'dark-accent'],
+      ['PanelAccent', 'app-dark'],
+    ],
+    [
+      ['SysAccent', 'hc-accent'],
+      ['PanelAccent', 'app-hc'],
+    ],
+  )
+  class ContainerElement extends TestElement {
+    constructor() {
+      super()
+      this._resources = this.resources
+      Object.defineProperty(this, 'resources', {
+        get() {
+          // Simulate dynwinrt returning a distinct wrapper per `.resources` read.
+          const underlying = this._resources
+          return {
+            mergedDictionaries: underlying.mergedDictionaries,
+            themeDictionaries: underlying.themeDictionaries,
+            hasKey: (key) => underlying.hasKey(key),
+            lookup: (key) => underlying.lookup(key),
+            insert: (key, val) => underlying.insert(key, val),
+            remove: (key) => underlying.remove(key),
+          }
+        },
+        set(value) {
+          this._resources = value
+        },
+      })
+      this.background = null
+      this.children = new TestVector()
+      const attach = (child) => {
+        child.parent = this
+        child.emitLoaded?.()
+      }
+      this.children.append = (child) => {
+        this.children.values.push(child)
+        attach(child)
+      }
+      this.children.insertAt = (index, child) => {
+        this.children.values.splice(index, 0, child)
+        attach(child)
+      }
+      this.children.clear = () => {
+        this.children.values.length = 0
+      }
+    }
+  }
+
+  let child
+  const overrides = signal({ PanelAccent: themeResource('SysAccent') })
+  const UI = createControls({
+    Panel: ContainerElement,
+    Element: TestElement,
+  })
+  const handle = createWinUIRenderer(createBindings(resources)).render(
+    UI.Panel({
+      background: themeResource('PanelAccent'),
+      resourceOverrides: overrides,
+      children: UI.Element({
+        ref(value) {
+          child = value
+        },
+        foreground: themeResource('PanelAccent'),
+      }),
+    }),
+    new TestWindow(),
+  )
+
+  assert.equal(child.foreground, 'dark-accent')
+
+  // Switching High Contrast inside a single UISettings notification must not serve stale dictLookups.
+  TestAccessibilitySettings.current.highContrast = true
+  try {
+    TestUISettings.current.emitColorValuesChanged()
+    assert.equal(child.foreground, 'hc-accent')
+  }
+  finally {
+    TestAccessibilitySettings.current.highContrast = false
+  }
+
+  // Replacing element.resources during a batched theme event must invalidate cached ancestorContexts.
+  TestUISettings.current.emitColorValuesChanged()
+  assert.equal(child.foreground, 'dark-accent')
+
+  const emptyOverrides = signal({})
+  let elem2
+  const handle2 = createWinUIRenderer(createBindings(resources)).render(
+    UI.Element({
+      ref(value) {
+        elem2 = value
+      },
+      resourceOverrides: emptyOverrides,
+      foreground: themeResource('PanelAccent'),
+    }),
+    new TestWindow(),
+  )
+  assert.equal(elem2.foreground, 'app-dark')
+  // Trigger an override transition from {} -> { PanelAccent: 'override-live' } inside an active theme batch.
+  const origEmit = elem2.emitThemeChanged.bind(elem2)
+  const trigger = () => {
+    emptyOverrides.value = { PanelAccent: 'override-live' }
+  }
+  const unsub = elem2.onActualThemeChanged(trigger)
+  origEmit()
+  unsub()
+  assert.equal(elem2.foreground, 'override-live')
+
+  handle2.dispose()
+  handle.dispose()
+})
+

@@ -275,7 +275,7 @@ class ChildrenController {
     if (this.disposeFailed) {
       return [...this.current]
     }
-    return this.slots.flatMap((slot) => [...slot.nodes])
+    return collectSlotNodes(this.slots)
   }
 
   get isDisposed(): boolean {
@@ -404,7 +404,11 @@ class ChildrenController {
         child,
         (nodes) => {
           slot.nodes = nodes
-          if (shouldSkipChildNativeSynchronization()) {
+          if (
+            this.suspended ||
+            this.disposed ||
+            shouldSkipChildNativeSynchronization()
+          ) {
             return
           }
           this.synchronizeTo(
@@ -549,16 +553,52 @@ class ChildrenController {
   }
 }
 
-function flattenChildren(child: Child): Child[] {
+function collectSlotNodes(
+  slots: readonly { readonly nodes: readonly unknown[] }[],
+): unknown[] {
+  const result: unknown[] = []
+  for (let i = 0; i < slots.length; i += 1) {
+    const nodes = slots[i]!.nodes
+    const length = nodes.length
+    if (length === 1) {
+      result.push(nodes[0])
+    }
+    else if (length > 1) {
+      for (let j = 0; j < length; j += 1) {
+        result.push(nodes[j])
+      }
+    }
+  }
+  return result
+}
+
+function flattenChildrenInto(
+  child: Child,
+  output: Child[],
+): void {
   if (Array.isArray(child)) {
-    return child.flatMap((entry) => flattenChildren(entry))
+    for (let i = 0; i < child.length; i += 1) {
+      flattenChildrenInto(child[i] as Child, output)
+    }
+    return
   }
 
   if (child == null || typeof child === 'boolean') {
-    return []
+    return
   }
 
-  return [child]
+  output.push(child)
+}
+
+function flattenChildren(child: Child): Child[] {
+  if (!Array.isArray(child)) {
+    return child == null || typeof child === 'boolean'
+      ? []
+      : [child]
+  }
+  const output: Child[] = []
+  flattenChildrenInto(child, output)
+  return output
 }
 
 export class Renderer {
@@ -1154,7 +1194,7 @@ export class Renderer {
         catch (error) {
           firstError ??= error
         }
-        record.setNodes(slots.flatMap((slot) => [...slot.nodes]))
+        record.setNodes(collectSlotNodes(slots))
         if (firstError !== undefined) {
           throw firstError
         }
@@ -1163,7 +1203,7 @@ export class Renderer {
 
     const update = () => {
       if (!suspended && !disposed) {
-        record.setNodes(slots.flatMap((slot) => [...slot.nodes]))
+        record.setNodes(collectSlotNodes(slots))
       }
     }
 
@@ -1555,64 +1595,66 @@ export class Renderer {
     )
 
     try {
+      const adapterPlan =
+        this.propertyService.getAdapterPlan(adapters)
       runInScope(scope, () => {
-        this.propertyService.applyProperties(
-          instance,
-          vnode.props,
-          metadata.options.setProperty,
-          adapters,
-          scope,
-          'beforeChildren',
-        )
+        const hasPotentialEvents =
+          this.propertyService.applyProperties(
+            instance,
+            vnode.props,
+            metadata.options.setProperty,
+            adapters,
+            scope,
+            'beforeChildren',
+            adapterPlan,
+          )
         if (scope.disposed) {
           return
         }
         setRef(ref, instance)
 
-        for (
-          const [property, descriptor] of
-          Object.entries(adapters ?? {})
-        ) {
-          if (vnode.props[property] == null) {
-            continue
-          }
-          if (descriptor?.kind === 'itemsRepeater') {
-            const data = vnode.props[property]
-            if (!isNativeItemsRepeaterData(data)) {
-              throw new TypeError(
-                `${component.displayName}.${property} must be an ItemsRepeater data descriptor.`,
+        if (adapterPlan?.childSlotEntries) {
+          const slotEntries = adapterPlan.childSlotEntries
+          for (let i = 0; i < slotEntries.length; i += 1) {
+            const [property, descriptor] = slotEntries[i]!
+            const propValue = vnode.props[property]
+            if (propValue == null) {
+              continue
+            }
+            if (descriptor.kind === 'itemsRepeater') {
+              if (!isNativeItemsRepeaterData(propValue)) {
+                throw new TypeError(
+                  `${component.displayName}.${property} must be an ItemsRepeater data descriptor.`,
+                )
+              }
+              childControllers.push(
+                this.itemsRepeaterService.bind(
+                  instance,
+                  propValue,
+                  descriptor,
+                  scope,
+                ),
+              )
+              continue
+            }
+            const slotAdapter = resolveSlotAdapter(
+              this.options,
+              instance,
+              descriptor,
+            )
+            if (!slotAdapter) {
+              throw new Error(
+                `${component.displayName}.${property} cannot host JSX children.`,
               )
             }
-            childControllers.push(
-              this.itemsRepeaterService.bind(
-                instance,
-                data,
-                descriptor,
-                scope,
-              ),
-            )
-            continue
+            childControllers.push(new ChildrenController(
+              this,
+              slotAdapter,
+              scope,
+              this.inspection,
+              propValue as Child,
+            ))
           }
-          if (descriptor?.kind !== 'slot') {
-            continue
-          }
-          const slotAdapter = resolveSlotAdapter(
-            this.options,
-            instance,
-            descriptor,
-          )
-          if (!slotAdapter) {
-            throw new Error(
-              `${component.displayName}.${property} cannot host JSX children.`,
-            )
-          }
-          childControllers.push(new ChildrenController(
-            this,
-            slotAdapter,
-            scope,
-            this.inspection,
-            vnode.props[property] as Child,
-          ))
         }
 
         if (vnode.props.children != null) {
@@ -1637,23 +1679,29 @@ export class Renderer {
           ))
         }
 
-        this.propertyService.applyProperties(
-          instance,
-          vnode.props,
-          metadata.options.setProperty,
-          adapters,
-          scope,
-          'afterChildren',
-        )
-        if (scope.disposed) {
-          return
+        if (adapterPlan?.hasAfterChildren) {
+          this.propertyService.applyProperties(
+            instance,
+            vnode.props,
+            metadata.options.setProperty,
+            adapters,
+            scope,
+            'afterChildren',
+            adapterPlan,
+          )
+          if (scope.disposed) {
+            return
+          }
         }
-        this.propertyService.applyEvents(
-          instance,
-          vnode.props,
-          adapters,
-          scope,
-        )
+        if (hasPotentialEvents) {
+          this.propertyService.applyEvents(
+            instance,
+            vnode.props,
+            adapters,
+            scope,
+            adapterPlan,
+          )
+        }
       })
       if (scope.disposed) {
         record.dispose()
@@ -1664,19 +1712,22 @@ export class Renderer {
         record.dispose()
         return record
       }
-      runInScope(scope, () => {
-        this.propertyService.applyProperties(
-          instance,
-          vnode.props,
-          metadata.options.setProperty,
-          adapters,
-          scope,
-          'afterMount',
-        )
-      })
-      if (scope.disposed) {
-        record.dispose()
-        return record
+      if (adapterPlan?.hasAfterMount) {
+        runInScope(scope, () => {
+          this.propertyService.applyProperties(
+            instance,
+            vnode.props,
+            metadata.options.setProperty,
+            adapters,
+            scope,
+            'afterMount',
+            adapterPlan,
+          )
+        })
+        if (scope.disposed) {
+          record.dispose()
+          return record
+        }
       }
     } catch (error) {
       record.dispose()

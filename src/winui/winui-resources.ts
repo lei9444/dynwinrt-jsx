@@ -3,10 +3,12 @@ import {
   isThemeResourceReference,
 } from '../renderer/resource'
 import {
+  batch,
   onCleanup,
   runInScope,
 } from '../core/reactive'
 import {
+  getProjectedScopeRuntime,
   sameProjectedObject,
 } from '../renderer/projected-owner'
 import type {
@@ -160,10 +162,24 @@ function hasVisitedObject(
   visited: readonly object[],
   candidate: object,
   sameWinrtObject: SameWinrtObjectComparator | undefined,
+  visitedSet?: ReadonlySet<object>,
 ): boolean {
-  return visited.some((existing) =>
-    sameProjectedObject(existing, candidate, sameWinrtObject),
-  )
+  if (visitedSet?.has(candidate)) {
+    return true
+  }
+  const effectiveCompare =
+    sameWinrtObject ?? getProjectedScopeRuntime()?.sameWinrtObject
+  if (!effectiveCompare && !('_obj' in candidate)) {
+    return visitedSet !== undefined
+      ? false
+      : visited.includes(candidate)
+  }
+  for (let i = 0; i < visited.length; i += 1) {
+    if (sameProjectedObject(visited[i]!, candidate, effectiveCompare)) {
+      return true
+    }
+  }
+  return false
 }
 
 function asResourceMap(
@@ -212,20 +228,6 @@ function removeEntry(
   }
 }
 
-function getMergedDictionaries(
-  dictionary: ResourceDictionary,
-): ResourceDictionary[] {
-  const merged = dictionary.mergedDictionaries
-  if (!merged) {
-    return []
-  }
-  const values: ResourceDictionary[] = []
-  for (let index = merged.size - 1; index >= 0; index -= 1) {
-    values.push(merged.getAt(index))
-  }
-  return values
-}
-
 function lookupMapValue(
   map: ResourceMap,
   key: string,
@@ -243,27 +245,64 @@ function resolveStaticResource(
   dictionary: ResourceDictionary,
   key: string,
   sameWinrtObject: SameWinrtObjectComparator | undefined,
-  visited: ResourceDictionary[] = [],
+  visited?: ResourceDictionary[],
+  visitedSet?: Set<object>,
 ): ResourceSnapshot {
-  if (hasVisitedObject(visited, dictionary, sameWinrtObject)) {
+  if (
+    visited !== undefined &&
+    hasVisitedObject(visited, dictionary, sameWinrtObject, visitedSet)
+  ) {
     return { exists: false }
   }
-  visited.push(dictionary)
 
   const direct = readEntry(dictionary, key)
   if (direct.exists) {
     return direct
   }
-  for (const merged of getMergedDictionaries(dictionary)) {
+
+  const merged = dictionary.mergedDictionaries
+  if (!merged || merged.size === 0) {
+    return { exists: false }
+  }
+
+  const nextVisited = visited ?? []
+  const nextVisitedSet = visitedSet ?? new Set<object>()
+  nextVisited.push(dictionary)
+  nextVisitedSet.add(dictionary)
+
+  for (let index = merged.size - 1; index >= 0; index -= 1) {
     const resolved = resolveStaticResource(
-      merged,
+      merged.getAt(index),
       key,
       sameWinrtObject,
-      visited,
+      nextVisited,
+      nextVisitedSet,
     )
     if (resolved.exists) {
       return resolved
     }
+  }
+  return { exists: false }
+}
+
+function lookupThemeInDictionary(
+  themeDictionaries: ResourceMap,
+  candidate: string,
+  key: string,
+  sameWinrtObject: SameWinrtObjectComparator | undefined,
+): ResourceSnapshot {
+  const theme = lookupMapValue(themeDictionaries, candidate)
+  if (
+    theme.exists &&
+    isObject(theme.value) &&
+    typeof (theme.value as Partial<ResourceDictionary>).lookup ===
+      'function'
+  ) {
+    return resolveStaticResource(
+      theme.value as unknown as ResourceDictionary,
+      key,
+      sameWinrtObject,
+    )
   }
   return { exists: false }
 }
@@ -273,31 +312,36 @@ function resolveThemeResource(
   key: string,
   themeName: string,
   sameWinrtObject: SameWinrtObjectComparator | undefined,
-  visited: ResourceDictionary[] = [],
+  visited?: ResourceDictionary[],
+  visitedSet?: Set<object>,
 ): ResourceSnapshot {
-  if (hasVisitedObject(visited, dictionary, sameWinrtObject)) {
+  if (
+    visited !== undefined &&
+    hasVisitedObject(visited, dictionary, sameWinrtObject, visitedSet)
+  ) {
     return { exists: false }
   }
-  visited.push(dictionary)
 
   const themeDictionaries = dictionary.themeDictionaries
   if (themeDictionaries) {
-    for (const candidate of [...new Set([themeName, 'Default'])]) {
-      const theme = lookupMapValue(themeDictionaries, candidate)
-      if (
-        theme.exists &&
-        isObject(theme.value) &&
-        typeof (theme.value as Partial<ResourceDictionary>).lookup ===
-          'function'
-      ) {
-        const resolved = resolveStaticResource(
-          theme.value as unknown as ResourceDictionary,
-          key,
-          sameWinrtObject,
-        )
-        if (resolved.exists) {
-          return resolved
-        }
+    const primary = lookupThemeInDictionary(
+      themeDictionaries,
+      themeName,
+      key,
+      sameWinrtObject,
+    )
+    if (primary.exists) {
+      return primary
+    }
+    if (themeName !== 'Default') {
+      const fallbackDefault = lookupThemeInDictionary(
+        themeDictionaries,
+        'Default',
+        key,
+        sameWinrtObject,
+      )
+      if (fallbackDefault.exists) {
+        return fallbackDefault
       }
     }
   }
@@ -307,13 +351,24 @@ function resolveThemeResource(
     return direct
   }
 
-  for (const merged of getMergedDictionaries(dictionary)) {
+  const merged = dictionary.mergedDictionaries
+  if (!merged || merged.size === 0) {
+    return { exists: false }
+  }
+
+  const nextVisited = visited ?? []
+  const nextVisitedSet = visitedSet ?? new Set<object>()
+  nextVisited.push(dictionary)
+  nextVisitedSet.add(dictionary)
+
+  for (let index = merged.size - 1; index >= 0; index -= 1) {
     const resolved = resolveThemeResource(
-      merged,
+      merged.getAt(index),
       key,
       themeName,
       sameWinrtObject,
-      visited,
+      nextVisited,
+      nextVisitedSet,
     )
     if (resolved.exists) {
       return resolved
@@ -323,25 +378,132 @@ function resolveThemeResource(
   return { exists: false }
 }
 
-function getResourceDictionaries(
+interface ElementAncestorContext {
+  readonly dictionaries: readonly ResourceDictionary[]
+  readonly explicitTheme: 'Dark' | 'Light' | undefined
+  readonly hasTheme: boolean
+  readonly includesAppResources: boolean
+}
+
+function matchElementTheme(
+  value: unknown,
+  elementTheme: EnumType | undefined,
+): 'Dark' | 'Light' | undefined {
+  if (enumMatches(value, elementTheme?.Dark, 'Dark')) {
+    return 'Dark'
+  }
+  if (enumMatches(value, elementTheme?.Light, 'Light')) {
+    return 'Light'
+  }
+  return undefined
+}
+
+function collectElementAncestorContext(
   target: object,
+  readTheme: boolean,
+  elementTheme: EnumType | undefined,
+  appResources: ResourceDictionary | undefined,
   sameWinrtObject: SameWinrtObjectComparator | undefined,
-): ResourceDictionary[] {
+  cache?: Map<object, ElementAncestorContext>,
+): ElementAncestorContext {
+  if (cache) {
+    const cached = cache.get(target)
+    if (cached && (!readTheme || cached.hasTheme)) {
+      return cached
+    }
+  }
   const dictionaries: ResourceDictionary[] = []
+  let explicitTheme: 'Dark' | 'Light' | undefined
+  let includesAppResources = false
+  let targetHadResources = false
+  let targetMatchedAppResources = false
+  let targetHadTheme = false
   const visited: object[] = []
+  const visitedSet = new Set<object>()
   let current: unknown = target
   while (
     isObject(current) &&
-    !hasVisitedObject(visited, current, sameWinrtObject)
+    !hasVisitedObject(visited, current, sameWinrtObject, visitedSet)
   ) {
-    visited.push(current)
-    const resources = (current as FrameworkElement).resources
-    if (resources) {
-      dictionaries.push(resources)
+    const isTarget = visited.length === 0
+    if (cache && !isTarget) {
+      const ancestorCached = cache.get(current)
+      if (ancestorCached && (!readTheme || ancestorCached.hasTheme)) {
+        for (let i = 0; i < ancestorCached.dictionaries.length; i += 1) {
+          dictionaries.push(ancestorCached.dictionaries[i]!)
+        }
+        if (explicitTheme === undefined) {
+          explicitTheme = ancestorCached.explicitTheme
+        }
+        if (ancestorCached.includesAppResources) {
+          includesAppResources = true
+        }
+        break
+      }
     }
-    current = (current as FrameworkElement).parent
+    visited.push(current)
+    visitedSet.add(current)
+    const element = current as FrameworkElement
+    const resources = element.resources
+    if (resources) {
+      if (isTarget) {
+        targetHadResources = true
+      }
+      dictionaries.push(resources)
+      if (
+        !includesAppResources &&
+        appResources !== undefined &&
+        sameProjectedObject(resources, appResources, sameWinrtObject)
+      ) {
+        includesAppResources = true
+        if (isTarget) {
+          targetMatchedAppResources = true
+        }
+      }
+    }
+    if (readTheme && explicitTheme === undefined) {
+      const matched = matchElementTheme(
+        element.requestedTheme,
+        elementTheme,
+      )
+      if (matched !== undefined) {
+        if (isTarget) {
+          targetHadTheme = true
+        }
+        explicitTheme = matched
+      }
+    }
+    current = element.parent
   }
-  return dictionaries
+  const result: ElementAncestorContext = {
+    dictionaries,
+    explicitTheme,
+    hasTheme: readTheme,
+    includesAppResources,
+  }
+  if (cache) {
+    cache.set(target, result)
+    // Cache direct parent so sibling elements under the same container hit O(1).
+    if (visited.length > 1) {
+      const parentObj = visited[1]!
+      const existingParent = cache.get(parentObj)
+      if (
+        (!existingParent || (readTheme && !existingParent.hasTheme)) &&
+        !targetHadTheme &&
+        !targetMatchedAppResources
+      ) {
+        cache.set(parentObj, {
+          dictionaries: targetHadResources
+            ? dictionaries.slice(1)
+            : dictionaries,
+          explicitTheme,
+          hasTheme: readTheme,
+          includesAppResources,
+        })
+      }
+    }
+  }
+  return result
 }
 
 function isInSubtree(
@@ -350,15 +512,17 @@ function isInSubtree(
   sameWinrtObject: SameWinrtObjectComparator | undefined,
 ): boolean {
   const visited: object[] = []
+  const visitedSet = new Set<object>()
   let current: unknown = candidate
   while (
     isObject(current) &&
-    !hasVisitedObject(visited, current, sameWinrtObject)
+    !hasVisitedObject(visited, current, sameWinrtObject, visitedSet)
   ) {
     if (sameProjectedObject(current, ancestor, sameWinrtObject)) {
       return true
     }
     visited.push(current)
+    visitedSet.add(current)
     current = (current as FrameworkElement).parent
   }
   return false
@@ -407,23 +571,73 @@ export function createWinUIResourceRuntime(
   const allListeners = new Set<ResourceListenerEntry>()
   const themeListeners = new Set<ResourceListenerEntry>()
 
-  const notifySubtree = (rootTarget: object) => {
-    for (const entry of [...allListeners]) {
-      if (
-        allListeners.has(entry) &&
-        isInSubtree(entry.target, rootTarget, sameWinrtObject)
-      ) {
-        entry.callback()
-      }
+  interface ResolutionBatchCache {
+    applicationResolved: boolean
+    application: ApplicationType['current']
+    highContrastResolved: boolean
+    highContrast: boolean
+    readonly ancestorContexts: Map<object, ElementAncestorContext>
+    readonly dictLookups: Map<
+      ResourceDictionary,
+      Map<string, ResourceSnapshot>
+    >
+  }
+
+  interface ElementObserverGroup {
+    readonly loadedEntries: Set<ResourceListenerEntry>
+    readonly themeEntries: Set<ResourceListenerEntry>
+    unsubscribeLoaded: (() => void) | undefined
+    unsubscribeTheme: (() => void) | undefined
+  }
+
+  let activeBatchCache: ResolutionBatchCache | undefined
+  const elementObserverGroups = new WeakMap<
+    object,
+    ElementObserverGroup
+  >()
+
+  const runWithBatchCache = (callback: () => void) => {
+    if (activeBatchCache !== undefined) {
+      batch(callback)
+      return
+    }
+    activeBatchCache = {
+      applicationResolved: false,
+      application: null,
+      highContrastResolved: false,
+      highContrast: false,
+      ancestorContexts: new Map(),
+      dictLookups: new Map(),
+    }
+    try {
+      batch(callback)
+    }
+    finally {
+      activeBatchCache = undefined
     }
   }
 
-  const notifyThemeListeners = () => {
-    for (const entry of [...themeListeners]) {
-      if (themeListeners.has(entry)) {
-        entry.callback()
+  const notifySubtree = (rootTarget: object) => {
+    runWithBatchCache(() => {
+      for (const entry of [...allListeners]) {
+        if (
+          allListeners.has(entry) &&
+          isInSubtree(entry.target, rootTarget, sameWinrtObject)
+        ) {
+          entry.callback()
+        }
       }
-    }
+    })
+  }
+
+  const notifyThemeListeners = () => {
+    runWithBatchCache(() => {
+      for (const entry of [...themeListeners]) {
+        if (themeListeners.has(entry)) {
+          entry.callback()
+        }
+      }
+    })
   }
 
   const getAccessibilitySettings = () => {
@@ -582,19 +796,22 @@ export function createWinUIResourceRuntime(
     }
   }
 
-  const getThemeName = (target: object): string => {
+  const isHighContrast = (
+    batchCache: ResolutionBatchCache | undefined,
+  ): boolean => {
+    if (batchCache?.highContrastResolved) {
+      return batchCache.highContrast
+    }
+    let result = false
     if (bindings.AccessibilitySettings) {
       if (themeListeners.size > 0) {
-        if (getAccessibilitySettings()?.highContrast) {
-          return 'HighContrast'
-        }
+        result = Boolean(getAccessibilitySettings()?.highContrast)
       }
       else {
         const transient = new bindings.AccessibilitySettings()
-        let highContrast = false
         let readError: unknown
         try {
-          highContrast = transient.highContrast
+          result = transient.highContrast
         }
         catch (error) {
           readError = error
@@ -615,98 +832,48 @@ export function createWinUIResourceRuntime(
         if (releaseError !== undefined) {
           throw releaseError
         }
-        if (highContrast) {
-          return 'HighContrast'
-        }
       }
     }
-
-    const visited: object[] = []
-    let current: unknown = target
-    while (
-      isObject(current) &&
-      !hasVisitedObject(visited, current, sameWinrtObject)
-    ) {
-      visited.push(current)
-      const requestedTheme = (current as FrameworkElement).requestedTheme
-      if (
-        enumMatches(
-          requestedTheme,
-          bindings.ElementTheme?.Dark,
-          'Dark',
-        )
-      ) {
-        return 'Dark'
-      }
-      if (
-        enumMatches(
-          requestedTheme,
-          bindings.ElementTheme?.Light,
-          'Light',
-        )
-      ) {
-        return 'Light'
-      }
-      current = (current as FrameworkElement).parent
+    if (batchCache) {
+      batchCache.highContrastResolved = true
+      batchCache.highContrast = result
     }
-
-    const actualTheme = (target as FrameworkElement).actualTheme
-    if (
-      enumMatches(actualTheme, bindings.ElementTheme?.Dark, 'Dark')
-    ) {
-      return 'Dark'
-    }
-    if (
-      enumMatches(actualTheme, bindings.ElementTheme?.Light, 'Light')
-    ) {
-      return 'Light'
-    }
-
-    const applicationTheme = bindings.Application?.current?.requestedTheme
-    return enumMatches(
-        applicationTheme,
-        bindings.ApplicationTheme?.Dark,
-        'Dark',
-      )
-      ? 'Dark'
-      : 'Light'
+    return result
   }
 
-  const resolveResource: WinUIResourceRuntime['resolveResource'] = (
-    key,
-    fallback,
-    target,
-    kind,
-  ) => {
-    const dictionaries = getResourceDictionaries(
-      target,
-      sameWinrtObject,
-    )
-    const application = bindings.Application?.current
-    if (
-      application &&
-      !hasVisitedObject(
-        dictionaries,
-        application.resources,
-        sameWinrtObject,
-      )
-    ) {
-      dictionaries.push(application.resources)
+  const getCurrentApplication = (
+    batchCache: ResolutionBatchCache | undefined,
+  ): ApplicationType['current'] => {
+    if (batchCache?.applicationResolved) {
+      return batchCache.application
     }
+    const application = bindings.Application?.current ?? null
+    if (batchCache) {
+      batchCache.applicationResolved = true
+      batchCache.application = application
+    }
+    return application
+  }
 
-    if (dictionaries.length === 0) {
-      if (fallback !== undefined) {
-        return fallback
+  const lookupInDictionary = (
+    dictionary: ResourceDictionary,
+    key: string,
+    themeName: string | undefined,
+    batchCache: ResolutionBatchCache | undefined,
+    lookupKey: string | undefined,
+  ): ResourceSnapshot => {
+    if (batchCache && lookupKey !== undefined) {
+      let perDict = batchCache.dictLookups.get(dictionary)
+      if (perDict) {
+        const cached = perDict.get(lookupKey)
+        if (cached !== undefined) {
+          return cached
+        }
       }
-      throw new Error(
-        `No resource dictionaries are available while resolving "${key}".`,
-      )
-    }
-
-    const themeName = kind === 'theme'
-      ? getThemeName(target)
-      : undefined
-    for (const dictionary of dictionaries) {
+      else {
+        perDict = new Map()
+        batchCache.dictLookups.set(dictionary, perDict)
+      }
       const resolved = themeName
         ? resolveThemeResource(
             dictionary,
@@ -719,6 +886,109 @@ export function createWinUIResourceRuntime(
             key,
             sameWinrtObject,
           )
+      perDict.set(lookupKey, resolved)
+      return resolved
+    }
+    return themeName
+      ? resolveThemeResource(
+          dictionary,
+          key,
+          themeName,
+          sameWinrtObject,
+        )
+      : resolveStaticResource(
+          dictionary,
+          key,
+          sameWinrtObject,
+        )
+  }
+
+  const resolveResource: WinUIResourceRuntime['resolveResource'] = (
+    key,
+    fallback,
+    target,
+    kind,
+  ) => {
+    const batchCache = activeBatchCache
+    const highContrast =
+      kind === 'theme' && isHighContrast(batchCache)
+    const needElementTheme = kind === 'theme' && !highContrast
+    const application = getCurrentApplication(batchCache)
+    const appResources = application?.resources
+    const ancestorContext = collectElementAncestorContext(
+      target,
+      needElementTheme,
+      bindings.ElementTheme,
+      appResources,
+      sameWinrtObject,
+      batchCache?.ancestorContexts,
+    )
+    const elementDictionaries = ancestorContext.dictionaries
+    const includeAppResources =
+      appResources !== undefined && !ancestorContext.includesAppResources
+
+    if (elementDictionaries.length === 0 && !includeAppResources) {
+      if (fallback !== undefined) {
+        return fallback
+      }
+      throw new Error(
+        `No resource dictionaries are available while resolving "${key}".`,
+      )
+    }
+
+    let themeName: string | undefined
+    if (kind === 'theme') {
+      if (highContrast) {
+        themeName = 'HighContrast'
+      }
+      else if (ancestorContext.explicitTheme !== undefined) {
+        themeName = ancestorContext.explicitTheme
+      }
+      else {
+        const actual = matchElementTheme(
+          (target as FrameworkElement).actualTheme,
+          bindings.ElementTheme,
+        )
+        if (actual !== undefined) {
+          themeName = actual
+        }
+        else {
+          themeName = enumMatches(
+            application?.requestedTheme,
+            bindings.ApplicationTheme?.Dark,
+            'Dark',
+          )
+            ? 'Dark'
+            : 'Light'
+        }
+      }
+    }
+
+    const lookupKey = batchCache
+      ? `${themeName ?? ''}\0${key}`
+      : undefined
+
+    for (let i = 0; i < elementDictionaries.length; i += 1) {
+      const resolved = lookupInDictionary(
+        elementDictionaries[i]!,
+        key,
+        themeName,
+        batchCache,
+        lookupKey,
+      )
+      if (resolved.exists) {
+        return resolved.value
+      }
+    }
+
+    if (includeAppResources && appResources) {
+      const resolved = lookupInDictionary(
+        appResources,
+        key,
+        themeName,
+        batchCache,
+        lookupKey,
+      )
       if (resolved.exists) {
         return resolved.value
       }
@@ -744,8 +1014,21 @@ export function createWinUIResourceRuntime(
       if (kind === 'theme') {
         themeListeners.add(entry)
       }
-      const unsubscribes: Array<() => void> = []
+      let group = elementObserverGroups.get(target)
+      if (!group) {
+        group = {
+          loadedEntries: new Set(),
+          themeEntries: new Set(),
+          unsubscribeLoaded: undefined,
+          unsubscribeTheme: undefined,
+        }
+        elementObserverGroups.set(target, group)
+      }
+      const activeGroup = group
+      let addedLoaded = false
+      let addedTheme = false
       let active = true
+
       const cleanup = () => {
         if (!active) {
           return
@@ -754,13 +1037,45 @@ export function createWinUIResourceRuntime(
         allListeners.delete(entry)
         themeListeners.delete(entry)
         let firstError: unknown
-        for (const unsubscribe of unsubscribes.reverse()) {
-          try {
-            unsubscribe()
+        if (addedTheme) {
+          addedTheme = false
+          activeGroup.themeEntries.delete(entry)
+          if (
+            activeGroup.themeEntries.size === 0 &&
+            activeGroup.unsubscribeTheme
+          ) {
+            const unsub = activeGroup.unsubscribeTheme
+            activeGroup.unsubscribeTheme = undefined
+            try {
+              unsub()
+            }
+            catch (error) {
+              firstError ??= error
+            }
           }
-          catch (error) {
-            firstError ??= error
+        }
+        if (addedLoaded) {
+          addedLoaded = false
+          activeGroup.loadedEntries.delete(entry)
+          if (
+            activeGroup.loadedEntries.size === 0 &&
+            activeGroup.unsubscribeLoaded
+          ) {
+            const unsub = activeGroup.unsubscribeLoaded
+            activeGroup.unsubscribeLoaded = undefined
+            try {
+              unsub()
+            }
+            catch (error) {
+              firstError ??= error
+            }
           }
+        }
+        if (
+          activeGroup.loadedEntries.size === 0 &&
+          activeGroup.themeEntries.size === 0
+        ) {
+          elementObserverGroups.delete(target)
         }
         try {
           releaseSystemThemeObservation()
@@ -772,20 +1087,51 @@ export function createWinUIResourceRuntime(
           throw firstError
         }
       }
+
       try {
-        const loaded = (target as FrameworkElement).onLoaded?.(
-          callback,
-        )
-        if (typeof loaded === 'function') {
-          unsubscribes.push(loaded)
+        activeGroup.loadedEntries.add(entry)
+        addedLoaded = true
+        if (
+          activeGroup.loadedEntries.size === 1 &&
+          !activeGroup.unsubscribeLoaded
+        ) {
+          const loaded = (target as FrameworkElement).onLoaded?.(
+            () => {
+              runWithBatchCache(() => {
+                for (const listener of [...activeGroup.loadedEntries]) {
+                  if (activeGroup.loadedEntries.has(listener)) {
+                    listener.callback()
+                  }
+                }
+              })
+            },
+          )
+          if (typeof loaded === 'function') {
+            activeGroup.unsubscribeLoaded = loaded
+          }
         }
         if (kind === 'theme') {
-          const actualThemeChanged =
-            (target as FrameworkElement).onActualThemeChanged?.(
-              callback,
-            )
-          if (typeof actualThemeChanged === 'function') {
-            unsubscribes.push(actualThemeChanged)
+          activeGroup.themeEntries.add(entry)
+          addedTheme = true
+          if (
+            activeGroup.themeEntries.size === 1 &&
+            !activeGroup.unsubscribeTheme
+          ) {
+            const actualThemeChanged =
+              (target as FrameworkElement).onActualThemeChanged?.(
+                () => {
+                  runWithBatchCache(() => {
+                    for (const listener of [...activeGroup.themeEntries]) {
+                      if (activeGroup.themeEntries.has(listener)) {
+                        listener.callback()
+                      }
+                    }
+                  })
+                },
+              )
+            if (typeof actualThemeChanged === 'function') {
+              activeGroup.unsubscribeTheme = actualThemeChanged
+            }
           }
           ensureSystemThemeObservation(target)
         }
@@ -810,6 +1156,16 @@ export function createWinUIResourceRuntime(
     }
 
   const overrideStates = new WeakMap<object, OverrideState>()
+
+  const invalidateBatchCache = (clearAncestors: boolean) => {
+    if (!activeBatchCache) {
+      return
+    }
+    activeBatchCache.dictLookups.clear()
+    if (clearAncestors) {
+      activeBatchCache.ancestorContexts.clear()
+    }
+  }
 
   const createOverrideState = (
     target: object,
@@ -845,11 +1201,13 @@ export function createWinUIResourceRuntime(
       throw typeError
     }
     element.resources = dictionary
+    invalidateBatchCache(true)
     try {
       merged.append(originalDictionary)
     }
     catch (error) {
       element.resources = originalDictionary
+      invalidateBatchCache(true)
       const releaseError = releaseResourceObject(
         dictionary,
         releaseProjected,
@@ -925,6 +1283,7 @@ export function createWinUIResourceRuntime(
             firstError ??= error
           }
           finally {
+            invalidateBatchCache(true)
             overrideStates.delete(target)
           }
           const dictionaryReleaseError = releaseResourceObject(
@@ -986,6 +1345,9 @@ export function createWinUIResourceRuntime(
         )
       }
       throw error
+    }
+    finally {
+      invalidateBatchCache(false)
     }
 
     state.currentValues = resolved
