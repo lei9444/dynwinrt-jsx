@@ -1,6 +1,9 @@
 import type {
   NativeAdapter,
+  NativeItemsRepeaterAdapter,
+  NativePropertyAdapter,
   NativePropertyPhase,
+  NativeSlotAdapter,
 } from './adapters'
 import { ChangeEchoSuppressor } from '../core/change-echo'
 import {
@@ -12,6 +15,8 @@ import {
   signal,
   getReactiveScopeInspectionId,
   type ReactiveScope,
+  type ReadonlySignal,
+  type Signal,
 } from '../core/reactive'
 import {
   isResourceReference,
@@ -90,11 +95,34 @@ interface DeferredPropertyAssignment {
   readonly assign: () => void
 }
 
-const reservedProperties = new Set([
-  'children',
-  'key',
-  'ref',
-])
+type ControlledPropertyAdapter = NativePropertyAdapter<object> & {
+  readonly controlled: NonNullable<
+    NativePropertyAdapter<object>['controlled']
+  >
+}
+
+export interface CompiledAdapterPlan {
+  readonly changeProperties: ReadonlySet<string> | undefined
+  readonly controlledByPhase: Readonly<
+    Record<
+      NativePropertyPhase,
+      readonly (readonly [string, ControlledPropertyAdapter])[] | undefined
+    >
+  >
+  readonly childSlotEntries:
+    | readonly (readonly [
+        string,
+        NativeSlotAdapter<object> | NativeItemsRepeaterAdapter<object>,
+      ])[]
+    | undefined
+  readonly hasAfterChildren: boolean
+  readonly hasAfterMount: boolean
+}
+
+const adapterPlanCache = new WeakMap<
+  object,
+  CompiledAdapterPlan
+>()
 
 function getPropertyPhase(
   adapter: NativeAdapter<object> | undefined,
@@ -115,13 +143,110 @@ function getPropertyPhase(
   return phase
 }
 
+function compileAdapterPlan(
+  adapters: Record<string, NativeAdapter<object> | undefined>,
+): CompiledAdapterPlan {
+  let changeProperties: Set<string> | undefined
+  let beforeControlled:
+    | Array<readonly [string, ControlledPropertyAdapter]>
+    | undefined
+  let afterChildrenControlled:
+    | Array<readonly [string, ControlledPropertyAdapter]>
+    | undefined
+  let afterMountControlled:
+    | Array<readonly [string, ControlledPropertyAdapter]>
+    | undefined
+  let childSlotEntries:
+    | Array<
+        readonly [
+          string,
+          NativeSlotAdapter<object> | NativeItemsRepeaterAdapter<object>,
+        ]
+      >
+    | undefined
+  let hasAfterChildren = false
+  let hasAfterMount = false
+
+  for (const property in adapters) {
+    if (!Object.prototype.hasOwnProperty.call(adapters, property)) {
+      continue
+    }
+    const descriptor = adapters[property]
+    if (!descriptor) {
+      continue
+    }
+    if (
+      descriptor.kind === 'slot' ||
+      descriptor.kind === 'itemsRepeater'
+    ) {
+      ;(childSlotEntries ??= []).push([property, descriptor])
+      continue
+    }
+    if (descriptor.kind === 'property') {
+      const phase = getPropertyPhase(descriptor)
+      if (phase === 'afterChildren') {
+        hasAfterChildren = true
+      }
+      else if (phase === 'afterMount') {
+        hasAfterMount = true
+      }
+      if (descriptor.controlled) {
+        ;(changeProperties ??= new Set()).add(
+          descriptor.controlled.changeProperty,
+        )
+        const pair: readonly [string, ControlledPropertyAdapter] = [
+          property,
+          descriptor as ControlledPropertyAdapter,
+        ]
+        if (phase === 'beforeChildren') {
+          ;(beforeControlled ??= []).push(pair)
+        }
+        else if (phase === 'afterChildren') {
+          ;(afterChildrenControlled ??= []).push(pair)
+        }
+        else {
+          ;(afterMountControlled ??= []).push(pair)
+        }
+      }
+    }
+  }
+
+  return {
+    changeProperties,
+    controlledByPhase: {
+      beforeChildren: beforeControlled,
+      afterChildren: afterChildrenControlled,
+      afterMount: afterMountControlled,
+    },
+    childSlotEntries,
+    hasAfterChildren,
+    hasAfterMount,
+  }
+}
+
+function isReservedProperty(property: string): boolean {
+  return (
+    property === 'children' ||
+    property === 'key' ||
+    property === 'ref'
+  )
+}
+
+function startsWithOn(property: string): boolean {
+  return (
+    property.length >= 2 &&
+    property.charCodeAt(0) === 111 &&
+    property.charCodeAt(1) === 110
+  )
+}
+
 function isEventProperty(
   target: Record<string, unknown>,
   property: string,
   value: unknown,
 ): boolean {
   if (
-    !property.startsWith('on') ||
+    !startsWithOn(property) ||
     typeof target[property] !== 'function'
   ) {
     return false
@@ -292,6 +417,22 @@ export class RendererPropertyService {
     return map
   }
 
+  getAdapterPlan(
+    adapters:
+      | Record<string, NativeAdapter<object> | undefined>
+      | undefined,
+  ): CompiledAdapterPlan | undefined {
+    if (!adapters) {
+      return undefined
+    }
+    let plan = adapterPlanCache.get(adapters)
+    if (!plan) {
+      plan = compileAdapterPlan(adapters)
+      adapterPlanCache.set(adapters, plan)
+    }
+    return plan
+  }
+
   applyProperties(
     target: object,
     props: Record<string, unknown>,
@@ -301,63 +442,69 @@ export class RendererPropertyService {
       | undefined,
     scope: ReactiveScope,
     phase: NativePropertyPhase = 'beforeChildren',
-  ): void {
-    const changeProperties = new Set(
-      Object.values(adapters ?? {})
-        .map((adapter) =>
-          adapter?.kind === 'property'
-            ? adapter.controlled?.changeProperty
-            : undefined,
-        )
-        .filter(
-          (property): property is string =>
-            property !== undefined,
-        ),
-    )
+    plan: CompiledAdapterPlan | undefined =
+      this.getAdapterPlan(adapters),
+  ): boolean {
+    const changeProperties = plan?.changeProperties
     const controlledBindings =
       this.bindControlledProperties(
         target,
         props,
-        adapters,
+        plan?.controlledByPhase[phase],
         scope,
-        phase,
       )
+    let hasPotentialEvents = false
 
-    for (const [property, sourceValue] of Object.entries(props)) {
+    for (const property in props) {
+      if (!Object.prototype.hasOwnProperty.call(props, property)) {
+        continue
+      }
       if (scope.disposed) {
-        return
+        return hasPotentialEvents
       }
       if (
-        reservedProperties.has(property) ||
-        changeProperties.has(property) ||
-        adapters?.[property]?.kind === 'slot' ||
-        adapters?.[property]?.kind === 'itemsRepeater' ||
-        isEventProperty(
-          target as Record<string, unknown>,
-          property,
-          sourceValue,
-        )
+        isReservedProperty(property) ||
+        changeProperties?.has(property)
       ) {
         continue
       }
+      const descriptor = adapters?.[property]
       if (
-        getPropertyPhase(adapters?.[property]) !== phase
+        descriptor?.kind === 'slot' ||
+        descriptor?.kind === 'itemsRepeater'
       ) {
+        continue
+      }
+      const sourceValue = props[property]
+      if (startsWithOn(property)) {
+        hasPotentialEvents = true
+        if (
+          isEventProperty(
+            target as Record<string, unknown>,
+            property,
+            sourceValue,
+          )
+        ) {
+          continue
+        }
+      }
+      if (getPropertyPhase(descriptor) !== phase) {
         continue
       }
 
+      const controlledBinding = controlledBindings?.get(property)
       if (isSignal(sourceValue)) {
         if (
-          adapters?.[property]?.kind === 'property' &&
-          adapters[property].mode === 'initialOnly'
+          descriptor?.kind === 'property' &&
+          descriptor.mode === 'initialOnly'
         ) {
           this.resolveAndAssignProperty(
             target,
             property,
             sourceValue.peek(),
             componentSetter,
-            adapters[property],
-            controlledBindings.get(property),
+            descriptor,
+            controlledBinding,
             scope,
             phase,
           )
@@ -366,10 +513,11 @@ export class RendererPropertyService {
         this.bindProperty(
           target,
           property,
-          () => sourceValue.value,
+          sourceValue,
+          undefined,
           componentSetter,
-          adapters?.[property],
-          controlledBindings.get(property),
+          descriptor,
+          controlledBinding,
           scope,
           phase,
         )
@@ -384,10 +532,11 @@ export class RendererPropertyService {
         this.bindProperty(
           target,
           property,
-          () => sourceValue,
+          undefined,
+          sourceValue,
           componentSetter,
-          adapters?.[property],
-          controlledBindings.get(property),
+          descriptor,
+          controlledBinding,
           scope,
           phase,
         )
@@ -398,13 +547,14 @@ export class RendererPropertyService {
           property,
           sourceValue,
           componentSetter,
-          adapters?.[property],
-          controlledBindings.get(property),
+          descriptor,
+          controlledBinding,
           scope,
           phase,
         )
       }
     }
+    return hasPotentialEvents
   }
 
   applyEvents(
@@ -414,26 +564,24 @@ export class RendererPropertyService {
       | Record<string, NativeAdapter<object> | undefined>
       | undefined,
     scope: ReactiveScope,
+    plan: CompiledAdapterPlan | undefined =
+      this.getAdapterPlan(adapters),
   ): void {
     const record = target as Record<string, unknown>
-    const controlledChangeProperties = new Set(
-      Object.values(adapters ?? {})
-        .map((adapter) =>
-          adapter?.kind === 'property'
-            ? adapter.controlled?.changeProperty
-            : undefined,
-        )
-        .filter(
-          (property): property is string =>
-            property !== undefined,
-        ),
-    )
+    const controlledChangeProperties = plan?.changeProperties
 
-    for (const [property, callbackSource] of Object.entries(props)) {
+    for (const property in props) {
+      if (!Object.prototype.hasOwnProperty.call(props, property)) {
+        continue
+      }
       if (
-        controlledChangeProperties.has(property) ||
-        !isEventProperty(record, property, callbackSource)
+        !startsWithOn(property) ||
+        controlledChangeProperties?.has(property)
       ) {
+        continue
+      }
+      const callbackSource = props[property]
+      if (!isEventProperty(record, property, callbackSource)) {
         continue
       }
 
@@ -521,18 +669,21 @@ export class RendererPropertyService {
   private bindProperty(
     target: object,
     property: string,
-    readSource: () => unknown,
+    sourceSignal: ReadonlySignal<unknown> | undefined,
+    staticSource: unknown,
     componentSetter: ComponentPropertySetter | undefined,
     adapter: NativeAdapter<object> | undefined,
     controlledBinding: ControlledPropertyBinding | undefined,
     scope: ReactiveScope,
     phase: NativePropertyPhase,
   ): void {
-    const resourceRevision = signal(0)
+    let resourceRevision: Signal<number> | undefined
     let observedKind: ResourceReference['kind'] | undefined
     let unsubscribe: (() => void) | undefined
     let resourceSubscriptionId: number | undefined
+    let cleanupRegistered = false
     let initialized = false
+
     const stopObserving = (): unknown => {
       const cleanup = unsubscribe
       unsubscribe = undefined
@@ -561,14 +712,13 @@ export class RendererPropertyService {
     }
 
     runInScope(scope, () => {
-      onCleanup(() => {
-        const error = stopObserving()
-        if (error !== undefined) {
-          throw error
-        }
-      })
       effect(() => {
-        const source = readSource()
+        if (scope.disposed) {
+          return
+        }
+        const source = sourceSignal
+          ? sourceSignal.value
+          : staticSource
         let observationError: unknown
         const observationKind = this.getResourceObservationKind(
           target,
@@ -576,7 +726,8 @@ export class RendererPropertyService {
           source,
         )
         if (observationKind) {
-          resourceRevision.value
+          const revision = (resourceRevision ??= signal(0))
+          revision.value
           if (observedKind !== observationKind) {
             if (observedKind) {
               observationError = stopObserving()
@@ -587,12 +738,27 @@ export class RendererPropertyService {
                 this.options.observeResourceChanges(
                   target,
                   () => {
-                    resourceRevision.value =
-                      resourceRevision.peek() + 1
+                    revision.value = revision.peek() + 1
                   },
                   observationKind,
                 )
               if (typeof cleanup === 'function') {
+                if (scope.disposed) {
+                  observedKind = undefined
+                  cleanup()
+                  return
+                }
+                if (!cleanupRegistered) {
+                  cleanupRegistered = true
+                  runInScope(scope, () => {
+                    onCleanup(() => {
+                      const error = stopObserving()
+                      if (error !== undefined) {
+                        throw error
+                      }
+                    })
+                  })
+                }
                 resourceSubscriptionId =
                   this.inspector.trackSubscriptions
                     ? this.inspector.registerSubscription(
@@ -610,7 +776,9 @@ export class RendererPropertyService {
         else if (observedKind) {
           observationError = stopObserving()
         }
-        const assign = () => {
+
+        if (!initialized || phase === 'beforeChildren') {
+          initialized = true
           this.resolveAndAssignProperty(
             target,
             property,
@@ -631,18 +799,35 @@ export class RendererPropertyService {
               scope,
             )
           }
+          return
         }
-        if (initialized) {
-          this.schedulePropertyAssignment(
-            phase,
-            scope,
-            assign,
-          )
-        }
-        else {
-          initialized = true
-          assign()
-        }
+
+        this.schedulePropertyAssignment(
+          phase,
+          scope,
+          () => {
+            this.resolveAndAssignProperty(
+              target,
+              property,
+              source,
+              componentSetter,
+              adapter,
+              controlledBinding,
+              scope,
+              phase,
+            )
+            if (
+              observationError !== undefined &&
+              !scope.disposed
+            ) {
+              this.handleError(
+                observationError,
+                { phase: 'event', target, property },
+                scope,
+              )
+            }
+          },
+        )
       })
     })
   }
@@ -843,32 +1028,162 @@ export class RendererPropertyService {
     }
     const previousOwned =
       this.ownedProperties.get(target)?.get(property)
-    let resolved: {
-      readonly value: unknown
-      readonly owned: OwnedPropertyValue | undefined
+    const namedConverter =
+      this.options.propertyConverters?.[property]
+    const globalConverter = this.options.convertProperty
+
+    let value = source
+    let owned: OwnedPropertyValue | undefined
+
+    if (
+      isResourceReference(source) ||
+      namedConverter !== undefined ||
+      globalConverter !== undefined
+    ) {
+      try {
+        if (isResourceReference(value)) {
+          if (this.inspector.recordsOperations) {
+            this.inspector.record('resource.resolve', {
+              scopeId: getReactiveScopeInspectionId(scope),
+              target: describeInspectionTarget(target),
+              property,
+              name: `${value.kind}:${value.key}`,
+            })
+          }
+          if (!this.options.resolveResource) {
+            if (value.fallback !== undefined) {
+              value = value.fallback
+            }
+            else {
+              throw new Error(
+                `No resource resolver is configured for "${value.key}".`,
+              )
+            }
+          }
+          else {
+            value = this.options.resolveResource(
+              value.key,
+              value.fallback,
+              target,
+              value.kind,
+            )
+          }
+        }
+
+        let conversionContext:
+          | {
+              readonly previousOwned: unknown
+              readonly releaseProjected:
+                | ((value: object) => void)
+                | undefined
+              readonly scope: ReactiveScope
+            }
+          | undefined
+
+        if (namedConverter) {
+          conversionContext = {
+            previousOwned: previousOwned?.value,
+            releaseProjected: this.getReleaseProjected(),
+            scope,
+          }
+          const converted = namedConverter(
+            target,
+            value,
+            property,
+            conversionContext,
+          )
+          if (isOwnedPropertyValue(converted)) {
+            owned = converted
+            value = converted.value
+          }
+          else {
+            value = converted
+          }
+        }
+
+        if (globalConverter) {
+          const intermediateOwned = owned
+          if (!conversionContext) {
+            conversionContext = {
+              previousOwned: previousOwned?.value,
+              releaseProjected: this.getReleaseProjected(),
+              scope,
+            }
+          }
+          let converted: unknown
+          try {
+            converted = globalConverter(
+              target,
+              value,
+              property,
+              conversionContext,
+            )
+          }
+          catch (error) {
+            if (
+              intermediateOwned &&
+              !Object.is(intermediateOwned.value, previousOwned?.value)
+            ) {
+              let releaseError: unknown
+              try {
+                this.releaseOwnedEntry(intermediateOwned)
+              }
+              catch (failure) {
+                releaseError = failure
+              }
+              if (releaseError !== undefined) {
+                throw new AggregateError(
+                  [error, releaseError],
+                  `${target.constructor.name}.${property} conversion and owned value rollback failed.`,
+                )
+              }
+            }
+            throw error
+          }
+          if (isOwnedPropertyValue(converted)) {
+            if (
+              intermediateOwned &&
+              !Object.is(intermediateOwned.value, converted.value) &&
+              !Object.is(intermediateOwned.value, previousOwned?.value)
+            ) {
+              this.releaseOwnedEntry(intermediateOwned)
+            }
+            owned = converted
+            value = converted.value
+          }
+          else {
+            if (
+              intermediateOwned &&
+              !Object.is(converted, intermediateOwned.value) &&
+              !Object.is(intermediateOwned.value, previousOwned?.value)
+            ) {
+              this.releaseOwnedEntry(intermediateOwned)
+            }
+            if (
+              intermediateOwned &&
+              !Object.is(converted, intermediateOwned.value)
+            ) {
+              owned = undefined
+            }
+            value = converted
+          }
+        }
+      }
+      catch (error) {
+        this.handleError(error, {
+          phase: 'property',
+          target,
+          property,
+        }, scope)
+        return
+      }
     }
-    try {
-      resolved = this.resolvePropertyValue(
-        target,
-        property,
-        source,
-        scope,
-        previousOwned,
-      )
-    }
-    catch (error) {
-      this.handleError(error, {
-        phase: 'property',
-        target,
-        property,
-      }, scope)
-      return
-    }
+
     try {
       this.assignPropertyCore(
         target,
         property,
-        resolved.value,
+        value,
         componentSetter,
         adapter,
         controlledBinding,
@@ -878,11 +1193,11 @@ export class RendererPropertyService {
     catch (error) {
       let releaseError: unknown
       if (
-        resolved.owned &&
-        !Object.is(resolved.owned.value, previousOwned?.value)
+        owned &&
+        !Object.is(owned.value, previousOwned?.value)
       ) {
         try {
-          this.releaseOwnedEntry(resolved.owned)
+          this.releaseOwnedEntry(owned)
         }
         catch (failure) {
           releaseError = failure
@@ -905,13 +1220,17 @@ export class RendererPropertyService {
       return
     }
 
+    if (owned === undefined && previousOwned === undefined) {
+      return
+    }
+
     if (scope.disposed) {
       if (
-        resolved.owned &&
-        !Object.is(resolved.owned.value, previousOwned?.value)
+        owned &&
+        !Object.is(owned.value, previousOwned?.value)
       ) {
         try {
-          this.releaseOwnedEntry(resolved.owned)
+          this.releaseOwnedEntry(owned)
         }
         catch (releaseError) {
           this.handleError(releaseError, {
@@ -924,14 +1243,14 @@ export class RendererPropertyService {
       return
     }
 
-    if (resolved.owned) {
+    if (owned) {
       this.getOwnedPropertyMap(target, scope).set(
         property,
-        resolved.owned,
+        owned,
       )
       if (
         previousOwned &&
-        !Object.is(previousOwned.value, resolved.owned.value)
+        !Object.is(previousOwned.value, owned.value)
       ) {
         try {
           this.releaseOwnedEntry(previousOwned)
@@ -1008,159 +1327,21 @@ export class RendererPropertyService {
     }
   }
 
-  private resolvePropertyValue(
-    target: object,
-    property: string,
-    source: unknown,
-    scope: ReactiveScope,
-    previousOwned: OwnedPropertyValue | undefined,
-  ): {
-    readonly value: unknown
-    readonly owned: OwnedPropertyValue | undefined
-  } {
-    let value = source
-
-    if (isResourceReference(value)) {
-      if (this.inspector.recordsOperations) {
-        this.inspector.record('resource.resolve', {
-          scopeId: getReactiveScopeInspectionId(scope),
-          target: describeInspectionTarget(target),
-          property,
-          name: `${value.kind}:${value.key}`,
-        })
-      }
-      if (!this.options.resolveResource) {
-        if (value.fallback !== undefined) {
-          value = value.fallback
-        }
-        else {
-          throw new Error(
-            `No resource resolver is configured for "${value.key}".`,
-          )
-        }
-      }
-      else {
-        value = this.options.resolveResource(
-          value.key,
-          value.fallback,
-          target,
-          value.kind,
-        )
-      }
-    }
-
-    const conversionContext = {
-      previousOwned: previousOwned?.value,
-      releaseProjected: this.getReleaseProjected(),
-      scope,
-    }
-    let owned: OwnedPropertyValue | undefined
-
-    const namedConverter =
-      this.options.propertyConverters?.[property]
-    if (namedConverter) {
-      const converted = namedConverter(
-        target,
-        value,
-        property,
-        conversionContext,
-      )
-      if (isOwnedPropertyValue(converted)) {
-        owned = converted
-        value = converted.value
-      }
-      else {
-        value = converted
-      }
-    }
-
-    if (this.options.convertProperty) {
-      const intermediateOwned = owned
-      let converted: unknown
-      try {
-        converted = this.options.convertProperty(
-          target,
-          value,
-          property,
-          conversionContext,
-        )
-      }
-      catch (error) {
-        if (
-          intermediateOwned &&
-          !Object.is(intermediateOwned.value, previousOwned?.value)
-        ) {
-          let releaseError: unknown
-          try {
-            this.releaseOwnedEntry(intermediateOwned)
-          }
-          catch (failure) {
-            releaseError = failure
-          }
-          if (releaseError !== undefined) {
-            throw new AggregateError(
-              [error, releaseError],
-              `${target.constructor.name}.${property} conversion and owned value rollback failed.`,
-            )
-          }
-        }
-        throw error
-      }
-      if (isOwnedPropertyValue(converted)) {
-        if (
-          intermediateOwned &&
-          !Object.is(intermediateOwned.value, converted.value) &&
-          !Object.is(intermediateOwned.value, previousOwned?.value)
-        ) {
-          this.releaseOwnedEntry(intermediateOwned)
-        }
-        owned = converted
-        value = converted.value
-      }
-      else {
-        if (
-          intermediateOwned &&
-          !Object.is(converted, intermediateOwned.value) &&
-          !Object.is(intermediateOwned.value, previousOwned?.value)
-        ) {
-          this.releaseOwnedEntry(intermediateOwned)
-        }
-        if (
-          intermediateOwned &&
-          !Object.is(converted, intermediateOwned.value)
-        ) {
-          owned = undefined
-        }
-        value = converted
-      }
-    }
-
-    return { value, owned }
-  }
-
   private bindControlledProperties(
     target: object,
     props: Record<string, unknown>,
-    adapters:
-      | Record<string, NativeAdapter<object> | undefined>
+    controlledEntries:
+      | readonly (readonly [string, ControlledPropertyAdapter])[]
       | undefined,
     scope: ReactiveScope,
-    phase: NativePropertyPhase,
-  ): Map<string, ControlledPropertyBinding> {
-    const bindings =
-      new Map<string, ControlledPropertyBinding>()
+  ): Map<string, ControlledPropertyBinding> | undefined {
+    if (!controlledEntries || controlledEntries.length === 0) {
+      return undefined
+    }
+    let bindings: Map<string, ControlledPropertyBinding> | undefined
 
-    for (const [property, adapter] of Object.entries(
-      adapters ?? {},
-    )) {
-      if (
-        adapter?.kind !== 'property' ||
-        !adapter.controlled ||
-        getPropertyPhase(adapter) !== phase
-      ) {
-        continue
-      }
-
+    for (let i = 0; i < controlledEntries.length; i += 1) {
+      const [property, adapter] = controlledEntries[i]!
       const controlled = adapter.controlled
       const callbackSource =
         props[controlled.changeProperty]
@@ -1277,7 +1458,7 @@ export class RendererPropertyService {
             })
           },
         )
-        bindings.set(property, binding)
+        ;(bindings ??= new Map()).set(property, binding)
         runInScope(scope, () => {
           if (typeof cleanup === 'function') {
             const subscriptionId =

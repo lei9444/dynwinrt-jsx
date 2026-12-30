@@ -67,6 +67,25 @@ export interface RendererControlFlowHost {
   markListEntryReused(scope: ReactiveScope): void
 }
 
+function collectEntryNodes<Item>(
+  entries: readonly ListEntry<Item>[],
+): unknown[] {
+  const result: unknown[] = []
+  for (let i = 0; i < entries.length; i += 1) {
+    const nodes = entries[i]!.nodes
+    const length = nodes.length
+    if (length === 1) {
+      result.push(nodes[0])
+    }
+    else if (length > 1) {
+      for (let j = 0; j < length; j += 1) {
+        result.push(nodes[j])
+      }
+    }
+  }
+  return result
+}
+
 export class RendererControlFlowService {
   constructor(
     private readonly options: ChildAdapterOptions,
@@ -480,9 +499,7 @@ export class RendererControlFlowService {
           record.setNodes(fallback.nodes)
         }
         else {
-          record.setNodes(
-            entries.flatMap((entry) => [...entry.nodes]),
-          )
+          record.setNodes(collectEntryNodes(entries))
         }
       }
       if (propagateSynchronizationErrors) {
@@ -607,13 +624,20 @@ export class RendererControlFlowService {
             const previous = oldEntries.get(key)
             if (previous) {
               oldEntries.delete(key)
-              reusedUpdates.push({
-                entry: previous,
-                previousItem: previous.item.peek(),
-                nextItem: item,
-                previousIndex: previous.index.peek(),
-                nextIndex: index,
-              })
+              const previousItem = previous.item.peek()
+              const previousIndex = previous.index.peek()
+              if (
+                !Object.is(previousItem, item) ||
+                previousIndex !== index
+              ) {
+                reusedUpdates.push({
+                  entry: previous,
+                  previousItem,
+                  nextItem: item,
+                  previousIndex,
+                  nextIndex: index,
+                })
+              }
               this.host.markListEntryReused(scope)
               nextEntries.push(previous)
               return
@@ -709,7 +733,7 @@ export class RendererControlFlowService {
           cleanupError ??= restoreReusedSignals()
           const restoredNodes = fallback
             ? fallback.nodes
-            : entries.flatMap((entry) => [...entry.nodes])
+            : collectEntryNodes(entries)
           const restoredNodesMatchPrevious =
             restoredNodes.length ===
               previousRecordNodes.length &&
@@ -760,16 +784,14 @@ export class RendererControlFlowService {
         for (const entry of entries) {
           entry.active = true
         }
-        const nextEntrySet = new Set(entries)
-        const removedEntries = previousEntries.filter(
-          (entry) => !nextEntrySet.has(entry),
-        )
-        const removedEntryCleanup =
-          disposeEntries(removedEntries)
-        cleanupError ??= removedEntryCleanup.error
-        retiredEntries.push(
-          ...removedEntryCleanup.retained,
-        )
+        if (oldEntries.size > 0) {
+          const removedEntryCleanup =
+            disposeEntries(oldEntries.values())
+          cleanupError ??= removedEntryCleanup.error
+          retiredEntries.push(
+            ...removedEntryCleanup.retained,
+          )
+        }
         if (
           previousFallback &&
           previousFallback !== fallback
