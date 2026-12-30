@@ -713,3 +713,120 @@ test('ejectBindings handles Prettier-formatted main.js with semicolons and trail
   assert.doesNotMatch(updatedMain, /dynwinrt-jsx-winui/)
   assert.doesNotMatch(updatedMain, /bootstrap:\s*winAppSdk/)
 })
+
+test('defineWinUIHost uses runtime.findWinappsdkBootstrapDll before downloading and respects packaged isolation', async (t) => {
+  const directory = makeTempDir(t, 'dynwinrt-host-rt-discover-')
+  const cacheDir = makeTempDir(t, 'dynwinrt-host-rt-cache-')
+  const discoveredDll = path.join(directory, 'external-winapp', BOOTSTRAP_DLL_FILENAME)
+  fs.mkdirSync(path.dirname(discoveredDll), { recursive: true })
+  fs.writeFileSync(discoveredDll, 'MZ-discovered-by-dynwinrt')
+
+  const discoveryCalls = []
+  let enteredOptions = null
+  let fetchCalls = 0
+  const host = defineWinUIHost({
+    rootDirectory: directory,
+    workerPath: path.join(__dirname, 'fixtures', 'host-stateless-worker.js'),
+    runtime: {
+      findWinappsdkBootstrapDll(options) {
+        discoveryCalls.push(options)
+        return discoveredDll
+      },
+      enterWinappsdk(options) {
+        enteredOptions = options
+        return { disposed: false, shutdown() { this.disposed = true } }
+      },
+    },
+    bootstrap: {
+      major: 2,
+      minor: 3,
+      cacheDirectory: cacheDir,
+      fetch: async () => {
+        fetchCalls += 1
+        throw new Error('must not download when runtime discovery finds Bootstrap.dll')
+      },
+    },
+    logger: { log() {}, warn() {}, error() {} },
+  })
+
+  assert.equal(await host.run(), 0)
+  assert.equal(fetchCalls, 0)
+  assert.equal(discoveryCalls.length, 1)
+  assert.equal(discoveryCalls[0].major, 2)
+  assert.equal(discoveryCalls[0].minor, 3)
+  assert.deepEqual(discoveryCalls[0].searchRoots, [directory])
+  assert.equal(enteredOptions.bootstrapDllPath, discoveredDll)
+
+  // Verify findCachedWindowsAppSdkBootstrap skips runtime discovery when includeGlobalCache is false.
+  let skippedCalls = 0
+  const packagedHit = findCachedWindowsAppSdkBootstrap({
+    rootDirectory: directory,
+    cacheDirectory: cacheDir,
+    includeGlobalCache: false,
+    findRuntimeBootstrapDll() {
+      skippedCalls += 1
+      return discoveredDll
+    },
+  })
+  assert.equal(packagedHit, null)
+  assert.equal(skippedCalls, 0)
+
+  // SHA-256 mismatch or error from ambient runtime discovery must fall back to Tier 4 download.
+  const pinnedPayload = Buffer.from('MZ-pinned-tier4')
+  const arch = process.arch === 'arm64' ? 'arm64' : 'x64'
+  const pinnedNupkg = buildZipArchive([
+    {
+      name: `runtimes/win-${arch}/native/${BOOTSTRAP_DLL_FILENAME}`,
+      data: pinnedPayload,
+      compress: false,
+    },
+  ])
+  const pinnedHash = crypto.createHash('sha256').update(pinnedPayload).digest('hex')
+  const tier4CacheDir = makeTempDir(t, 'dynwinrt-host-rt-tier4-')
+  let fallbackFetches = 0
+  const fallbackResult = await resolveWindowsAppSdkBootstrap({
+    rootDirectory: directory,
+    cacheDirectory: tier4CacheDir,
+    expectedSha256: pinnedHash,
+    logger: { log() {}, warn() {} },
+    findRuntimeBootstrapDll() {
+      return discoveredDll
+    },
+    fetch: async () => {
+      fallbackFetches += 1
+      return {
+        ok: true,
+        status: 200,
+        async arrayBuffer() {
+          return pinnedNupkg.buffer.slice(
+            pinnedNupkg.byteOffset,
+            pinnedNupkg.byteOffset + pinnedNupkg.byteLength,
+          )
+        },
+      }
+    },
+  })
+  assert.equal(fallbackResult.source, 'downloaded')
+  assert.equal(fallbackFetches, 1)
+
+  const throwCacheDir = makeTempDir(t, 'dynwinrt-host-rt-throw-')
+  const recovered = await resolveWindowsAppSdkBootstrap({
+    rootDirectory: directory,
+    cacheDirectory: throwCacheDir,
+    logger: { log() {}, warn() {} },
+    findRuntimeBootstrapDll() {
+      throw new Error('simulated EIO during scan')
+    },
+    fetch: async () => ({
+      ok: true,
+      status: 200,
+      async arrayBuffer() {
+        return pinnedNupkg.buffer.slice(
+          pinnedNupkg.byteOffset,
+          pinnedNupkg.byteOffset + pinnedNupkg.byteLength,
+        )
+      },
+    }),
+  })
+  assert.equal(recovered.source, 'downloaded')
+})

@@ -1596,9 +1596,24 @@
           "signature": "import(\"<repo>/src/runtime/diagnostics\").DiagnosticSnapshotEvent"
         },
         {
+          "name": "DynWinRTBootstrapDiscoveryOptions",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/dynwinrt-loader\").DynWinRTBootstrapDiscoveryOptions"
+        },
+        {
+          "name": "DynWinRTErrorInfo",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/dynwinrt-loader\").DynWinRTErrorInfo"
+        },
+        {
           "name": "DynWinRTRuntime",
           "kind": "interface",
           "signature": "import(\"<repo>/src/renderer/dynwinrt-loader\").DynWinRTRuntime"
+        },
+        {
+          "name": "DynWinRTRuntimeDiagnostics",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/dynwinrt-loader\").DynWinRTRuntimeDiagnostics"
         },
         {
           "name": "extractBootstrapDllFromNupkg",
@@ -2461,9 +2476,24 @@
           "signature": "import(\"<repo>/src/core/vnode\").DynamicNode"
         },
         {
+          "name": "DynWinRTBootstrapDiscoveryOptions",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/dynwinrt-loader\").DynWinRTBootstrapDiscoveryOptions"
+        },
+        {
+          "name": "DynWinRTErrorInfo",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/dynwinrt-loader\").DynWinRTErrorInfo"
+        },
+        {
           "name": "DynWinRTRuntime",
           "kind": "interface",
           "signature": "import(\"<repo>/src/renderer/dynwinrt-loader\").DynWinRTRuntime"
+        },
+        {
+          "name": "DynWinRTRuntimeDiagnostics",
+          "kind": "interface",
+          "signature": "import(\"<repo>/src/renderer/dynwinrt-loader\").DynWinRTRuntimeDiagnostics"
         },
         {
           "name": "ErrorBoundaryNode",
@@ -3784,7 +3814,7 @@
     },
     {
       "file": "host.d.ts",
-      "sha256": "3f9158e77329c0235901a8e39ef0e37882dc44f8a367d17e9f58339e585d44cf"
+      "sha256": "1b065c6461d6cd54a750e464d833fb447997fb233958310109f66d155c064122"
     },
     {
       "file": "index.d.ts",
@@ -3800,7 +3830,7 @@
     },
     {
       "file": "native.d.ts",
-      "sha256": "27905561b3e1d19a4a482a690497d8af4800b8f23ee53de6f156aeb2c353e21c"
+      "sha256": "6d8b7f94342b933d466ee3b8c4ed4d4adf9fe71737d2d86a01fc7acff7338aff"
     },
     {
       "file": "renderer/adapters.d.ts",
@@ -3808,7 +3838,7 @@
     },
     {
       "file": "renderer/dynwinrt-loader.d.ts",
-      "sha256": "ee131d9e1963ffc1073fcc4827cebed0b06f90c49e2e01360b25ac9f44ad4471"
+      "sha256": "11bacaf0ef3e7e9f334970d1b4dd712887716c151bf0897d0379fb90b244c727"
     },
     {
       "file": "renderer/hot.d.ts",
@@ -3852,7 +3882,7 @@
     },
     {
       "file": "runtime/bootstrap-cache.d.ts",
-      "sha256": "3e90412eeac607de40f6aebd420da587ecf46b7647f85e3554bd279cd8493460"
+      "sha256": "e4baf47a979fbd2f9fef5ffb6ca12cd74d8cb7e38899dd2465fd65f4d8f0e558"
     },
     {
       "file": "runtime/bridge.d.ts",
@@ -3872,7 +3902,7 @@
     },
     {
       "file": "runtime/diagnostics.d.ts",
-      "sha256": "bf9dd49384ee1d7dbb2a726230312b0faa7299cf0410a11914d9e7bd8e65f0d5"
+      "sha256": "c23cbe36496eb17b26e9a44e81037acf8def17ec0c23fad40f67d756a36ebaa7"
     },
     {
       "file": "runtime/heartbeat.d.ts",

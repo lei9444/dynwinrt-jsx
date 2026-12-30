@@ -145,6 +145,10 @@ export interface DiagnosticErrorDescription {
   readonly stack?: string
   readonly code?: string | number
   readonly hresult?: number
+  readonly hresultHex?: string
+  readonly win32Error?: number
+  readonly surface?: string
+  readonly retryable?: boolean
   readonly aggregateErrorNames?: readonly string[]
 }
 
@@ -441,6 +445,66 @@ function readOwnErrorValue(
     : undefined
 }
 
+const diagnosticErrorSurfaces = new Set([
+  'winrt',
+  'com',
+  'win32',
+  'unknown',
+])
+const hresultHexPattern = /^0x[0-9a-fA-F]{8}$/
+
+function isValidWin32Error(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 0xffffffff
+  )
+}
+
+function isValidHresult(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= -0x80000000 &&
+    value <= 0xffffffff
+  )
+}
+
+function isValidHresultHex(value: unknown): value is string {
+  return (
+    typeof value === 'string' && hresultHexPattern.test(value)
+  )
+}
+
+function isValidDiagnosticSurface(
+  value: unknown,
+): value is string {
+  return (
+    typeof value === 'string' &&
+    diagnosticErrorSurfaces.has(value)
+  )
+}
+
+function readOwnErrorBoolean(
+  error: unknown,
+  key: string,
+): boolean | undefined {
+  if (
+    (typeof error !== 'object' || error === null) &&
+    typeof error !== 'function'
+  ) {
+    return undefined
+  }
+  const descriptor = Object.getOwnPropertyDescriptor(error, key)
+  if (!descriptor || !('value' in descriptor)) {
+    return undefined
+  }
+  return typeof descriptor.value === 'boolean'
+    ? descriptor.value
+    : undefined
+}
+
 export function describeDiagnosticError(
   error: unknown,
   detail: DiagnosticErrorDetail = 'name',
@@ -456,19 +520,55 @@ export function describeDiagnosticError(
     stack?: string
     code?: string | number
     hresult?: number
+    hresultHex?: string
+    win32Error?: number
+    surface?: string
+    retryable?: boolean
     aggregateErrorNames?: readonly string[]
   } = {
     name: errorName(error),
   }
-  const code = readOwnErrorValue(error, 'code')
+  const dynwinrtCode = readOwnErrorValue(error, 'dynwinrtCode')
+  const validDynwinrtCode =
+    typeof dynwinrtCode === 'string' &&
+    dynwinrtCode.trim().length > 0
+      ? dynwinrtCode
+      : undefined
+  const fallbackCode = readOwnErrorValue(error, 'code')
+  const code =
+    validDynwinrtCode ??
+    (typeof fallbackCode === 'number'
+      ? Number.isFinite(fallbackCode)
+        ? fallbackCode
+        : undefined
+      : fallbackCode)
   if (code !== undefined) {
     description.code = code
   }
   const hresult =
     readOwnErrorValue(error, 'hresult') ??
     readOwnErrorValue(error, 'hResult')
-  if (typeof hresult === 'number') {
+  if (isValidHresult(hresult)) {
     description.hresult = hresult
+  }
+  const hresultHex = readOwnErrorValue(error, 'hresultHex')
+  if (isValidHresultHex(hresultHex)) {
+    description.hresultHex = hresultHex
+  }
+  const win32Error = readOwnErrorValue(error, 'win32Error')
+  if (isValidWin32Error(win32Error)) {
+    description.win32Error = win32Error
+  }
+  const surface = readOwnErrorValue(error, 'surface')
+  if (
+    validDynwinrtCode !== undefined &&
+    isValidDiagnosticSurface(surface)
+  ) {
+    description.surface = surface
+  }
+  const retryable = readOwnErrorBoolean(error, 'retryable')
+  if (retryable !== undefined) {
+    description.retryable = retryable
   }
   if (error instanceof AggregateError) {
     description.aggregateErrorNames =
@@ -956,7 +1056,23 @@ export function isDiagnosticProtocolRecord(
         ) &&
         (
           error.hresult === undefined ||
-          typeof error.hresult === 'number'
+          isValidHresult(error.hresult)
+        ) &&
+        (
+          error.hresultHex === undefined ||
+          isValidHresultHex(error.hresultHex)
+        ) &&
+        (
+          error.win32Error === undefined ||
+          isValidWin32Error(error.win32Error)
+        ) &&
+        (
+          error.surface === undefined ||
+          isValidDiagnosticSurface(error.surface)
+        ) &&
+        (
+          error.retryable === undefined ||
+          typeof error.retryable === 'boolean'
         ) &&
         (
           error.aggregateErrorNames === undefined ||

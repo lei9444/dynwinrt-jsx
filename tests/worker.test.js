@@ -3043,6 +3043,134 @@ test('defineWinUIApp uses explicit runtime for enterRoApartment and sameWinrtObj
   ])
 })
 
+test('defineWinUIApp emits dynwinrt runtime-final diagnostics when runtime.getRuntimeDiagnostics is available', async () => {
+  const harness = createDefinedAppHarness()
+  const records = []
+  const diagnostics = createDiagnosticChannel({
+    source: 'worker-test',
+    onRecord: (record) => records.push(record),
+  })
+  const runtimeSnapshot = {
+    thread: {
+      managedApartmentDepth: 0,
+      manualWinrtApartmentDepth: 0,
+      manualComApartmentDepth: 0,
+      apartmentOwnersLive: 0,
+      activeProjectedScopes: 0,
+      cachedActivationFactories: 2,
+    },
+    winrt: {
+      values: 2,
+      structs: 0,
+      arrays: 0,
+      delegates: 0,
+      eventTokens: 1,
+      asyncOperations: 1,
+      asyncPendingWaits: 0,
+      memoryBufferPins: 0,
+    },
+    com: {
+      values: 1,
+      references: 0,
+      variants: 0,
+      safeArrays: 0,
+      allocations: 0,
+      sinks: 0,
+      pendingCompletions: 0,
+    },
+    win32: {
+      resources: 1,
+      allocations: 0,
+      pendingIo: 0,
+      messageWindows: 0,
+      callbacks: 0,
+    },
+  }
+  let snapshotCalledAfterApartmentDispose = false
+  let apartmentDisposed = false
+
+  const app = defineWinUIApp({
+    bindings: harness.bindings,
+    diagnostics,
+    runtime: {
+      enterRoApartment() {
+        return {
+          dispose() {
+            apartmentDisposed = true
+          },
+        }
+      },
+      getRuntimeDiagnostics() {
+        snapshotCalledAfterApartmentDispose = apartmentDisposed
+        return runtimeSnapshot
+      },
+    },
+    mount() {
+      return {
+        child: null,
+        afterActivate({ window }) {
+          window.close()
+        },
+      }
+    },
+    onError(error) {
+      throw error
+    },
+  })
+
+  assert.equal(await app.run(), 0)
+  assert.equal(snapshotCalledAfterApartmentDispose, true)
+  const ownershipRecord = records.find(
+    (record) =>
+      record.kind === 'ownership' &&
+      record.payload.owner === 'dynwinrt' &&
+      record.payload.resource === 'runtime',
+  )
+  assert.ok(ownershipRecord)
+  // winrt.values (2) already overlaps with eventTokens (1) and asyncOperations (1); plus com.values (1) + win32.resources (1) = 4.
+  assert.equal(ownershipRecord.payload.activeCount, 4)
+  assert.equal(ownershipRecord.payload.counts.winrtValues, 2)
+  assert.equal(ownershipRecord.payload.counts.comValues, 1)
+  assert.equal(ownershipRecord.payload.counts.win32Resources, 1)
+  const snapshotRecord = records.find(
+    (record) =>
+      record.kind === 'snapshot' &&
+      record.payload.name === 'runtime-final',
+  )
+  assert.ok(snapshotRecord)
+  assert.deepEqual(snapshotRecord.payload.data, runtimeSnapshot)
+
+  // Disabled ownership & snapshot kinds must not invoke getRuntimeDiagnostics().
+  let disabledDiagCalls = 0
+  const disabledApp = defineWinUIApp({
+    bindings: createDefinedAppHarness().bindings,
+    diagnostics: createDiagnosticChannel({
+      source: 'worker-test',
+      isEnabled: (kind) => kind === 'lifecycle' || kind === 'error',
+      onRecord() {},
+    }),
+    runtime: {
+      getRuntimeDiagnostics() {
+        disabledDiagCalls += 1
+        return runtimeSnapshot
+      },
+    },
+    mount() {
+      return {
+        child: null,
+        afterActivate({ window }) {
+          window.close()
+        },
+      }
+    },
+    onError(error) {
+      throw error
+    },
+  })
+  assert.equal(await disabledApp.run(), 0)
+  assert.equal(disabledDiagCalls, 0)
+})
+
 test('window close FSM completes root teardown when Closed retry runs synchronously inside dispatcherQueue.tryEnqueue', () => {
   const releases = []
   let closing

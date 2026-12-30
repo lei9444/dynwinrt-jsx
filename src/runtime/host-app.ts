@@ -339,6 +339,36 @@ async function initializeWindowsAppSdk(
   const minor = options.minor ?? DEFAULT_WINAPPSDK_MINOR
   const isPackaged =
     process.env.DYNWINRT_JSX_PACKAGED === '1'
+  let discoveryRuntime: DynWinRTRuntime | undefined
+  let discoveryAttempted = false
+  const findRuntimeBootstrapDll = (discoveryOptions: {
+    readonly major: number
+    readonly minor: number
+    readonly arch: 'x64' | 'arm64'
+    readonly searchRoots?: readonly string[]
+  }): string | null => {
+    if (!discoveryAttempted) {
+      discoveryAttempted = true
+      try {
+        discoveryRuntime = resolveDynWinRTRuntime(
+          explicitRuntime,
+          rootDirectory,
+        )
+      }
+      catch {
+        discoveryRuntime = undefined
+      }
+    }
+    if (
+      typeof discoveryRuntime?.findWinappsdkBootstrapDll !==
+      'function'
+    ) {
+      return null
+    }
+    return discoveryRuntime.findWinappsdkBootstrapDll(
+      discoveryOptions,
+    )
+  }
   const resolutionOptions = {
     rootDirectory,
     dllPath: options.dllPath,
@@ -365,17 +395,17 @@ async function initializeWindowsAppSdk(
     }
   }
   else {
-    resolved = await resolveWindowsAppSdkBootstrap(
-      resolutionOptions,
-    )
+    resolved = await resolveWindowsAppSdkBootstrap({
+      ...resolutionOptions,
+      findRuntimeBootstrapDll,
+    })
   }
   if (isCancelled()) {
     return null
   }
-  const dynwinrt = resolveDynWinRTRuntime(
-    explicitRuntime,
-    rootDirectory,
-  )
+  const dynwinrt =
+    discoveryRuntime ??
+    resolveDynWinRTRuntime(explicitRuntime, rootDirectory)
   if (typeof dynwinrt.enterWinappsdk !== 'function') {
     throw new TypeError(
       'WinUI Host bootstrap requires a Wave 6 @microsoft/dynwinrt runtime exporting enterWinappsdk().',

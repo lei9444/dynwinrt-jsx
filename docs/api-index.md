@@ -267,47 +267,47 @@ Source: `src/host.ts`
 
 | Symbol | Kind | Signature | Defined at |
 |---|---|---|---|
-| `assertRendererIdle` | function | `(diagnostics: import("<repo>/src/diagnostics").RendererDiagnostics, label?: string): void` | `src/runtime/diagnostics.ts:1025` |
+| `assertRendererIdle` | function | `(diagnostics: import("<repo>/src/diagnostics").RendererDiagnostics, label?: string): void` | `src/runtime/diagnostics.ts:1141` |
 | `assertRendererInspectionIdle` | function | `(snapshot: import("<repo>/src/diagnostics").RendererInspectionSnapshot, label?: string): void` | `src/runtime/diagnostic-evidence.ts:270` |
 | `AvailableCapability` | interface | `import("<repo>/src/runtime/capability").AvailableCapability<Value, Details>` | `src/runtime/capability.ts:1` |
-| `BOOTSTRAP_DLL_FILENAME` | value | `"Microsoft.WindowsAppRuntime.Bootstrap.dll"` | `src/runtime/bootstrap-cache.ts:72` |
+| `BOOTSTRAP_DLL_FILENAME` | value | `"Microsoft.WindowsAppRuntime.Bootstrap.dll"` | `src/runtime/bootstrap-cache.ts:79` |
 | `Capability` | type | `import("<repo>/src/runtime/capability").Capability<Value, Details>` | `src/runtime/capability.ts:18` |
 | `capabilityAvailable` | function | `<Value>(value: Value): import("<repo>/src/runtime/capability").AvailableCapability<Value> \| <Value, Details>(value: Value, details: Details): import("<repo>/src/runtime/capability").AvailableCapability<Value, Details>` | `src/runtime/capability.ts:25` |
 | `capabilityUnavailable` | function | `(reason: string): import("<repo>/src/runtime/capability").UnavailableCapability \| <Details>(reason: string, details: Details): import("<repo>/src/runtime/capability").UnavailableCapability<Details>` | `src/runtime/capability.ts:43` |
 | `createDiagnosticBuffer` | function | `(options?: import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBufferOptions): import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBuffer` | `src/runtime/diagnostic-evidence.ts:123` |
-| `createDiagnosticChannel` | function | `(options: import("<repo>/src/runtime/diagnostics").DiagnosticChannelOptions): import("<repo>/src/runtime/diagnostics").DiagnosticChannel` | `src/runtime/diagnostics.ts:513` |
+| `createDiagnosticChannel` | function | `(options: import("<repo>/src/runtime/diagnostics").DiagnosticChannelOptions): import("<repo>/src/runtime/diagnostics").DiagnosticChannel` | `src/runtime/diagnostics.ts:613` |
 | `createDiagnosticEvidenceBundle` | function | `(options: import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundleOptions): import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundle` | `src/runtime/diagnostic-evidence.ts:282` |
-| `createDiagnosticRecord` | function | `(source: string, event: string, details?: Readonly<Record<string, unknown>>, level?: import("<repo>/src/runtime/diagnostics").DiagnosticLevel): import("<repo>/src/runtime/diagnostics").DiagnosticRecord` | `src/runtime/diagnostics.ts:995` |
+| `createDiagnosticRecord` | function | `(source: string, event: string, details?: Readonly<Record<string, unknown>>, level?: import("<repo>/src/runtime/diagnostics").DiagnosticLevel): import("<repo>/src/runtime/diagnostics").DiagnosticRecord` | `src/runtime/diagnostics.ts:1111` |
 | `createHotReloadController` | function | `(options: import("<repo>/src/runtime/worker-host").HotReloadControllerOptions): import("<repo>/src/runtime/worker-host").HotReloadController` | `src/runtime/worker-host.ts:800` |
 | `createJsonStateStore` | function | `<State>(options: import("<repo>/src/runtime/persistence").JsonStateStoreOptions<State>): import("<repo>/src/runtime/persistence").JsonStateStore<State>` | `src/runtime/persistence.ts:44` |
 | `createMessageTransport` | function | `(endpoint: import("<repo>/src/runtime/bridge").MessageEndpoint): import("<repo>/src/runtime/bridge").MessageTransport` | `src/runtime/bridge.ts:32` |
 | `createRendererHeartbeatController` | function | `(options: import("<repo>/src/runtime/worker-host").RendererHeartbeatOptions): import("<repo>/src/runtime/worker-host").RendererHeartbeatController` | `src/runtime/worker-host.ts:639` |
 | `createRendererHeartbeatMonitor` | function | `(options?: import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitorOptions): import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitor` | `src/runtime/heartbeat.ts:186` |
 | `createRendererHeartbeatSharedState` | function | `(): SharedArrayBuffer` | `src/runtime/heartbeat.ts:23` |
-| `createRendererOwnershipCounts` | function | `(snapshot: import("<repo>/src/diagnostics").RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostics").RendererOwnershipCounts` | `src/runtime/diagnostics.ts:486` |
+| `createRendererOwnershipCounts` | function | `(snapshot: import("<repo>/src/diagnostics").RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostics").RendererOwnershipCounts` | `src/runtime/diagnostics.ts:586` |
 | `createStateBridge` | function | `<State, Patch = never, Command = never, Event = never>(transport: import("<repo>/src/runtime/bridge").MessageTransport, options: import("<repo>/src/runtime/bridge").StateBridgeOptions<State, Patch, Command, Event>): imp…` | `src/runtime/bridge.ts:286` |
 | `createWinUIAsyncCleanup` | function | `(cleanups: readonly import("<repo>/src/runtime/cleanup").WinUIAsyncCleanup[], label?: string): () => Promise<void>` | `src/runtime/cleanup.ts:88` |
 | `createWinUICleanup` | function | `(cleanups: readonly import("<repo>/src/runtime/cleanup").WinUICleanup[], label?: string): import("<repo>/src/runtime/cleanup").WinUICleanup` | `src/runtime/cleanup.ts:42` |
 | `createWinUIWorkerRuntime` | function | `<State, Extra extends object = Record<string, never>, Patch = never, Command = never, Event = never>(options: import("<repo>/src/runtime/worker-session").CreateWinUIWorkerRuntimeOptions<State, Patch, Command, Event>): i…` | `src/runtime/worker-host.ts:902` |
 | `CreateWinUIWorkerRuntimeOptions` | interface | `import("<repo>/src/runtime/worker-session").CreateWinUIWorkerRuntimeOptions<State, Patch, Command, Event>` | `src/runtime/worker-session.ts:220` |
-| `DEFAULT_NUGET_FLAT_CONTAINER_URL` | value | `"https://api.nuget.org/v3-flatcontainer"` | `src/runtime/bootstrap-cache.ts:70` |
-| `DEFAULT_WINAPPSDK_BOOTSTRAP_PACKAGE` | value | `"Microsoft.WindowsAppSDK.Foundation"` | `src/runtime/bootstrap-cache.ts:67` |
-| `DEFAULT_WINAPPSDK_BOOTSTRAP_VERSION` | value | `"2.1.0"` | `src/runtime/bootstrap-cache.ts:69` |
-| `DEFAULT_WINAPPSDK_MAJOR` | value | `2` | `src/runtime/bootstrap-cache.ts:65` |
-| `DEFAULT_WINAPPSDK_MINOR` | value | `2` | `src/runtime/bootstrap-cache.ts:66` |
+| `DEFAULT_NUGET_FLAT_CONTAINER_URL` | value | `"https://api.nuget.org/v3-flatcontainer"` | `src/runtime/bootstrap-cache.ts:77` |
+| `DEFAULT_WINAPPSDK_BOOTSTRAP_PACKAGE` | value | `"Microsoft.WindowsAppSDK.Foundation"` | `src/runtime/bootstrap-cache.ts:74` |
+| `DEFAULT_WINAPPSDK_BOOTSTRAP_VERSION` | value | `"2.1.0"` | `src/runtime/bootstrap-cache.ts:76` |
+| `DEFAULT_WINAPPSDK_MAJOR` | value | `2` | `src/runtime/bootstrap-cache.ts:72` |
+| `DEFAULT_WINAPPSDK_MINOR` | value | `2` | `src/runtime/bootstrap-cache.ts:73` |
 | `DefinedWinUIHost` | interface | `import("<repo>/src/runtime/host-app").DefinedWinUIHost<State, Patch, Command, Event>` | `src/runtime/host-app.ts:265` |
-| `defineWinUIHost` | function | `<State = unknown, PersistedState = unknown, Patch = never, Command = never, Event = never>(options: import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>): import("<r…` | `src/runtime/host-app.ts:422` |
+| `defineWinUIHost` | function | `<State = unknown, PersistedState = unknown, Patch = never, Command = never, Event = never>(options: import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>): import("<r…` | `src/runtime/host-app.ts:452` |
 | `DefineWinUIHostOptions` | interface | `import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>` | `src/runtime/host-app.ts:230` |
-| `describeDiagnosticError` | function | `(error: unknown, detail?: import("<repo>/src/runtime/diagnostics").DiagnosticErrorDetail): import("<repo>/src/runtime/diagnostics").DiagnosticErrorDescription` | `src/runtime/diagnostics.ts:444` |
+| `describeDiagnosticError` | function | `(error: unknown, detail?: import("<repo>/src/runtime/diagnostics").DiagnosticErrorDetail): import("<repo>/src/runtime/diagnostics").DiagnosticErrorDescription` | `src/runtime/diagnostics.ts:508` |
 | `DiagnosticBuffer` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBuffer` | `src/runtime/diagnostic-evidence.ts:35` |
 | `DiagnosticBufferOptions` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBufferOptions` | `src/runtime/diagnostic-evidence.ts:21` |
 | `DiagnosticBufferSnapshot` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBufferSnapshot` | `src/runtime/diagnostic-evidence.ts:26` |
-| `DiagnosticChannel` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticChannel` | `src/runtime/diagnostics.ts:218` |
-| `DiagnosticChannelOptions` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticChannelOptions` | `src/runtime/diagnostics.ts:209` |
+| `DiagnosticChannel` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticChannel` | `src/runtime/diagnostics.ts:222` |
+| `DiagnosticChannelOptions` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticChannelOptions` | `src/runtime/diagnostics.ts:213` |
 | `DiagnosticErrorDescription` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticErrorDescription` | `src/runtime/diagnostics.ts:142` |
 | `DiagnosticErrorDetail` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticErrorDetail` | `src/runtime/diagnostics.ts:137` |
-| `DiagnosticErrorEvent` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticErrorEvent` | `src/runtime/diagnostics.ts:151` |
-| `DiagnosticErrorInput` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticErrorInput` | `src/runtime/diagnostics.ts:159` |
+| `DiagnosticErrorEvent` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticErrorEvent` | `src/runtime/diagnostics.ts:155` |
+| `DiagnosticErrorInput` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticErrorInput` | `src/runtime/diagnostics.ts:163` |
 | `DiagnosticEvidenceBundle` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundle` | `src/runtime/diagnostic-evidence.ts:86` |
 | `DiagnosticEvidenceBundleOptions` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundleOptions` | `src/runtime/diagnostic-evidence.ts:77` |
 | `diagnosticEvidenceProtocolName` | value | `"dynwinrt-jsx.evidence"` | `src/runtime/diagnostic-evidence.ts:17` |
@@ -320,11 +320,11 @@ Source: `src/host.ts`
 | `DiagnosticNativeOwnership` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticNativeOwnership` | `src/runtime/diagnostics.ts:90` |
 | `DiagnosticOwnershipAction` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticOwnershipAction` | `src/runtime/diagnostics.ts:95` |
 | `DiagnosticOwnershipEvent` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticOwnershipEvent` | `src/runtime/diagnostics.ts:101` |
-| `DiagnosticProtocolEnvelope` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolEnvelope<Kind, Payload>` | `src/runtime/diagnostics.ts:181` |
+| `DiagnosticProtocolEnvelope` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolEnvelope<Kind, Payload>` | `src/runtime/diagnostics.ts:185` |
 | `DiagnosticProtocolKind` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolKind` | `src/runtime/diagnostics.ts:26` |
 | `diagnosticProtocolName` | value | `"dynwinrt-jsx.diagnostics"` | `src/runtime/diagnostics.ts:22` |
-| `DiagnosticProtocolRecord` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord` | `src/runtime/diagnostics.ts:202` |
-| `DiagnosticProtocolRecordFor` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecordFor<Kind>` | `src/runtime/diagnostics.ts:195` |
+| `DiagnosticProtocolRecord` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord` | `src/runtime/diagnostics.ts:206` |
+| `DiagnosticProtocolRecordFor` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecordFor<Kind>` | `src/runtime/diagnostics.ts:199` |
 | `DiagnosticProtocolRecordSummary` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticProtocolRecordSummary` | `src/runtime/diagnostic-evidence.ts:47` |
 | `diagnosticProtocolVersion` | value | `1` | `src/runtime/diagnostics.ts:24` |
 | `DiagnosticRecord` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticRecord` | `src/runtime/diagnostics.ts:14` |
@@ -333,30 +333,33 @@ Source: `src/host.ts`
 | `DiagnosticRoutePhase` | type | `import("<repo>/src/core/router").RouterTransitionPhase` | `src/runtime/diagnostics.ts:129` |
 | `DiagnosticRouteSmokeResult` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticRouteSmokeResult` | `src/runtime/diagnostic-evidence.ts:63` |
 | `DiagnosticRouteTrigger` | type | `import("<repo>/src/core/router").RouterTransitionTrigger` | `src/runtime/diagnostics.ts:133` |
-| `DiagnosticSnapshotEvent` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticSnapshotEvent` | `src/runtime/diagnostics.ts:168` |
-| `DynWinRTRuntime` | interface | `import("<repo>/src/renderer/dynwinrt-loader").DynWinRTRuntime` | `src/renderer/dynwinrt-loader.ts:46` |
-| `extractBootstrapDllFromNupkg` | function | `(nupkgBytes: Uint8Array, arch: import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapArch): { readonly entryName: string; readonly bytes: Uint8Array; } \| null` | `src/runtime/bootstrap-cache.ts:403` |
-| `findCachedWindowsAppSdkBootstrap` | function | `(options?: import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResolutionOptions): import("<repo>/src/runtime/bootstrap-cache").ResolvedWinAppSdkBootstrap \| null` | `src/runtime/bootstrap-cache.ts:552` |
+| `DiagnosticSnapshotEvent` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticSnapshotEvent` | `src/runtime/diagnostics.ts:172` |
+| `DynWinRTBootstrapDiscoveryOptions` | interface | `import("<repo>/src/renderer/dynwinrt-loader").DynWinRTBootstrapDiscoveryOptions` | `src/renderer/dynwinrt-loader.ts:46` |
+| `DynWinRTErrorInfo` | interface | `import("<repo>/src/renderer/dynwinrt-loader").DynWinRTErrorInfo` | `src/renderer/dynwinrt-loader.ts:90` |
+| `DynWinRTRuntime` | interface | `import("<repo>/src/renderer/dynwinrt-loader").DynWinRTRuntime` | `src/renderer/dynwinrt-loader.ts:101` |
+| `DynWinRTRuntimeDiagnostics` | interface | `import("<repo>/src/renderer/dynwinrt-loader").DynWinRTRuntimeDiagnostics` | `src/renderer/dynwinrt-loader.ts:53` |
+| `extractBootstrapDllFromNupkg` | function | `(nupkgBytes: Uint8Array, arch: import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapArch): { readonly entryName: string; readonly bytes: Uint8Array; } \| null` | `src/runtime/bootstrap-cache.ts:410` |
+| `findCachedWindowsAppSdkBootstrap` | function | `(options?: import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResolutionOptions): import("<repo>/src/runtime/bootstrap-cache").ResolvedWinAppSdkBootstrap \| null` | `src/runtime/bootstrap-cache.ts:559` |
 | `formatDiagnosticEvidenceBundle` | function | `(evidence: import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundle): string` | `src/runtime/diagnostic-evidence.ts:333` |
-| `formatDiagnosticProtocolRecord` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord): string` | `src/runtime/diagnostics.ts:989` |
+| `formatDiagnosticProtocolRecord` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord): string` | `src/runtime/diagnostics.ts:1105` |
 | `formatDiagnosticProtocolRecordSummary` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord): string` | `src/runtime/diagnostic-evidence.ts:237` |
-| `formatDiagnosticRecord` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticRecord): string` | `src/runtime/diagnostics.ts:1010` |
-| `formatRendererDiagnostics` | function | `(diagnostics: import("<repo>/src/diagnostics").RendererDiagnostics): string` | `src/runtime/diagnostics.ts:1036` |
-| `formatWindowsAppSdkBootstrapError` | function | `(error: unknown, context: { readonly major: number; readonly minor: number; readonly arch: import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapArch; readonly dllPath: string; }): Error` | `src/runtime/bootstrap-cache.ts:881` |
-| `getCachedBootstrapDllPath` | function | `(options?: { readonly major?: number; readonly minor?: number; readonly packageId?: string; readonly packageVersion?: string; readonly cacheDirectory?: string; readonly arch?: string; }): string` | `src/runtime/bootstrap-cache.ts:165` |
-| `getDefaultBootstrapCacheDirectory` | function | `(): string` | `src/runtime/bootstrap-cache.ts:151` |
+| `formatDiagnosticRecord` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticRecord): string` | `src/runtime/diagnostics.ts:1126` |
+| `formatRendererDiagnostics` | function | `(diagnostics: import("<repo>/src/diagnostics").RendererDiagnostics): string` | `src/runtime/diagnostics.ts:1152` |
+| `formatWindowsAppSdkBootstrapError` | function | `(error: unknown, context: { readonly major: number; readonly minor: number; readonly arch: import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapArch; readonly dllPath: string; }): Error` | `src/runtime/bootstrap-cache.ts:944` |
+| `getCachedBootstrapDllPath` | function | `(options?: { readonly major?: number; readonly minor?: number; readonly packageId?: string; readonly packageVersion?: string; readonly cacheDirectory?: string; readonly arch?: string; }): string` | `src/runtime/bootstrap-cache.ts:172` |
+| `getDefaultBootstrapCacheDirectory` | function | `(): string` | `src/runtime/bootstrap-cache.ts:158` |
 | `getRendererHeartbeatSharedState` | function | `(buffer: SharedArrayBuffer): BigInt64Array` | `src/runtime/heartbeat.ts:31` |
-| `getWindowsAppRuntimeWingetId` | function | `(major: number, minor: number): string` | `src/runtime/bootstrap-cache.ts:852` |
+| `getWindowsAppRuntimeWingetId` | function | `(major: number, minor: number): string` | `src/runtime/bootstrap-cache.ts:915` |
 | `hasActiveRendererInspection` | function | `(snapshot: import("<repo>/src/diagnostics").RendererInspectionSnapshot): boolean` | `src/runtime/diagnostic-evidence.ts:264` |
-| `hasActiveRendererRecords` | function | `(diagnostics: import("<repo>/src/diagnostics").RendererDiagnostics): boolean` | `src/runtime/diagnostics.ts:1016` |
+| `hasActiveRendererRecords` | function | `(diagnostics: import("<repo>/src/diagnostics").RendererDiagnostics): boolean` | `src/runtime/diagnostics.ts:1132` |
 | `HotReloadController` | interface | `import("<repo>/src/runtime/worker-host").HotReloadController` | `src/runtime/worker-host.ts:784` |
 | `HotReloadControllerOptions` | interface | `import("<repo>/src/runtime/worker-host").HotReloadControllerOptions` | `src/runtime/worker-host.ts:771` |
 | `HotReloadDispatcherQueue` | interface | `import("<repo>/src/runtime/worker-host").HotReloadDispatcherQueue` | `src/runtime/worker-host.ts:767` |
 | `HotReloadMessage` | interface | `import("<repo>/src/runtime/worker-host").HotReloadMessage` | `src/runtime/worker-host.ts:749` |
 | `HotReloadMessagePort` | interface | `import("<repo>/src/runtime/worker-host").HotReloadMessagePort` | `src/runtime/worker-host.ts:756` |
 | `installWinUIWindowLifecycle` | function | `(options: import("<repo>/src/runtime/window-lifecycle").WinUIWindowLifecycleOptions): import("<repo>/src/runtime/window-lifecycle").WinUIWindowLifecycleController` | `src/runtime/window-lifecycle.ts:172` |
-| `isDiagnosticProtocolRecord` | function | `(value: unknown): value is import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord` | `src/runtime/diagnostics.ts:790` |
-| `isMissingWindowsAppRuntimeError` | function | `(error: unknown): boolean` | `src/runtime/bootstrap-cache.ts:861` |
+| `isDiagnosticProtocolRecord` | function | `(value: unknown): value is import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord` | `src/runtime/diagnostics.ts:890` |
+| `isMissingWindowsAppRuntimeError` | function | `(error: unknown): boolean` | `src/runtime/bootstrap-cache.ts:924` |
 | `isWorkerHostStatusMessage` | function | `(value: unknown): value is import("<repo>/src/runtime/worker-protocol").WinUIHostStatusMessage` | `src/runtime/worker-protocol.ts:124` |
 | `JsonStateLoadResult` | interface | `import("<repo>/src/runtime/persistence").JsonStateLoadResult<State>` | `src/runtime/persistence.ts:26` |
 | `JsonStateStore` | interface | `import("<repo>/src/runtime/persistence").JsonStateStore<State>` | `src/runtime/persistence.ts:33` |
@@ -364,7 +367,7 @@ Source: `src/host.ts`
 | `mapCapability` | function | `<Value, Result, Details>(capability: import("<repo>/src/runtime/capability").Capability<Value, Details>, map: (value: Value) => Result): import("<repo>/src/runtime/capability").Capability<Result, Details>` | `src/runtime/capability.ts:67` |
 | `MessageEndpoint` | interface | `import("<repo>/src/runtime/bridge").MessageEndpoint` | `src/runtime/bridge.ts:13` |
 | `MessageTransport` | interface | `import("<repo>/src/runtime/bridge").MessageTransport` | `src/runtime/bridge.ts:8` |
-| `normalizeBootstrapArchitecture` | function | `(architecture?: string): import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapArch` | `src/runtime/bootstrap-cache.ts:140` |
+| `normalizeBootstrapArchitecture` | function | `(architecture?: string): import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapArch` | `src/runtime/bootstrap-cache.ts:147` |
 | `parseWorkerHostStatus` | function | `(value: unknown): import("<repo>/src/runtime/worker-protocol").WinUIWorkerHostStatus \| null` | `src/runtime/worker-protocol.ts:50` |
 | `readWorkerHostStatus` | function | `(sharedState: BigInt64Array \| null \| undefined): import("<repo>/src/runtime/worker-protocol").WinUIWorkerHostStatus \| null` | `src/runtime/worker-protocol.ts:77` |
 | `RendererHeartbeat` | interface | `import("<repo>/src/runtime/heartbeat").RendererHeartbeat` | `src/runtime/heartbeat.ts:5` |
@@ -382,8 +385,8 @@ Source: `src/host.ts`
 | `RendererInspectionIdleSummary` | interface | `import("<repo>/src/runtime/diagnostic-evidence").RendererInspectionIdleSummary` | `src/runtime/diagnostic-evidence.ts:58` |
 | `RendererOwnershipCounts` | type | `Readonly<Record<string, number> & { readonly nativeCreated: number; readonly nativeDisposed: number; readonly activeNative: number; readonly componentsMounted: number; readonly componentsDisposed: number; readonly activ…` | `src/runtime/diagnostics.ts:110` |
 | `resetWorkerExportStatus` | function | `(sharedState: BigInt64Array \| null \| undefined): void` | `src/runtime/worker-protocol.ts:111` |
-| `ResolvedWinAppSdkBootstrap` | interface | `import("<repo>/src/runtime/bootstrap-cache").ResolvedWinAppSdkBootstrap` | `src/runtime/bootstrap-cache.ts:43` |
-| `resolveWindowsAppSdkBootstrap` | function | `(options?: import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResolutionOptions): Promise<import("<repo>/src/runtime/bootstrap-cache").ResolvedWinAppSdkBootstrap>` | `src/runtime/bootstrap-cache.ts:657` |
+| `ResolvedWinAppSdkBootstrap` | interface | `import("<repo>/src/runtime/bootstrap-cache").ResolvedWinAppSdkBootstrap` | `src/runtime/bootstrap-cache.ts:50` |
+| `resolveWindowsAppSdkBootstrap` | function | `(options?: import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResolutionOptions): Promise<import("<repo>/src/runtime/bootstrap-cache").ResolvedWinAppSdkBootstrap>` | `src/runtime/bootstrap-cache.ts:720` |
 | `RoApartmentContextLike` | interface | `import("<repo>/src/renderer/dynwinrt-loader").RoApartmentContextLike` | `src/renderer/dynwinrt-loader.ts:24` |
 | `runWinUIWorkerApp` | function | `<Window extends import("<repo>/src/runtime/worker-host").WinUIWorkerActivatableWindow<AppWindow>, AppWindow extends import("<repo>/src/runtime/window-lifecycle").WinUIWorkerAppWindow, ProjectionScope extends { readonly …` | `src/runtime/worker-host.ts:205` |
 | `RunWinUIWorkerAppOptions` | interface | `import("<repo>/src/runtime/worker-host").RunWinUIWorkerAppOptions<Window, AppWindow, ProjectionScope, ReleaseValue>` | `src/runtime/worker-host.ts:113` |
@@ -403,11 +406,11 @@ Source: `src/host.ts`
 | `summarizeRendererInspectionIdle` | function | `(snapshot: import("<repo>/src/diagnostics").RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostic-evidence").RendererInspectionIdleSummary` | `src/runtime/diagnostic-evidence.ts:245` |
 | `UnavailableCapability` | interface | `import("<repo>/src/runtime/capability").UnavailableCapability<Details>` | `src/runtime/capability.ts:10` |
 | `WinAppSdkBootstrapArch` | type | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapArch` | `src/runtime/bootstrap-cache.ts:1` |
-| `WinAppSdkBootstrapFetch` | type | `(url: string): Promise<import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResponse>` | `src/runtime/bootstrap-cache.ts:17` |
-| `WinAppSdkBootstrapLogger` | interface | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapLogger` | `src/runtime/bootstrap-cache.ts:21` |
-| `WinAppSdkBootstrapMetadata` | interface | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapMetadata` | `src/runtime/bootstrap-cache.ts:54` |
-| `WinAppSdkBootstrapResolutionOptions` | interface | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResolutionOptions` | `src/runtime/bootstrap-cache.ts:26` |
-| `WinAppSdkBootstrapResponse` | interface | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResponse` | `src/runtime/bootstrap-cache.ts:10` |
+| `WinAppSdkBootstrapFetch` | type | `(url: string): Promise<import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResponse>` | `src/runtime/bootstrap-cache.ts:18` |
+| `WinAppSdkBootstrapLogger` | interface | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapLogger` | `src/runtime/bootstrap-cache.ts:22` |
+| `WinAppSdkBootstrapMetadata` | interface | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapMetadata` | `src/runtime/bootstrap-cache.ts:61` |
+| `WinAppSdkBootstrapResolutionOptions` | interface | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResolutionOptions` | `src/runtime/bootstrap-cache.ts:27` |
+| `WinAppSdkBootstrapResponse` | interface | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapResponse` | `src/runtime/bootstrap-cache.ts:11` |
 | `WinAppSdkBootstrapSource` | type | `import("<repo>/src/runtime/bootstrap-cache").WinAppSdkBootstrapSource` | `src/runtime/bootstrap-cache.ts:3` |
 | `WinAppSdkContextLike` | interface | `import("<repo>/src/renderer/dynwinrt-loader").WinAppSdkContextLike` | `src/renderer/dynwinrt-loader.ts:18` |
 | `WinAppSdkEnterOptions` | interface | `import("<repo>/src/renderer/dynwinrt-loader").WinAppSdkEnterOptions` | `src/renderer/dynwinrt-loader.ts:33` |
@@ -513,7 +516,10 @@ Source: `src/native.ts`
 | `defineWinUIApp` | function | `<Bindings extends import("<repo>/src/runtime/winui-app").WinUIAppBindingNamespace>(options: import("<repo>/src/runtime/winui-app").DefineWinUIAppOptions<Bindings>): import("<repo>/src/runtime/winui-app").DefinedWinUIApp…` | `src/runtime/winui-app.ts:211` |
 | `DefineWinUIAppOptions` | interface | `import("<repo>/src/runtime/winui-app").DefineWinUIAppOptions<Bindings>` | `src/runtime/winui-app.ts:133` |
 | `DynamicNode` | interface | `import("<repo>/src/core/vnode").DynamicNode` | `src/core/vnode.ts:26` |
-| `DynWinRTRuntime` | interface | `import("<repo>/src/renderer/dynwinrt-loader").DynWinRTRuntime` | `src/renderer/dynwinrt-loader.ts:46` |
+| `DynWinRTBootstrapDiscoveryOptions` | interface | `import("<repo>/src/renderer/dynwinrt-loader").DynWinRTBootstrapDiscoveryOptions` | `src/renderer/dynwinrt-loader.ts:46` |
+| `DynWinRTErrorInfo` | interface | `import("<repo>/src/renderer/dynwinrt-loader").DynWinRTErrorInfo` | `src/renderer/dynwinrt-loader.ts:90` |
+| `DynWinRTRuntime` | interface | `import("<repo>/src/renderer/dynwinrt-loader").DynWinRTRuntime` | `src/renderer/dynwinrt-loader.ts:101` |
+| `DynWinRTRuntimeDiagnostics` | interface | `import("<repo>/src/renderer/dynwinrt-loader").DynWinRTRuntimeDiagnostics` | `src/renderer/dynwinrt-loader.ts:53` |
 | `ErrorBoundaryNode` | interface | `import("<repo>/src/core/vnode").ErrorBoundaryNode` | `src/core/vnode.ts:67` |
 | `getWindowHandle` | function | `(target: import("<repo>/src/winui/windowing").WinUIWindowLike \| import("<repo>/src/winui/windowing").WinUIWindowId, interop?: Pick<import("<repo>/src/winui/windowing").WinUIWindowInterop, "getWindowFromWindowId">): bigi…` | `src/winui/windowing.ts:66` |
 | `GridControlBindings` | interface | `import("<repo>/src/winui/grid").GridControlBindings<Grid, RowDefinition, ColumnDefinition>` | `src/winui/grid.ts:63` |
@@ -675,26 +681,26 @@ Source: `src/diagnostics.ts`
 
 | Symbol | Kind | Signature | Defined at |
 |---|---|---|---|
-| `assertRendererIdle` | function | `(diagnostics: import("<repo>/src/renderer/renderer").RendererDiagnostics, label?: string): void` | `src/runtime/diagnostics.ts:1025` |
+| `assertRendererIdle` | function | `(diagnostics: import("<repo>/src/renderer/renderer").RendererDiagnostics, label?: string): void` | `src/runtime/diagnostics.ts:1141` |
 | `assertRendererInspectionIdle` | function | `(snapshot: import("<repo>/src/renderer/inspector").RendererInspectionSnapshot, label?: string): void` | `src/runtime/diagnostic-evidence.ts:270` |
 | `createDiagnosticBuffer` | function | `(options?: import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBufferOptions): import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBuffer` | `src/runtime/diagnostic-evidence.ts:123` |
-| `createDiagnosticChannel` | function | `(options: import("<repo>/src/runtime/diagnostics").DiagnosticChannelOptions): import("<repo>/src/runtime/diagnostics").DiagnosticChannel` | `src/runtime/diagnostics.ts:513` |
+| `createDiagnosticChannel` | function | `(options: import("<repo>/src/runtime/diagnostics").DiagnosticChannelOptions): import("<repo>/src/runtime/diagnostics").DiagnosticChannel` | `src/runtime/diagnostics.ts:613` |
 | `createDiagnosticEvidenceBundle` | function | `(options: import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundleOptions): import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundle` | `src/runtime/diagnostic-evidence.ts:282` |
-| `createDiagnosticRecord` | function | `(source: string, event: string, details?: Readonly<Record<string, unknown>>, level?: import("<repo>/src/runtime/diagnostics").DiagnosticLevel): import("<repo>/src/runtime/diagnostics").DiagnosticRecord` | `src/runtime/diagnostics.ts:995` |
+| `createDiagnosticRecord` | function | `(source: string, event: string, details?: Readonly<Record<string, unknown>>, level?: import("<repo>/src/runtime/diagnostics").DiagnosticLevel): import("<repo>/src/runtime/diagnostics").DiagnosticRecord` | `src/runtime/diagnostics.ts:1111` |
 | `createRendererHeartbeatController` | function | `(options: import("<repo>/src/runtime/worker-host").RendererHeartbeatOptions): import("<repo>/src/runtime/worker-host").RendererHeartbeatController` | `src/runtime/worker-host.ts:639` |
 | `createRendererHeartbeatMonitor` | function | `(options?: import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitorOptions): import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitor` | `src/runtime/heartbeat.ts:186` |
 | `createRendererHeartbeatSharedState` | function | `(): SharedArrayBuffer` | `src/runtime/heartbeat.ts:23` |
-| `createRendererOwnershipCounts` | function | `(snapshot: import("<repo>/src/renderer/inspector").RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostics").RendererOwnershipCounts` | `src/runtime/diagnostics.ts:486` |
-| `describeDiagnosticError` | function | `(error: unknown, detail?: import("<repo>/src/runtime/diagnostics").DiagnosticErrorDetail): import("<repo>/src/runtime/diagnostics").DiagnosticErrorDescription` | `src/runtime/diagnostics.ts:444` |
+| `createRendererOwnershipCounts` | function | `(snapshot: import("<repo>/src/renderer/inspector").RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostics").RendererOwnershipCounts` | `src/runtime/diagnostics.ts:586` |
+| `describeDiagnosticError` | function | `(error: unknown, detail?: import("<repo>/src/runtime/diagnostics").DiagnosticErrorDetail): import("<repo>/src/runtime/diagnostics").DiagnosticErrorDescription` | `src/runtime/diagnostics.ts:508` |
 | `DiagnosticBuffer` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBuffer` | `src/runtime/diagnostic-evidence.ts:35` |
 | `DiagnosticBufferOptions` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBufferOptions` | `src/runtime/diagnostic-evidence.ts:21` |
 | `DiagnosticBufferSnapshot` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticBufferSnapshot` | `src/runtime/diagnostic-evidence.ts:26` |
-| `DiagnosticChannel` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticChannel` | `src/runtime/diagnostics.ts:218` |
-| `DiagnosticChannelOptions` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticChannelOptions` | `src/runtime/diagnostics.ts:209` |
+| `DiagnosticChannel` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticChannel` | `src/runtime/diagnostics.ts:222` |
+| `DiagnosticChannelOptions` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticChannelOptions` | `src/runtime/diagnostics.ts:213` |
 | `DiagnosticErrorDescription` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticErrorDescription` | `src/runtime/diagnostics.ts:142` |
 | `DiagnosticErrorDetail` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticErrorDetail` | `src/runtime/diagnostics.ts:137` |
-| `DiagnosticErrorEvent` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticErrorEvent` | `src/runtime/diagnostics.ts:151` |
-| `DiagnosticErrorInput` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticErrorInput` | `src/runtime/diagnostics.ts:159` |
+| `DiagnosticErrorEvent` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticErrorEvent` | `src/runtime/diagnostics.ts:155` |
+| `DiagnosticErrorInput` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticErrorInput` | `src/runtime/diagnostics.ts:163` |
 | `DiagnosticEvidenceBundle` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundle` | `src/runtime/diagnostic-evidence.ts:86` |
 | `DiagnosticEvidenceBundleOptions` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundleOptions` | `src/runtime/diagnostic-evidence.ts:77` |
 | `diagnosticEvidenceProtocolName` | value | `"dynwinrt-jsx.evidence"` | `src/runtime/diagnostic-evidence.ts:17` |
@@ -707,11 +713,11 @@ Source: `src/diagnostics.ts`
 | `DiagnosticNativeOwnership` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticNativeOwnership` | `src/runtime/diagnostics.ts:90` |
 | `DiagnosticOwnershipAction` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticOwnershipAction` | `src/runtime/diagnostics.ts:95` |
 | `DiagnosticOwnershipEvent` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticOwnershipEvent` | `src/runtime/diagnostics.ts:101` |
-| `DiagnosticProtocolEnvelope` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolEnvelope<Kind, Payload>` | `src/runtime/diagnostics.ts:181` |
+| `DiagnosticProtocolEnvelope` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolEnvelope<Kind, Payload>` | `src/runtime/diagnostics.ts:185` |
 | `DiagnosticProtocolKind` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolKind` | `src/runtime/diagnostics.ts:26` |
 | `diagnosticProtocolName` | value | `"dynwinrt-jsx.diagnostics"` | `src/runtime/diagnostics.ts:22` |
-| `DiagnosticProtocolRecord` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord` | `src/runtime/diagnostics.ts:202` |
-| `DiagnosticProtocolRecordFor` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecordFor<Kind>` | `src/runtime/diagnostics.ts:195` |
+| `DiagnosticProtocolRecord` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord` | `src/runtime/diagnostics.ts:206` |
+| `DiagnosticProtocolRecordFor` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecordFor<Kind>` | `src/runtime/diagnostics.ts:199` |
 | `DiagnosticProtocolRecordSummary` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticProtocolRecordSummary` | `src/runtime/diagnostic-evidence.ts:47` |
 | `diagnosticProtocolVersion` | value | `1` | `src/runtime/diagnostics.ts:24` |
 | `DiagnosticRecord` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticRecord` | `src/runtime/diagnostics.ts:14` |
@@ -720,17 +726,17 @@ Source: `src/diagnostics.ts`
 | `DiagnosticRoutePhase` | type | `import("<repo>/src/core/router").RouterTransitionPhase` | `src/runtime/diagnostics.ts:129` |
 | `DiagnosticRouteSmokeResult` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticRouteSmokeResult` | `src/runtime/diagnostic-evidence.ts:63` |
 | `DiagnosticRouteTrigger` | type | `import("<repo>/src/core/router").RouterTransitionTrigger` | `src/runtime/diagnostics.ts:133` |
-| `DiagnosticSnapshotEvent` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticSnapshotEvent` | `src/runtime/diagnostics.ts:168` |
+| `DiagnosticSnapshotEvent` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticSnapshotEvent` | `src/runtime/diagnostics.ts:172` |
 | `formatDiagnosticEvidenceBundle` | function | `(evidence: import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundle): string` | `src/runtime/diagnostic-evidence.ts:333` |
-| `formatDiagnosticProtocolRecord` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord): string` | `src/runtime/diagnostics.ts:989` |
+| `formatDiagnosticProtocolRecord` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord): string` | `src/runtime/diagnostics.ts:1105` |
 | `formatDiagnosticProtocolRecordSummary` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord): string` | `src/runtime/diagnostic-evidence.ts:237` |
-| `formatDiagnosticRecord` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticRecord): string` | `src/runtime/diagnostics.ts:1010` |
-| `formatRendererDiagnostics` | function | `(diagnostics: import("<repo>/src/renderer/renderer").RendererDiagnostics): string` | `src/runtime/diagnostics.ts:1036` |
+| `formatDiagnosticRecord` | function | `(record: import("<repo>/src/runtime/diagnostics").DiagnosticRecord): string` | `src/runtime/diagnostics.ts:1126` |
+| `formatRendererDiagnostics` | function | `(diagnostics: import("<repo>/src/renderer/renderer").RendererDiagnostics): string` | `src/runtime/diagnostics.ts:1152` |
 | `getRendererHeartbeatSharedState` | function | `(buffer: SharedArrayBuffer): BigInt64Array` | `src/runtime/heartbeat.ts:31` |
 | `hasActiveRendererInspection` | function | `(snapshot: import("<repo>/src/renderer/inspector").RendererInspectionSnapshot): boolean` | `src/runtime/diagnostic-evidence.ts:264` |
-| `hasActiveRendererRecords` | function | `(diagnostics: import("<repo>/src/renderer/renderer").RendererDiagnostics): boolean` | `src/runtime/diagnostics.ts:1016` |
+| `hasActiveRendererRecords` | function | `(diagnostics: import("<repo>/src/renderer/renderer").RendererDiagnostics): boolean` | `src/runtime/diagnostics.ts:1132` |
 | `inspectReactiveScopes` | function | `(roots: readonly import("<repo>/src/core/reactive").ReactiveScope[]): import("<repo>/src/core/reactive").ReactiveGraphInspection` | `src/core/reactive.ts:1718` |
-| `isDiagnosticProtocolRecord` | function | `(value: unknown): value is import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord` | `src/runtime/diagnostics.ts:790` |
+| `isDiagnosticProtocolRecord` | function | `(value: unknown): value is import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord` | `src/runtime/diagnostics.ts:890` |
 | `ReactiveDependencyInspection` | interface | `import("<repo>/src/core/reactive").ReactiveDependencyInspection` | `src/core/reactive.ts:117` |
 | `ReactiveGraphInspection` | interface | `import("<repo>/src/core/reactive").ReactiveGraphInspection` | `src/core/reactive.ts:124` |
 | `ReactiveObserverInspection` | interface | `import("<repo>/src/core/reactive").ReactiveObserverInspection` | `src/core/reactive.ts:106` |

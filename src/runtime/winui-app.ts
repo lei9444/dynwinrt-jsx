@@ -680,6 +680,114 @@ export function defineWinUIApp<
             : 'application-failed',
         })
       }
+      if (
+        diagnostics &&
+        typeof runtime?.getRuntimeDiagnostics === 'function'
+      ) {
+        const ownershipEnabled =
+          diagnostics.isEnabled('ownership')
+        const snapshotEnabled =
+          diagnostics.isEnabled('snapshot')
+        if (ownershipEnabled || snapshotEnabled) {
+          lastStage = 'runtime-final'
+          try {
+            const runtimeDiagnostics =
+              runtime.getRuntimeDiagnostics() as unknown as
+                | Record<string, unknown>
+                | null
+                | undefined
+            if (ownershipEnabled && runtimeDiagnostics && typeof runtimeDiagnostics === 'object') {
+              const readCount = (
+                section: unknown,
+                key: string,
+              ): number | undefined => {
+                if (typeof section !== 'object' || section === null) {
+                  return undefined
+                }
+                const value = (
+                  section as Record<string, unknown>
+                )[key]
+                return typeof value === 'number' &&
+                  Number.isInteger(value) &&
+                  value >= 0
+                  ? value
+                  : undefined
+              }
+              const thread = runtimeDiagnostics.thread
+              const winrt = runtimeDiagnostics.winrt
+              const com = runtimeDiagnostics.com
+              const win32 = runtimeDiagnostics.win32
+              const counts: Record<string, number> = {}
+              const entries: Array<
+                readonly [string, number | undefined]
+              > = [
+                ['winrtValues', readCount(winrt, 'values')],
+                ['winrtStructs', readCount(winrt, 'structs')],
+                ['winrtArrays', readCount(winrt, 'arrays')],
+                ['winrtDelegates', readCount(winrt, 'delegates')],
+                ['winrtEventTokens', readCount(winrt, 'eventTokens')],
+                [
+                  'winrtAsyncOperations',
+                  readCount(winrt, 'asyncOperations'),
+                ],
+                [
+                  'winrtMemoryBufferPins',
+                  readCount(winrt, 'memoryBufferPins'),
+                ],
+                [
+                  'activeProjectedScopes',
+                  readCount(thread, 'activeProjectedScopes'),
+                ],
+                [
+                  'apartmentOwnersLive',
+                  readCount(thread, 'apartmentOwnersLive'),
+                ],
+                ['comValues', readCount(com, 'values')],
+                ['win32Resources', readCount(win32, 'resources')],
+              ]
+              for (const [name, value] of entries) {
+                if (value !== undefined) {
+                  counts[name] = value
+                }
+              }
+              if (Object.keys(counts).length > 0) {
+                // winrtEventTokens and winrtAsyncOperations overlap with winrtValues.
+                const activeNativeHandles =
+                  (counts.winrtValues ?? 0) +
+                  (counts.winrtStructs ?? 0) +
+                  (counts.winrtArrays ?? 0) +
+                  (counts.winrtDelegates ?? 0) +
+                  (counts.winrtMemoryBufferPins ?? 0) +
+                  (counts.activeProjectedScopes ?? 0) +
+                  (counts.apartmentOwnersLive ?? 0) +
+                  (counts.comValues ?? 0) +
+                  (counts.win32Resources ?? 0)
+                diagnostics.ownership({
+                  owner: 'dynwinrt',
+                  resource: 'runtime',
+                  ownership: 'shared',
+                  action: 'snapshot',
+                  activeCount: activeNativeHandles,
+                  counts,
+                })
+              }
+            }
+            if (
+              snapshotEnabled &&
+              runtimeDiagnostics !== undefined
+            ) {
+              diagnostics.snapshot({
+                name: 'runtime-final',
+                data: runtimeDiagnostics,
+              })
+            }
+          }
+          catch (error) {
+            exitCode = 1
+            reportError(error)
+          }
+        }
+      }
       emitLifecycle({
         target: 'worker',
         state: 'stopped',

@@ -43,11 +43,69 @@ export interface WinAppSdkEnterOptions {
   readonly options?: number
 }
 
+export interface DynWinRTBootstrapDiscoveryOptions {
+  readonly major?: number
+  readonly minor?: number
+  readonly arch?: 'x64' | 'arm64'
+  readonly searchRoots?: readonly string[]
+}
+
+export interface DynWinRTRuntimeDiagnostics {
+  readonly thread: {
+    readonly managedApartmentDepth: number
+    readonly manualWinrtApartmentDepth: number
+    readonly manualComApartmentDepth: number
+    readonly apartmentOwnersLive: number
+    readonly activeProjectedScopes: number
+    readonly cachedActivationFactories: number
+  }
+  readonly winrt: {
+    readonly values: number
+    readonly structs: number
+    readonly arrays: number
+    readonly delegates: number
+    readonly eventTokens: number
+    readonly asyncOperations: number
+    readonly asyncPendingWaits: number
+    readonly memoryBufferPins: number
+  }
+  readonly com: {
+    readonly values: number
+    readonly references: number
+    readonly variants: number
+    readonly safeArrays: number
+    readonly allocations: number
+    readonly sinks: number
+    readonly pendingCompletions: number
+  }
+  readonly win32: {
+    readonly resources: number
+    readonly allocations: number
+    readonly pendingIo: number
+    readonly messageWindows: number
+    readonly callbacks: number
+  }
+}
+
+export interface DynWinRTErrorInfo {
+  readonly code: string
+  readonly surface: 'winrt' | 'com' | 'win32' | 'unknown'
+  readonly stage?: string
+  readonly hresult?: number
+  readonly hresultHex?: string
+  readonly win32Error?: number
+  readonly remediation?: string
+  readonly retryable: boolean
+}
+
 export interface DynWinRTRuntime {
   enterWinappsdk?(
     options: WinAppSdkEnterOptions,
   ): WinAppSdkContextLike
   readonly WinAppSdkInitializeOptions?: WinAppSdkInitializeOptionsLike
+  findWinappsdkBootstrapDll?(
+    options?: DynWinRTBootstrapDiscoveryOptions,
+  ): string | null
   enterRoApartment?(
     apartmentType?: number,
   ): RoApartmentContextLike
@@ -55,6 +113,8 @@ export interface DynWinRTRuntime {
     left: unknown,
     right: unknown,
   ): boolean
+  getRuntimeDiagnostics?(): DynWinRTRuntimeDiagnostics
+  inspectError?(error: unknown): DynWinRTErrorInfo
   toWinrtObject?(
     value: unknown,
     propertyType?: number,

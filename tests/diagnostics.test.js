@@ -238,3 +238,54 @@ test('diagnostic protocol rejects invalid stable fields', () => {
     false,
   )
 })
+
+test('error records surface structured dynwinrt error metadata without exposing message by default', () => {
+  const failure = new Error('private path C:\\secret')
+  failure.dynwinrtCode = 'ERR_ACCESS_DENIED'
+  failure.hresult = -2147024891
+  failure.hresultHex = '0x80070005'
+  failure.win32Error = 5
+  failure.surface = 'winrt'
+  failure.retryable = false
+
+  const records = []
+  const channel = createDiagnosticChannel({
+    source: 'test-worker',
+    onRecord: (record) => records.push(record),
+  })
+
+  const record = channel.error({
+    category: 'winrt',
+    operation: 'TextBlock.text',
+    error: failure,
+  })
+
+  assert.equal(record.payload.error.code, 'ERR_ACCESS_DENIED')
+  assert.equal(record.payload.error.hresult, -2147024891)
+  assert.equal(record.payload.error.hresultHex, '0x80070005')
+  assert.equal(record.payload.error.win32Error, 5)
+  assert.equal(record.payload.error.surface, 'winrt')
+  assert.equal(record.payload.error.retryable, false)
+  assert.equal('message' in record.payload.error, false)
+  assert.equal(isDiagnosticProtocolRecord(record), true)
+
+  // Malformed or untrusted own fields must not break JSON round-trip or leak strings in default mode.
+  const untrusted = new Error('private')
+  untrusted.win32Error = Number.NaN
+  untrusted.hresultHex = 'secret-token'
+  untrusted.surface = 'C:\\Users\\alice\\private.png'
+  const sanitized = channel.error({
+    category: 'winrt',
+    operation: 'Probe',
+    error: untrusted,
+  })
+  assert.equal('win32Error' in sanitized.payload.error, false)
+  assert.equal('hresultHex' in sanitized.payload.error, false)
+  assert.equal('surface' in sanitized.payload.error, false)
+  assert.equal(
+    isDiagnosticProtocolRecord(
+      JSON.parse(formatDiagnosticProtocolRecord(sanitized)),
+    ),
+    true,
+  )
+})
