@@ -163,7 +163,10 @@ export type {
 } from './winui/controls'
 
 export type {
+  DynWinRTBootstrapDiscoveryOptions,
+  DynWinRTErrorInfo,
   DynWinRTRuntime,
+  DynWinRTRuntimeDiagnostics,
   RoApartmentContextLike,
   WinAppSdkContextLike,
   WinAppSdkEnterOptions,

@@ -109,7 +109,10 @@ export {
 } from './runtime/heartbeat'
 
 export type {
+  DynWinRTBootstrapDiscoveryOptions,
+  DynWinRTErrorInfo,
   DynWinRTRuntime,
+  DynWinRTRuntimeDiagnostics,
   RoApartmentContextLike,
   WinAppSdkContextLike,
   WinAppSdkEnterOptions,

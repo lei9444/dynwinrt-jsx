@@ -5,6 +5,7 @@ export type WinAppSdkBootstrapSource =
   | 'env'
   | 'local'
   | 'cache'
+  | 'runtime'
   | 'downloaded'
 
 export interface WinAppSdkBootstrapResponse {
@@ -38,6 +39,12 @@ export interface WinAppSdkBootstrapResolutionOptions {
   readonly arch?: string
   readonly fetch?: WinAppSdkBootstrapFetch
   readonly logger?: WinAppSdkBootstrapLogger
+  readonly findRuntimeBootstrapDll?: (options: {
+    readonly major: number
+    readonly minor: number
+    readonly arch: WinAppSdkBootstrapArch
+    readonly searchRoots?: readonly string[]
+  }) => string | null
 }
 
 export interface ResolvedWinAppSdkBootstrap {
@@ -648,6 +655,62 @@ export function findCachedWindowsAppSdkBootstrap(
       packageId,
       packageVersion,
       ...(sha256 ? { sha256 } : {}),
+    }
+  }
+
+  if (typeof options.findRuntimeBootstrapDll === 'function') {
+    const trimmedRoot =
+      typeof options.rootDirectory === 'string'
+        ? options.rootDirectory.trim()
+        : ''
+    let discovered: string | null = null
+    try {
+      discovered = options.findRuntimeBootstrapDll({
+        major,
+        minor,
+        arch,
+        ...(trimmedRoot.length > 0
+          ? { searchRoots: [trimmedRoot] }
+          : {}),
+      })
+    }
+    catch (error) {
+      const reason =
+        error instanceof Error ? error.message : String(error)
+      options.logger?.warn?.(
+        `Skipping runtime Bootstrap.dll discovery after error: ${reason}`,
+      )
+      discovered = null
+    }
+    if (
+      typeof discovered === 'string' &&
+      discovered.trim().length > 0 &&
+      fs.existsSync(discovered) &&
+      fs.statSync(discovered).isFile() &&
+      fs.statSync(discovered).size > 0
+    ) {
+      let sha256: string | undefined
+      if (options.expectedSha256) {
+        sha256 = computeSha256Hex(fs.readFileSync(discovered))
+        const normalizedExpected =
+          options.expectedSha256.trim().toLowerCase()
+        if (sha256.toLowerCase() !== normalizedExpected) {
+          options.logger?.warn?.(
+            `Skipping runtime-discovered Bootstrap.dll (${discovered}) because its SHA-256 did not match expectedSha256.`,
+          )
+          return null
+        }
+      }
+      return {
+        dllPath: discovered,
+        source: 'runtime',
+        arch,
+        major,
+        minor,
+        packageId,
+        packageVersion,
+        ...(sha256 ? { sha256 } : {}),
+      }
     }
   }
 
