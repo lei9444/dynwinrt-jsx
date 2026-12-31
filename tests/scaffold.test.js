@@ -267,7 +267,7 @@ test('create scaffolds a WinUI project with pinned prebuilt bindings and zero wi
   })
   assert.deepEqual(ejectedManifest.devDependencies, {
     '@microsoft/dynwinrt-codegen': '0.1.0-preview.28',
-    '@microsoft/winappcli': '1.0.0',
+    '@microsoft/winappcli': '0.9.0',
     typescript: '5.9.2',
   })
   assert.deepEqual(ejectedManifest.imports['#winapp/bindings'], {

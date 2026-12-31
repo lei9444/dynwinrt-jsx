@@ -3073,9 +3073,9 @@ void specializedRunAppPromise
 
 const bootstrapResolutionOptions: WinAppSdkBootstrapResolutionOptions = {
   major: 2,
-  minor: 2,
+  minor: 7,
   packageId: 'Microsoft.WindowsAppSDK.Foundation',
-  packageVersion: '2.1.0',
+  packageVersion: '2.7.2',
   autoDownload: false,
 }
 const cachedBootstrap: ResolvedWinAppSdkBootstrap | null =

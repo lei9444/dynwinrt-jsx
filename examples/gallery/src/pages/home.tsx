@@ -417,7 +417,7 @@ export function HomePage(context: AppContext) {
                   <UI.TextBlock
                     foreground={theme.secondaryText}
                     fontSize={18}
-                    text="Windows App SDK 2.2 · Native TypeScript JSX"
+                    text="Windows App SDK 2.7 · Native TypeScript JSX"
                   />
                   <UI.TextBlock
                     {...styles.heading({ level: 'title' })}

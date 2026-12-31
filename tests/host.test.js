@@ -1036,7 +1036,7 @@ test('defined WinUI Host uses explicit runtime injection regardless of process.c
   assert.equal(events[0][0], 'enter')
   assert.deepEqual(events[0][1], {
     major: 2,
-    minor: 2,
+    minor: 7,
     bootstrapDllPath: dllPath,
     options: 16,
   })

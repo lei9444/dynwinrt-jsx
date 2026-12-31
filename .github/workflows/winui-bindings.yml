@@ -5,7 +5,7 @@ on:
     inputs:
       winapp_version:
         description: "Exact @microsoft/winappcli version"
-        default: "1.0.0"
+        default: "0.9.0"
       codegen_version:
         description: "Exact @microsoft/dynwinrt-codegen version"
         default: "0.1.0-preview.28"
@@ -38,7 +38,7 @@ jobs:
           Push-Location $toolDir
           try {
             npm init -y | Out-Null
-            $winappVer = if ("${{ inputs.winapp_version }}") { "${{ inputs.winapp_version }}" } else { "1.0.0" }
+            $winappVer = if ("${{ inputs.winapp_version }}") { "${{ inputs.winapp_version }}" } else { "0.9.0" }
             $codegenVer = if ("${{ inputs.codegen_version }}") { "${{ inputs.codegen_version }}" } else { "0.1.0-preview.28" }
             npm install --no-audit --no-fund "@microsoft/winappcli@$winappVer" "@microsoft/dynwinrt-codegen@$codegenVer"
           } finally {

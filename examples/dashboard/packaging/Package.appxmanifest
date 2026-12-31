@@ -22,7 +22,7 @@
     <PackageDependency
       Name="Microsoft.WindowsAppRuntime.2"
       Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
-      MinVersion="2.2.0.0" />
+      MinVersion="2.7.2.0" />
     <PackageDependency
       Name="Microsoft.VCLibs.140.00.UWPDesktop"
       Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"

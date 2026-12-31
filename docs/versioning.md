@@ -43,7 +43,7 @@ The validated 1.0 release set uses exact versions:
 | `dynwinrt-jsx-winui` | `1.0.0` |
 | `typescript` | `5.9.2` |
 | `@microsoft/dynwinrt-codegen` *(optional / ejected)* | `0.1.0-preview.28` |
-| `@microsoft/winappcli` *(optional / ejected)* | `1.0.0` |
+| `@microsoft/winappcli` *(optional / ejected)* | `0.9.0` |
 
 Do not combine a generated binding runtime with a different codegen version
 unless that combination has passed the release-set and native lifecycle gates.

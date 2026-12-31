@@ -125,7 +125,7 @@ test('dynwinrt-jsx-winui metadata exports Host-compatible winAppSdk bootstrap op
 
   const yaml = renderWinappYaml(metadata.bindingsManifest)
   assert.match(yaml, /Microsoft\.WindowsAppSDK/)
-  assert.match(yaml, /2\.2\.0/)
+  assert.match(yaml, /2\.7\.2/)
 })
 
 test('wrapGeneratedBindings injects winAppSdk metadata idempotently and rejects native binaries', (t) => {
@@ -172,7 +172,7 @@ test('wrapGeneratedBindings injects winAppSdk metadata idempotently and rejects 
 
   const loaded = require(path.join(fakeDist, 'index.js'))
   assert.equal(loaded.winAppSdk.major, 2)
-  assert.equal(loaded.winAppSdk.minor, 2)
+  assert.equal(loaded.winAppSdk.minor, 7)
   assert.equal(typeof loaded.Button, 'function')
   assert.equal(typeof loaded.MicaBackdrop, 'function')
 

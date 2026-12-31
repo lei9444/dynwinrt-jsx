@@ -34,6 +34,8 @@ const {
 } = require('node:worker_threads')
 const hostApiStartedAt = performance.now()
 const {
+  DEFAULT_WINAPPSDK_MAJOR,
+  DEFAULT_WINAPPSDK_MINOR,
   createMessageTransport,
   createStateBridge,
   assertRendererInspectionIdle,
@@ -100,8 +102,8 @@ if (!isPackaged || bootstrapDllExists) {
   const onPackageIdentityNoop =
     dynwinrt.WinAppSdkInitializeOptions?.OnPackageIdentityNoop ?? 0x0010
   winappsdkContext = dynwinrt.enterWinappsdk({
-    major: 2,
-    minor: 2,
+    major: DEFAULT_WINAPPSDK_MAJOR,
+    minor: DEFAULT_WINAPPSDK_MINOR,
     bootstrapDllPath: bootstrapDll,
     options: onPackageIdentityNoop,
   })
