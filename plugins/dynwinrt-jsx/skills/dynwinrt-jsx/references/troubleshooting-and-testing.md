@@ -15,7 +15,7 @@ Common fixes:
   winget install --id Microsoft.WindowsAppRuntime.2 -e
   ```
 - **Offline or corporate network blocking NuGet download**: pre-warm cache with `npx dynwinrt-jsx setup` on a connected machine, point `DYNWINRT_JSX_NUGET_FEED_URL` at an internal NuGet flat-container feed, or set `WINAPPSDK_BOOTSTRAP_DLL_PATH` to an existing `Microsoft.WindowsAppRuntime.Bootstrap.dll`.
-- **Packaged MSIX apps**: set `DYNWINRT_JSX_PACKAGED=1` (or keep default `skipWhenPackaged: true`); the host skips unpackaged global caches and NuGet downloads.
+- **Packaged MSIX / sparse-package apps**: `defineWinUIHost()` automatically detects package identity via `dynwinrt.hasPackageIdentity()` (and also honors `DYNWINRT_JSX_PACKAGED=1`) when `skipWhenPackaged` is enabled (the default), skipping all `Bootstrap.dll` lookup, downloads, and `enterWinappsdk()` calls.
 
 ## Inspecting native errors
 

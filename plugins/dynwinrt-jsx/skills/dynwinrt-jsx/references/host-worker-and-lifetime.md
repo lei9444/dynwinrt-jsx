@@ -13,6 +13,7 @@ thread runs Host lifecycle, persistence, and dev hot reload.
    - Initializes STA via `enterRoApartment(0)`.
    - Starts `Application.start()`, creates the `Window` and `ProjectedLifetimeScope`, mounts your `root()` TSX tree, and installs deterministic `AppWindow.Closing` / `Window.Closed` teardown.
    - Never construct WinUI objects on the main process or at module top level before `root()` / `mount()` runs.
+   - **Marshal deferred UI updates onto WinUI's DispatcherQueue**: when scheduling work after `afterActivate`, timers, or async completions that touch WinUI controls or close the window, prefer `window.dispatcherQueue.tryEnqueue(() => { ... })` (or `dispatcherQueue.createTimer()`) over raw Node `setTimeout()` callbacks so mutations execute cleanly on WinUI's dispatcher turn.
 
 ## `runApp()` plugins and state persistence
 
@@ -29,9 +30,9 @@ JSX controls mounted by the renderer are tracked and released automatically.
 Whenever user code creates WinRT/WinUI objects manually inside a component or
 callback, bind them to the reactive scope:
 
-- **`ownProjected(value)`** (exported from `dynwinrt-jsx/native` and also on `runApp` / `defineWinUIApp` context): registers an existing projected object so it releases when the current component/scope disposes.
-- **`useProjected(factory)`** (exported from `dynwinrt-jsx/native`): creates and registers a projected object in the current component scope in one step.
-- **`context.createProjected(() => new SolidColorBrush(...))`**: context method on `runApp` / `defineWinUIApp` (or `createProjectedOwnership()` from `dynwinrt-jsx/native`) — not a standalone top-level import.
+- **`ownProjected(value)`** (exported from `dynwinrt-jsx/native` and also on `runApp` / `defineWinUIApp` context): registers an existing projected object so it releases when the active component/reactive scope disposes.
+- **`useProjected(factory)`** (exported from `dynwinrt-jsx/native`): creates and registers a projected object in the active component scope in one step.
+- **`context.createProjected(() => new SolidColorBrush(...))`**: context method on `runApp` / `defineWinUIApp` (or `createProjectedOwnership()` from `dynwinrt-jsx/native`) — not a standalone top-level import. Must be called inside a component/reactive scope; for ephemeral objects created inside async event handlers (like a one-shot `ContentDialog`), release them explicitly in `try / finally { releaseProjected(obj) }`.
 - **`createNativeResourceOwner()`** / **`createCompositionOwner()`** (from `dynwinrt-jsx/native`): reverse-order cleanup stacks for native handles and Composition animations (stops tracked animations before releasing visuals).
 
 ### Teardown order: `onBeforeCleanup` vs `onCleanup`

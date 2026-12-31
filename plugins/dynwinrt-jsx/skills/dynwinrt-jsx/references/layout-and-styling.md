@@ -99,4 +99,4 @@ with `createStyleRecipe({ base, variants, defaultVariants })`.
 - Override WinUI control template resources on a subtree with
   `resourceOverrides={{ ButtonBackground: theme.accent }}` (updates
   transactionally and restores on unmount).
-- Switch Light/Dark dynamically with `createWinUIThemeController({ isDark, setDark, application, bindings, titleBar? })` (or pass `applicationTheme` and `elementTheme` explicitly) and bind its returned `controller.requestedTheme` signal to your root container's `requestedTheme` prop; or set initial `theme: 'dark' | 'light'` and `backdrop: 'mica' | 'acrylic' | 'none'` on `runApp()`.
+- Switch Light/Dark dynamically with `createWinUIThemeController({ isDark, setDark, application: Application.current, bindings: WinUIBindings, titleBar? })` (note `application` is the `Application.current` instance, or pass `applicationTheme` and `elementTheme` explicitly) and bind its returned `controller.requestedTheme` signal to your root container's `requestedTheme` prop; or set initial `theme: 'dark' | 'light'` and `backdrop: 'mica' | 'acrylic' | 'none'` on `runApp()`.

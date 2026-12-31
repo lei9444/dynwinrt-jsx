@@ -61,7 +61,14 @@ Use the paired value + `onXChange` props from `createWinUIControls()` — they s
 | `TimePicker` | `time` / `selectedTime` | `onTimeChange` / `onSelectedTimeChange` |
 
 Notes:
-- `ComboBox` and `Pivot` manage selection via `selectedIndex` (not `selectedItem`).
+- `ComboBox` and `Pivot` manage selection via `selectedIndex` (not `selectedItem`). Populate `UI.ComboBox` with native child elements (`<UI.ComboBoxItem content="All" />` or `<UI.TextBlock text="All" />`), not bare strings:
+  ```tsx
+  <UI.ComboBox selectedIndex={filterIndex} onSelectedIndexChange={(i) => { filterIndex.value = i }}>
+    <UI.ComboBoxItem content="All" />
+    <UI.ComboBoxItem content="Active" />
+    <UI.ComboBoxItem content="Completed" />
+  </UI.ComboBox>
+  ```
 - `BreadcrumbBar` takes `items={signalArray}`; `TreeView` takes `rootNodes={signalNodes}`; `SelectorBar` takes JSX `children` (`UI.SelectorBarItem`) plus controlled `selectedIndex` / `onSelectedIndexChange`.
 - For custom native controls, define adapters with `native(ControlCtor, { adapters: ... })` from `dynwinrt-jsx/native` and `twoWay()` / `oneWay()` from `dynwinrt-jsx`.
 
@@ -73,13 +80,21 @@ Always render overlay content through the framework helpers so reactive scopes d
   ```tsx
   const focusAnchor = createFocusTarget<ButtonInstance>(FocusState.Programmatic)
   // attach ref={focusAnchor} on the trigger button
-  await showContentDialog({
-    renderer,
-    dialog,
-    xamlRoot: window.content.xamlRoot,
-    content: <UI.TextBlock text="Confirm action?" />,
-    restoreFocus: () => focusAnchor.focus(),
-  })
+  // When constructing an ephemeral dialog inside an event handler (outside a component mount scope),
+  // release the projected dialog in finally via releaseProjected(dialog):
+  const dialog = new ContentDialog()
+  try {
+    dialog.closeButtonText = 'Done'
+    await showContentDialog({
+      renderer,
+      dialog,
+      xamlRoot: window.content.xamlRoot,
+      content: <UI.TextBlock text="Confirm action?" />,
+      restoreFocus: () => focusAnchor.focus(),
+    })
+  } finally {
+    releaseProjected(dialog)
+  }
   ```
 - **Flyouts & Popups**: `showFlyout(renderer, flyout, target, content, options)`, `showMenuFlyout(renderer, menuFlyout, target, items, options)`, and `showPopup(renderer, popup, content, options)` accept `observeClose: true` (default) to dispose mounted content automatically on close.
 - **TeachingTip**: `const controller = createTeachingTip(renderer, tip, options)` creates a reusable controller; call `controller.open(content)` to mount and show, `controller.close()` to hide, and `controller.dispose()` on teardown.
