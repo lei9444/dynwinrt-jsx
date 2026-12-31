@@ -1,0 +1,20 @@
+{
+  "name": "dynwinrt-jsx",
+  "interface": {
+    "displayName": "dynwinrt-jsx"
+  },
+  "plugins": [
+    {
+      "name": "dynwinrt-jsx",
+      "source": {
+        "source": "local",
+        "path": "./plugins/dynwinrt-jsx"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

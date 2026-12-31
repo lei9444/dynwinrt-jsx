@@ -6,8 +6,10 @@ license: MIT
 
 # dynwinrt-jsx development
 
-Use this skill for framework changes and for applications built with
-`dynwinrt-jsx`.
+Use this repository skill for **framework development and contributions** inside
+`dynwinrt-jsx`. For building end-user WinUI 3 applications with `dynwinrt-jsx`,
+see the installable app-developer skill at
+`plugins/dynwinrt-jsx/skills/dynwinrt-jsx/SKILL.md`.
 
 ## Read first
 

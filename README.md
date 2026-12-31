@@ -6,6 +6,7 @@ Components use React-like composition and Solid-style fine-grained signals. A co
 
 Documentation:
 
+- [AI Coding Agents plugin](plugins/dynwinrt-jsx/README.md) & [`llms.txt`](llms.txt)
 - [Capability matrix](docs/capabilities.md)
 - [Progressive API layers](docs/api-layers.md)
 - [Task Dashboard tutorial](docs/tutorial-dashboard/README.md)
@@ -64,6 +65,26 @@ void runApp({
 | `dynwinrt-jsx/host` | `defineWinUIHost`, `StateBridge`, persistence, host evidence, `workerRuntimePlugin`, Worker host primitives |
 | `dynwinrt-jsx/native` | Low-level `Renderer`, `createRenderer`, `createWinUIRendererPreset`, `defineWinUIApp`, `native()`, `adapter`, standalone `create*Control` factories, secondary windows, projected ownership, Composition |
 | `dynwinrt-jsx/diagnostics` | `RendererInspector`, `inspectReactiveScopes`, structured diagnostics, heartbeat & evidence |
+
+## AI Coding Agents
+
+Install the shared `dynwinrt-jsx` agent skill in **GitHub Copilot CLI**, **Claude Code**, or **Codex** so your coding agent writes idiomatic signal-driven WinUI 3 TSX and avoids common React/CSS and native-lifetime pitfalls:
+
+```sh
+# GitHub Copilot CLI
+copilot plugin marketplace add lei9444/dynwinrt-jsx
+copilot plugin install dynwinrt-jsx@dynwinrt-jsx
+
+# Claude Code
+claude plugin marketplace add lei9444/dynwinrt-jsx
+claude plugin install dynwinrt-jsx@dynwinrt-jsx
+
+# Codex
+codex plugin marketplace add lei9444/dynwinrt-jsx
+codex plugin add dynwinrt-jsx@dynwinrt-jsx
+```
+
+See [plugins/dynwinrt-jsx/README.md](plugins/dynwinrt-jsx/README.md) and [llms.txt](llms.txt) for details. Pair with the `microsoft/dynwinrt` plugin when generating non-WinUI WinRT, Classic COM, or Flat Win32 bindings.
 
 ## Create an app
 
