@@ -687,7 +687,7 @@ test('ejectBindings handles Prettier-formatted main.js with semicolons and trail
     JSON.stringify({
       name: 'fmt-app',
       dependencies: {
-        '@microsoft/dynwinrt': '0.1.0',
+        '@microsoft/dynwinrt': '0.1.0-preview.28',
         'dynwinrt-jsx': '1.0.0',
         'dynwinrt-jsx-winui': '1.0.0',
       },

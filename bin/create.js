@@ -12,7 +12,7 @@ const templateRoots = {
 }
 
 const WINAPP_CLI_VERSION = '1.0.0'
-const DYNWINRT_CODEGEN_VERSION = '0.1.0'
+const DYNWINRT_CODEGEN_VERSION = '0.1.0-preview.28'
 
 const WINAPP_PACKAGES = [
   { name: 'Microsoft.Windows.CppWinRT', version: '3.0.260520.1' },

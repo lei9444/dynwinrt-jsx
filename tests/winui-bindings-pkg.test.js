@@ -100,7 +100,7 @@ test('dynwinrt-jsx-winui metadata exports Host-compatible winAppSdk bootstrap op
     metadata.winAppSdk.packageVersion,
     DEFAULT_WINAPPSDK_BOOTSTRAP_VERSION,
   )
-  assert.equal(metadata.dynwinrtRuntimeVersion, '0.1.0')
+  assert.equal(metadata.dynwinrtRuntimeVersion, '0.1.0-preview.28')
 
   const {
     DASHBOARD_ADDITIONAL_WINMDS,

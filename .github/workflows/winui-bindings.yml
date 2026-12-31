@@ -8,7 +8,7 @@ on:
         default: "1.0.0"
       codegen_version:
         description: "Exact @microsoft/dynwinrt-codegen version"
-        default: "0.1.0"
+        default: "0.1.0-preview.28"
   push:
     tags:
       - "winui-bindings-v*"
@@ -39,7 +39,7 @@ jobs:
           try {
             npm init -y | Out-Null
             $winappVer = if ("${{ inputs.winapp_version }}") { "${{ inputs.winapp_version }}" } else { "1.0.0" }
-            $codegenVer = if ("${{ inputs.codegen_version }}") { "${{ inputs.codegen_version }}" } else { "0.1.0" }
+            $codegenVer = if ("${{ inputs.codegen_version }}") { "${{ inputs.codegen_version }}" } else { "0.1.0-preview.28" }
             npm install --no-audit --no-fund "@microsoft/winappcli@$winappVer" "@microsoft/dynwinrt-codegen@$codegenVer"
           } finally {
             Pop-Location

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "packageName": "dynwinrt-jsx-winui",
-  "dynwinrtRuntimeVersion": "0.1.0",
+  "dynwinrtRuntimeVersion": "0.1.0-preview.28",
   "winAppSdk": {
     "major": 2,
     "minor": 2,
