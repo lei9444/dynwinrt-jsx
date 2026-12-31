@@ -17,11 +17,18 @@ function readJson(relativePath) {
 }
 
 function collectMarkdownLinks(markdown) {
-  const links = []
+  const relative = []
+  const repoCanonical = []
+  const repoPrefix = /^https:\/\/github\.com\/lei9444\/dynwinrt-jsx\/(?:tree|blob)\/main\/([^#]+)/
   const pattern = /\[[^\]]+\]\(([^)]+)\)/g
   let match
   while ((match = pattern.exec(markdown)) !== null) {
     const target = match[1].trim()
+    const repoMatch = repoPrefix.exec(target)
+    if (repoMatch) {
+      repoCanonical.push(repoMatch[1])
+      continue
+    }
     if (
       target.startsWith('http://') ||
       target.startsWith('https://') ||
@@ -30,9 +37,9 @@ function collectMarkdownLinks(markdown) {
     ) {
       continue
     }
-    links.push(target.split('#')[0])
+    relative.push(target.split('#')[0])
   }
-  return links
+  return { relative, repoCanonical }
 }
 
 function collectImportSymbols(markdown) {
@@ -178,11 +185,19 @@ test('agent skill markdown files have valid frontmatter, links, and exported API
   for (const filePath of markdownFiles) {
     const content = fs.readFileSync(filePath, 'utf8')
     const baseDir = path.dirname(filePath)
-    for (const link of collectMarkdownLinks(content)) {
+    const { relative, repoCanonical } = collectMarkdownLinks(content)
+    for (const link of relative) {
       const resolved = path.resolve(baseDir, link)
       assert.ok(
         fs.existsSync(resolved),
         `Broken relative link "${link}" in ${path.relative(repoRoot, filePath)}`,
+      )
+    }
+    for (const repoRel of repoCanonical) {
+      const resolved = path.join(repoRoot, repoRel)
+      assert.ok(
+        fs.existsSync(resolved),
+        `Broken GitHub repo link "${repoRel}" in ${path.relative(repoRoot, filePath)}`,
       )
     }
     for (const { specifier, name, isTypeOnly } of collectImportSymbols(content)) {

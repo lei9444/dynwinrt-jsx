@@ -24,6 +24,16 @@
 - `npx dynwinrt-jsx doctor [dir]`: verify Node.js, cached `Bootstrap.dll`, and installed Windows App Runtime.
 - `npx dynwinrt-jsx eject-bindings [dir]`: switch from prebuilt `dynwinrt-jsx-winui` to local `@microsoft/winappcli` + `@microsoft/dynwinrt-codegen` without modifying `src/`.
 
+## Samples & Recipes
+
+- [Minimal Counter template](templates/winui-minimal/README.md)
+- [Default Dashboard template](templates/winui/README.md)
+- [WinUI 3 Gallery sample](examples/gallery/README.md)
+- [Dashboard reference app](examples/dashboard/README.md)
+- [Async actions recipe](docs/recipes/async-actions.md)
+- [Native resources recipe](docs/recipes/native-resources.md)
+- [Startup and event coalescing recipe](docs/recipes/startup-and-events.md)
+
 ## Docs & References
 
 - [README](README.md)

@@ -153,3 +153,15 @@ void runApp({
 - [Controls, lists, overlays, and routing](references/controls-and-lists.md): `<Show>`, `<Switch>`, `<For>`, `<Index>`, `ItemsRepeater`/`ItemsView`, built-in controlled controls, dialogs/flyouts/TeachingTip, focus targets, async actions, and routing.
 - [Host, Worker, and lifetime](references/host-worker-and-lifetime.md): `defineWinUIHost`, `runApp` plugins, state bridge, hot reload, secondary windows, `ownProjected`/`onBeforeCleanup`, and coexisting with extra `dynwinrt` packages.
 - [Troubleshooting and testing](references/troubleshooting-and-testing.md): `doctor`, Bootstrap DLL caching, `inspectError`, `getRuntimeDiagnostics`, renderer inspector, leak verification, and UI Automation testing.
+
+## Samples and recipes
+
+Reference real runnable code in the repository when building new screens or
+wiring advanced patterns:
+
+- [Minimal Counter template](https://github.com/lei9444/dynwinrt-jsx/tree/main/templates/winui-minimal): smallest `defineWinUIHost` + `runApp` starter.
+- [Default Dashboard template](https://github.com/lei9444/dynwinrt-jsx/tree/main/templates/winui): routing, theme controller, persisted state bridge, dialog focus restoration, and hot reload.
+- [WinUI 3 Gallery sample](https://github.com/lei9444/dynwinrt-jsx/tree/main/examples/gallery): 20 categories covering basic inputs, collections, `ItemsRepeater`/`ItemsView`, dialogs & flyouts, layouts, media, motion, windowing, shell notifications, theming, and accessibility.
+- [Dashboard reference app](https://github.com/lei9444/dynwinrt-jsx/tree/main/examples/dashboard): production shell with diagnostics, heartbeat monitoring, and SEA / MSIX packaging.
+- [Task Dashboard tutorial](https://github.com/lei9444/dynwinrt-jsx/blob/main/docs/tutorial-dashboard/README.md): step-by-step chapters from creation to packaging.
+- Recipes: [Async actions](https://github.com/lei9444/dynwinrt-jsx/blob/main/docs/recipes/async-actions.md), [Native resources & Composition](https://github.com/lei9444/dynwinrt-jsx/blob/main/docs/recipes/native-resources.md), and [Startup & event coalescing](https://github.com/lei9444/dynwinrt-jsx/blob/main/docs/recipes/startup-and-events.md).
