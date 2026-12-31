@@ -641,6 +641,117 @@ test('defineWinUIHost skips external global bootstrap cache when packaged', asyn
   assert.equal(fetched, 0)
 })
 
+test('defineWinUIHost skips bootstrap automatically when runtime.hasPackageIdentity() is true unless skipWhenPackaged is false', async (t) => {
+  const directory = makeTempDir(t, 'dynwinrt-host-identity-')
+  const cacheDir = makeTempDir(t, 'dynwinrt-host-identity-cache-')
+  const arch = process.arch === 'arm64' ? 'arm64' : 'x64'
+  const localDll = path.join(directory, '.winapp', 'bin', arch, BOOTSTRAP_DLL_FILENAME)
+  fs.mkdirSync(path.dirname(localDll), { recursive: true })
+  fs.writeFileSync(localDll, 'MZ-local-bootstrap')
+
+  const previousPackaged = process.env.DYNWINRT_JSX_PACKAGED
+  delete process.env.DYNWINRT_JSX_PACKAGED
+  t.after(() => {
+    if (previousPackaged === undefined) {
+      delete process.env.DYNWINRT_JSX_PACKAGED
+    } else {
+      process.env.DYNWINRT_JSX_PACKAGED = previousPackaged
+    }
+  })
+
+  let identityCalls = 0
+  let discoveryCalls = 0
+  let entered = 0
+  let fetched = 0
+  const packagedHost = defineWinUIHost({
+    rootDirectory: directory,
+    workerPath: path.join(__dirname, 'fixtures', 'host-stateless-worker.js'),
+    runtime: {
+      hasPackageIdentity() {
+        identityCalls += 1
+        return true
+      },
+      findWinappsdkBootstrapDll() {
+        discoveryCalls += 1
+        return localDll
+      },
+      enterWinappsdk() {
+        entered += 1
+        return { disposed: false, shutdown() {} }
+      },
+    },
+    bootstrap: {
+      cacheDirectory: cacheDir,
+      fetch: async () => {
+        fetched += 1
+        throw new Error('packaged identity process must not download')
+      },
+    },
+    logger: { log() {}, warn() {}, error() {} },
+  })
+
+  assert.equal(await packagedHost.run(), 0)
+  assert.equal(identityCalls, 1)
+  assert.equal(discoveryCalls, 0)
+  assert.equal(entered, 0)
+  assert.equal(fetched, 0)
+
+  // Explicit skipWhenPackaged: false still opts into bootstrap even with package identity.
+  let forcedEntered = 0
+  const forcedHost = defineWinUIHost({
+    rootDirectory: directory,
+    workerPath: path.join(__dirname, 'fixtures', 'host-stateless-worker.js'),
+    runtime: {
+      hasPackageIdentity() {
+        return true
+      },
+      enterWinappsdk() {
+        forcedEntered += 1
+        return { disposed: false, shutdown() {} }
+      },
+    },
+    bootstrap: {
+      cacheDirectory: cacheDir,
+      skipWhenPackaged: false,
+    },
+    logger: { log() {}, warn() {}, error() {} },
+  })
+
+  assert.equal(await forcedHost.run(), 0)
+  assert.equal(forcedEntered, 1)
+
+  // Throwing hasPackageIdentity() probe logs a warning and falls back to bootstrap.
+  let fallbackEntered = 0
+  const warnings = []
+  const fallbackHost = defineWinUIHost({
+    rootDirectory: directory,
+    workerPath: path.join(__dirname, 'fixtures', 'host-stateless-worker.js'),
+    runtime: {
+      hasPackageIdentity() {
+        throw new Error('simulated AppModel error')
+      },
+      enterWinappsdk() {
+        fallbackEntered += 1
+        return { disposed: false, shutdown() {} }
+      },
+    },
+    bootstrap: {
+      cacheDirectory: cacheDir,
+    },
+    logger: {
+      log() {},
+      warn(message) {
+        warnings.push(message)
+      },
+      error() {},
+    },
+  })
+
+  assert.equal(await fallbackHost.run(), 0)
+  assert.equal(fallbackEntered, 1)
+  assert.equal(warnings.length, 1)
+})
+
 test('matchesWindowsAppRuntimePackageName handles WinAppSDK 2.x unified family, 1.x family, and arch filtering', () => {
   assert.equal(
     matchesWindowsAppRuntimePackageName(

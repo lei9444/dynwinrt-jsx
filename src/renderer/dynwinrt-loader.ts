@@ -103,6 +103,7 @@ export interface DynWinRTRuntime {
     options: WinAppSdkEnterOptions,
   ): WinAppSdkContextLike
   readonly WinAppSdkInitializeOptions?: WinAppSdkInitializeOptionsLike
+  hasPackageIdentity?(): boolean
   findWinappsdkBootstrapDll?(
     options?: DynWinRTBootstrapDiscoveryOptions,
   ): string | null

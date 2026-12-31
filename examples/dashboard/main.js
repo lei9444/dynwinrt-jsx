@@ -86,27 +86,40 @@ const bootstrapDll =
     'Microsoft.WindowsAppRuntime.Bootstrap.dll',
   )
 const bootstrapDllExists = fs.existsSync(bootstrapDll)
-const isPackaged = process.env.DYNWINRT_JSX_PACKAGED === '1'
-if (!isPackaged || bootstrapDllExists) {
-  if (!bootstrapDllExists) {
-    throw new Error(
-      `Windows App SDK bootstrap DLL was not found at ${bootstrapDll}. Run npm run setup first.`,
-    )
-  }
+const isPackagedEnv = process.env.DYNWINRT_JSX_PACKAGED === '1'
+if (!isPackagedEnv) {
   const dynwinrt = require('@microsoft/dynwinrt')
-  if (typeof dynwinrt.enterWinappsdk !== 'function') {
-    throw new TypeError(
-      '@microsoft/dynwinrt must export enterWinappsdk() for Wave 6 Windows App SDK bootstrap.',
-    )
+  let hasIdentity = false
+  if (typeof dynwinrt.hasPackageIdentity === 'function') {
+    try {
+      hasIdentity = dynwinrt.hasPackageIdentity() === true
+    }
+    catch (error) {
+      console.warn(
+        `hasPackageIdentity() probe failed; continuing with Windows App SDK bootstrap: ${error instanceof Error ? error.message : String(error)}`,
+      )
+    }
   }
-  const onPackageIdentityNoop =
-    dynwinrt.WinAppSdkInitializeOptions?.OnPackageIdentityNoop ?? 0x0010
-  winappsdkContext = dynwinrt.enterWinappsdk({
-    major: DEFAULT_WINAPPSDK_MAJOR,
-    minor: DEFAULT_WINAPPSDK_MINOR,
-    bootstrapDllPath: bootstrapDll,
-    options: onPackageIdentityNoop,
-  })
+  if (!hasIdentity) {
+    if (!bootstrapDllExists) {
+      throw new Error(
+        `Windows App SDK bootstrap DLL was not found at ${bootstrapDll}. Run npm run setup first.`,
+      )
+    }
+    if (typeof dynwinrt.enterWinappsdk !== 'function') {
+      throw new TypeError(
+        '@microsoft/dynwinrt must export enterWinappsdk() for Wave 6 Windows App SDK bootstrap.',
+      )
+    }
+    const onPackageIdentityNoop =
+      dynwinrt.WinAppSdkInitializeOptions?.OnPackageIdentityNoop ?? 0x0010
+    winappsdkContext = dynwinrt.enterWinappsdk({
+      major: DEFAULT_WINAPPSDK_MAJOR,
+      minor: DEFAULT_WINAPPSDK_MINOR,
+      bootstrapDllPath: bootstrapDll,
+      options: onPackageIdentityNoop,
+    })
+  }
 }
 
 const statePath =

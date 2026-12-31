@@ -3838,7 +3838,7 @@
     },
     {
       "file": "renderer/dynwinrt-loader.d.ts",
-      "sha256": "11bacaf0ef3e7e9f334970d1b4dd712887716c151bf0897d0379fb90b244c727"
+      "sha256": "cd9be8b490178243954ce2b3491a6658e3e75d5969948d09c9b898ce9fe2c199"
     },
     {
       "file": "renderer/hot.d.ts",
