@@ -29,7 +29,6 @@ import {
 import {
   DEFAULT_WINAPPSDK_MAJOR,
   DEFAULT_WINAPPSDK_MINOR,
-  findCachedWindowsAppSdkBootstrap,
   formatWindowsAppSdkBootstrapError,
   resolveWindowsAppSdkBootstrap,
   type WinAppSdkBootstrapFetch,
@@ -337,39 +336,58 @@ async function initializeWindowsAppSdk(
   }
   const major = options.major ?? DEFAULT_WINAPPSDK_MAJOR
   const minor = options.minor ?? DEFAULT_WINAPPSDK_MINOR
-  const isPackaged =
-    process.env.DYNWINRT_JSX_PACKAGED === '1'
-  let discoveryRuntime: DynWinRTRuntime | undefined
-  let discoveryAttempted = false
+  const skipWhenPackaged = options.skipWhenPackaged !== false
+  if (skipWhenPackaged && process.env.DYNWINRT_JSX_PACKAGED === '1') {
+    // Packaged MSIX apps receive Windows App Runtime from their package graph.
+    return null
+  }
+  let cachedRuntime: DynWinRTRuntime | undefined
+  let runtimeProbeAttempted = false
+  const tryLoadRuntime = (): DynWinRTRuntime | undefined => {
+    if (!runtimeProbeAttempted) {
+      runtimeProbeAttempted = true
+      try {
+        cachedRuntime = resolveDynWinRTRuntime(
+          explicitRuntime,
+          rootDirectory,
+        )
+      }
+      catch {
+        cachedRuntime = undefined
+      }
+    }
+    return cachedRuntime
+  }
+  if (skipWhenPackaged) {
+    const runtime = tryLoadRuntime()
+    if (typeof runtime?.hasPackageIdentity === 'function') {
+      try {
+        if (runtime.hasPackageIdentity() === true) {
+          return null
+        }
+      }
+      catch (error) {
+        logger.warn(
+          `hasPackageIdentity() probe failed; continuing with Windows App SDK bootstrap: ${describeError(error)}`,
+        )
+      }
+    }
+  }
   const findRuntimeBootstrapDll = (discoveryOptions: {
     readonly major: number
     readonly minor: number
     readonly arch: 'x64' | 'arm64'
     readonly searchRoots?: readonly string[]
   }): string | null => {
-    if (!discoveryAttempted) {
-      discoveryAttempted = true
-      try {
-        discoveryRuntime = resolveDynWinRTRuntime(
-          explicitRuntime,
-          rootDirectory,
-        )
-      }
-      catch {
-        discoveryRuntime = undefined
-      }
-    }
+    const runtime = tryLoadRuntime()
     if (
-      typeof discoveryRuntime?.findWinappsdkBootstrapDll !==
-      'function'
+      typeof runtime?.findWinappsdkBootstrapDll !== 'function'
     ) {
       return null
     }
-    return discoveryRuntime.findWinappsdkBootstrapDll(
-      discoveryOptions,
-    )
+    return runtime.findWinappsdkBootstrapDll(discoveryOptions)
   }
-  const resolutionOptions = {
+  const resolved = await resolveWindowsAppSdkBootstrap({
     rootDirectory,
     dllPath: options.dllPath,
     major,
@@ -382,29 +400,13 @@ async function initializeWindowsAppSdk(
     autoDownload: options.autoDownload,
     fetch: options.fetch,
     logger,
-  }
-  let resolved
-  if (options.skipWhenPackaged !== false && isPackaged) {
-    // Packaged MSIX apps must never probe the unpackaged global cache or download from NuGet.
-    resolved = findCachedWindowsAppSdkBootstrap({
-      ...resolutionOptions,
-      includeGlobalCache: false,
-    })
-    if (!resolved) {
-      return null
-    }
-  }
-  else {
-    resolved = await resolveWindowsAppSdkBootstrap({
-      ...resolutionOptions,
-      findRuntimeBootstrapDll,
-    })
-  }
+    findRuntimeBootstrapDll,
+  })
   if (isCancelled()) {
     return null
   }
   const dynwinrt =
-    discoveryRuntime ??
+    cachedRuntime ??
     resolveDynWinRTRuntime(explicitRuntime, rootDirectory)
   if (typeof dynwinrt.enterWinappsdk !== 'function') {
     throw new TypeError(
