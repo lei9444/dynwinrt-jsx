@@ -1388,7 +1388,7 @@
         {
           "name": "DEFAULT_WINAPPSDK_BOOTSTRAP_VERSION",
           "kind": "value",
-          "signature": "\"2.1.0\""
+          "signature": "\"2.7.2\""
         },
         {
           "name": "DEFAULT_WINAPPSDK_MAJOR",
@@ -1398,7 +1398,7 @@
         {
           "name": "DEFAULT_WINAPPSDK_MINOR",
           "kind": "value",
-          "signature": "2"
+          "signature": "7"
         },
         {
           "name": "DefinedWinUIHost",
@@ -3882,7 +3882,7 @@
     },
     {
       "file": "runtime/bootstrap-cache.d.ts",
-      "sha256": "e4baf47a979fbd2f9fef5ffb6ca12cd74d8cb7e38899dd2465fd65f4d8f0e558"
+      "sha256": "539e1e988fcd3b26fbc9c5d45e23a8d7723fe9afcced0d0802baf9be08224265"
     },
     {
       "file": "runtime/bridge.d.ts",

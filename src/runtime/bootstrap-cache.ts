@@ -70,10 +70,10 @@ export interface WinAppSdkBootstrapMetadata {
 }
 
 export const DEFAULT_WINAPPSDK_MAJOR = 2
-export const DEFAULT_WINAPPSDK_MINOR = 2
+export const DEFAULT_WINAPPSDK_MINOR = 7
 export const DEFAULT_WINAPPSDK_BOOTSTRAP_PACKAGE =
   'Microsoft.WindowsAppSDK.Foundation'
-export const DEFAULT_WINAPPSDK_BOOTSTRAP_VERSION = '2.1.0'
+export const DEFAULT_WINAPPSDK_BOOTSTRAP_VERSION = '2.7.2'
 export const DEFAULT_NUGET_FLAT_CONTAINER_URL =
   'https://api.nuget.org/v3-flatcontainer'
 export const BOOTSTRAP_DLL_FILENAME =

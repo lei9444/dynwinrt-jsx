@@ -213,7 +213,7 @@ test('resolveWindowsAppSdkBootstrap enforces 4-tier precedence and caches downlo
   assert.equal(fetchedUrls.length, 1)
   assert.match(
     fetchedUrls[0],
-    /microsoft\.windowsappsdk\.foundation\/2\.1\.0\/microsoft\.windowsappsdk\.foundation\.2\.1\.0\.nupkg$/,
+    /microsoft\.windowsappsdk\.foundation\/2\.7\.2\/microsoft\.windowsappsdk\.foundation\.2\.7\.2\.nupkg$/,
   )
   assert.deepEqual(fs.readFileSync(first.dllPath), dllBytes)
   const metadata = JSON.parse(
@@ -388,7 +388,7 @@ test('defineWinUIHost auto-resolves Bootstrap.dll from shared cache and formats 
   await assert.rejects(
     () => failingHost.run(),
     (error) => {
-      assert.match(error.message, /Windows App Runtime 2\.2/)
+      assert.match(error.message, /Windows App Runtime 2\.7/)
       assert.match(error.message, /winget install --id Microsoft\.WindowsAppRuntime\.2 -e/)
       assert.match(error.message, /npx dynwinrt-jsx doctor/)
       return true
@@ -687,7 +687,7 @@ test('ejectBindings handles Prettier-formatted main.js with semicolons and trail
     JSON.stringify({
       name: 'fmt-app',
       dependencies: {
-        '@microsoft/dynwinrt': '0.1.0',
+        '@microsoft/dynwinrt': '0.1.0-preview.28',
         'dynwinrt-jsx': '1.0.0',
         'dynwinrt-jsx-winui': '1.0.0',
       },

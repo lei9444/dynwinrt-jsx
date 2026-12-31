@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
   "packageName": "dynwinrt-jsx-winui",
-  "dynwinrtRuntimeVersion": "0.1.0",
+  "dynwinrtRuntimeVersion": "0.1.0-preview.28",
   "winAppSdk": {
     "major": 2,
-    "minor": 2,
+    "minor": 7,
     "sdkPackage": "Microsoft.WindowsAppSDK",
-    "sdkVersion": "2.2.0",
+    "sdkVersion": "2.7.2",
     "bootstrapPackage": "Microsoft.WindowsAppSDK.Foundation",
-    "bootstrapVersion": "2.1.0"
+    "bootstrapVersion": "2.7.2"
   },
   "winappPackages": [
     {
       "name": "Microsoft.Windows.CppWinRT",
-      "version": "3.0.260520.1"
+      "version": "3.1.261203.4"
     },
     {
       "name": "Microsoft.WindowsAppSDK",
-      "version": "2.2.0"
+      "version": "2.7.2"
     },
     {
       "name": "Microsoft.Windows.ImplementationLibrary",
@@ -25,15 +25,15 @@
     },
     {
       "name": "Microsoft.Windows.SDK.CPP",
-      "version": "10.0.28000.2270"
+      "version": "10.0.28000.3231"
     },
     {
       "name": "Microsoft.Windows.SDK.CPP.x64",
-      "version": "10.0.28000.2270"
+      "version": "10.0.28000.3231"
     },
     {
       "name": "Microsoft.Windows.SDK.CPP.arm64",
-      "version": "10.0.28000.2270"
+      "version": "10.0.28000.3231"
     }
   ],
   "additionalWinmds": [

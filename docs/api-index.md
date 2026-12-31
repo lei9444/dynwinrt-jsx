@@ -292,9 +292,9 @@ Source: `src/host.ts`
 | `CreateWinUIWorkerRuntimeOptions` | interface | `import("<repo>/src/runtime/worker-session").CreateWinUIWorkerRuntimeOptions<State, Patch, Command, Event>` | `src/runtime/worker-session.ts:220` |
 | `DEFAULT_NUGET_FLAT_CONTAINER_URL` | value | `"https://api.nuget.org/v3-flatcontainer"` | `src/runtime/bootstrap-cache.ts:77` |
 | `DEFAULT_WINAPPSDK_BOOTSTRAP_PACKAGE` | value | `"Microsoft.WindowsAppSDK.Foundation"` | `src/runtime/bootstrap-cache.ts:74` |
-| `DEFAULT_WINAPPSDK_BOOTSTRAP_VERSION` | value | `"2.1.0"` | `src/runtime/bootstrap-cache.ts:76` |
+| `DEFAULT_WINAPPSDK_BOOTSTRAP_VERSION` | value | `"2.7.2"` | `src/runtime/bootstrap-cache.ts:76` |
 | `DEFAULT_WINAPPSDK_MAJOR` | value | `2` | `src/runtime/bootstrap-cache.ts:72` |
-| `DEFAULT_WINAPPSDK_MINOR` | value | `2` | `src/runtime/bootstrap-cache.ts:73` |
+| `DEFAULT_WINAPPSDK_MINOR` | value | `7` | `src/runtime/bootstrap-cache.ts:73` |
 | `DefinedWinUIHost` | interface | `import("<repo>/src/runtime/host-app").DefinedWinUIHost<State, Patch, Command, Event>` | `src/runtime/host-app.ts:265` |
 | `defineWinUIHost` | function | `<State = unknown, PersistedState = unknown, Patch = never, Command = never, Event = never>(options: import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>): import("<r…` | `src/runtime/host-app.ts:452` |
 | `DefineWinUIHostOptions` | interface | `import("<repo>/src/runtime/host-app").DefineWinUIHostOptions<State, PersistedState, Patch, Command, Event>` | `src/runtime/host-app.ts:230` |

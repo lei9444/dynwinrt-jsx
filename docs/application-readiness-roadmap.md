@@ -144,8 +144,8 @@ The current source-workspace path has been exercised with:
 | TypeScript | 5.9.2 |
 | Rust | 1.95.0, `x86_64-pc-windows-msvc` |
 | .NET SDK | 10.0.302 |
-| Windows App SDK | 2.2.0 |
-| Windows SDK CPP | 10.0.28000.2270 |
+| Windows App SDK | 2.7.2 |
+| Windows SDK CPP | 10.0.28000.3231 |
 | dynwinrt runtime/codegen | local `0.1.0` source |
 | winapp CLI | local `1.0.0` source |
 | dynwinrt-jsx | local `1.0.0` source |

@@ -11,16 +11,16 @@ const templateRoots = {
   minimal: path.join(packageRoot, 'templates', 'winui-minimal'),
 }
 
-const WINAPP_CLI_VERSION = '1.0.0'
-const DYNWINRT_CODEGEN_VERSION = '0.1.0'
+const WINAPP_CLI_VERSION = '0.9.0'
+const DYNWINRT_CODEGEN_VERSION = '0.1.0-preview.28'
 
 const WINAPP_PACKAGES = [
-  { name: 'Microsoft.Windows.CppWinRT', version: '3.0.260520.1' },
-  { name: 'Microsoft.WindowsAppSDK', version: '2.2.0' },
+  { name: 'Microsoft.Windows.CppWinRT', version: '3.1.261203.4' },
+  { name: 'Microsoft.WindowsAppSDK', version: '2.7.2' },
   { name: 'Microsoft.Windows.ImplementationLibrary', version: '1.0.260126.7' },
-  { name: 'Microsoft.Windows.SDK.CPP', version: '10.0.28000.2270' },
-  { name: 'Microsoft.Windows.SDK.CPP.x64', version: '10.0.28000.2270' },
-  { name: 'Microsoft.Windows.SDK.CPP.arm64', version: '10.0.28000.2270' },
+  { name: 'Microsoft.Windows.SDK.CPP', version: '10.0.28000.3231' },
+  { name: 'Microsoft.Windows.SDK.CPP.x64', version: '10.0.28000.3231' },
+  { name: 'Microsoft.Windows.SDK.CPP.arm64', version: '10.0.28000.3231' },
 ]
 
 const MINIMAL_ADDITIONAL_WINMDS = [
@@ -117,9 +117,9 @@ function usage() {
     '  --template         Choose the full dashboard starter or minimal Counter starter.',
     '  --custom-bindings  Scaffold with winappcli + dynwinrt-codegen instead of prebuilt dynwinrt-jsx-winui.',
     '  --local-root       Use local dynwinrt, dynwinrt-jsx, and winappCli repositories.',
-    '  --major / --minor  Windows App SDK major/minor version (default 2.2).',
+    '  --major / --minor  Windows App SDK major/minor version (default 2.7).',
     '  --package          NuGet package ID for Bootstrap.dll (default Microsoft.WindowsAppSDK.Foundation).',
-    '  --package-version  NuGet package version (default 2.1.0).',
+    '  --package-version  NuGet package version (default 2.7.2).',
     '  --cache-dir        Override the shared Bootstrap.dll cache directory.',
     '  -h, --help         Show this help.',
   ].join('\n')

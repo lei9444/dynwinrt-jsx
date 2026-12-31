@@ -51,7 +51,7 @@
     "prepack": "node scripts/generate.js --verify-only"
   },
   "peerDependencies": {
-    "@microsoft/dynwinrt": "0.1.0"
+    "@microsoft/dynwinrt": "0.1.0-preview.28"
   },
   "engines": {
     "node": ">=20"
