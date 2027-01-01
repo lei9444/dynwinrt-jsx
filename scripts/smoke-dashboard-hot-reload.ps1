@@ -100,14 +100,14 @@ $statePath = Join-Path $OutputDirectory "state.json"
 $pidPath = Join-Path $dashboardRoot ".winapp\dashboard.pid"
 Remove-Item $stdoutPath, $stderrPath, $statePath, $pidPath -Force -ErrorAction SilentlyContinue
 
-$oldHot = $env:DYNWINRT_JSX_HOT
-$oldSkip = $env:DYNWINRT_JSX_HOT_SKIP_BASELINE
-$oldStatePath = $env:DYNWINRT_JSX_STATE_PATH
+$oldHot = $env:WINUI_JSX_HOT
+$oldSkip = $env:WINUI_JSX_HOT_SKIP_BASELINE
+$oldStatePath = $env:WINUI_JSX_STATE_PATH
 $process = $null
 try {
-    $env:DYNWINRT_JSX_HOT = "1"
-    $env:DYNWINRT_JSX_STATE_PATH = $statePath
-    Remove-Item Env:\DYNWINRT_JSX_HOT_SKIP_BASELINE -ErrorAction SilentlyContinue
+    $env:WINUI_JSX_HOT = "1"
+    $env:WINUI_JSX_STATE_PATH = $statePath
+    Remove-Item Env:\WINUI_JSX_HOT_SKIP_BASELINE -ErrorAction SilentlyContinue
     $process = Start-Process `
         -FilePath $NodePath `
         -ArgumentList ".\main.js" `
@@ -118,9 +118,9 @@ try {
     [IO.File]::WriteAllText($pidPath, "$($process.Id)`n")
 }
 finally {
-    $env:DYNWINRT_JSX_HOT = $oldHot
-    $env:DYNWINRT_JSX_HOT_SKIP_BASELINE = $oldSkip
-    $env:DYNWINRT_JSX_STATE_PATH = $oldStatePath
+    $env:WINUI_JSX_HOT = $oldHot
+    $env:WINUI_JSX_HOT_SKIP_BASELINE = $oldSkip
+    $env:WINUI_JSX_STATE_PATH = $oldStatePath
 }
 
 try {
@@ -153,7 +153,7 @@ try {
         "--timeout", "$TimeoutMilliseconds"
     )
 
-    $hotStatePath = Join-Path $env:TEMP "dynwinrt-jsx-hot-$($process.Id).json"
+    $hotStatePath = Join-Path $env:TEMP "winui-jsx-hot-$($process.Id).json"
     $appModule = Join-Path $dashboardRoot "dist\dashboard-app.js"
     $version = 0
     for ($cycle = 1; $cycle -le $ReloadCycles; $cycle += 1) {

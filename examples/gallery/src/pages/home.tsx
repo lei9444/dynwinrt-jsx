@@ -16,8 +16,8 @@ import {
   type MaybeSignal,
   type ReadonlySignal,
   type ScrollViewerController,
-} from 'dynwinrt-jsx'
-import { createCompositionFrameScheduler } from 'dynwinrt-jsx/native'
+} from 'winui-jsx'
+import { createCompositionFrameScheduler } from 'winui-jsx/native'
 import {
   XamlMediaCompositionTarget as CompositionTarget,
   HorizontalAlignment,
@@ -422,13 +422,13 @@ export function HomePage(context: AppContext) {
                   <UI.TextBlock
                     {...styles.heading({ level: 'title' })}
                     automationId="GalleryHomeHeading"
-                    automationName="dynwinrt-jsx Gallery"
+                    automationName="winui-jsx Gallery"
                     automationHeadingLevel={1}
                     fontSize={40}
                     onLoaded={() => {
                       context.model.status.value = 'running'
                     }}
-                    text="dynwinrt-jsx Gallery"
+                    text="winui-jsx Gallery"
                   />
                 </UI.StackPanel>
               </UI.Grid>

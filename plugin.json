@@ -1,10 +1,10 @@
 {
-  "name": "dynwinrt-jsx",
-  "description": "Build, style, debug, and test native WinUI 3 desktop apps in TypeScript TSX with fine-grained signals and dynwinrt-jsx.",
-  "version": "1.0.0",
+  "name": "winui-jsx",
+  "description": "Build, style, debug, and test native WinUI 3 desktop apps in TypeScript TSX with fine-grained signals and winui-jsx.",
+  "version": "0.1.0",
   "author": {
     "name": "leileizhang",
-    "url": "https://github.com/lei9444/dynwinrt-jsx"
+    "url": "https://github.com/lei9444/winui-jsx"
   },
   "license": "MIT",
   "keywords": [
@@ -13,7 +13,7 @@
     "winui3",
     "winrt",
     "dynwinrt",
-    "dynwinrt-jsx",
+    "winui-jsx",
     "jsx",
     "tsx",
     "signals",
@@ -31,5 +31,5 @@
     "signals",
     "typescript"
   ],
-  "skills": "plugins/dynwinrt-jsx/skills/"
+  "skills": "plugins/winui-jsx/skills/"
 }

@@ -2,8 +2,8 @@ import {
   Show,
   computed,
   styles,
-} from 'dynwinrt-jsx'
-import { formatRendererDiagnostics } from 'dynwinrt-jsx/diagnostics'
+} from 'winui-jsx'
+import { formatRendererDiagnostics } from 'winui-jsx/diagnostics'
 import { TextWrapping } from '#winapp/bindings'
 import { type AppContext, UI } from '../gallery-ui'
 import { Card, Page } from '../components/gallery-components'

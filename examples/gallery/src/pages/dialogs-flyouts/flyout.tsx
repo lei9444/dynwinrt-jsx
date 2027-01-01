@@ -4,7 +4,7 @@ import {
   signal,
   type FlyoutController,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import { Flyout, TextWrapping } from '#winapp/bindings'
 import {
   type AppContext,

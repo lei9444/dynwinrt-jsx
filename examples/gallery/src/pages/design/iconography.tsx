@@ -11,8 +11,8 @@ import {
   theme,
   thickness,
   type RefObject,
-} from 'dynwinrt-jsx'
-import { ownProjected } from 'dynwinrt-jsx/native'
+} from 'winui-jsx'
+import { ownProjected } from 'winui-jsx/native'
 import {
   AutomationLiveSetting,
   Clipboard,

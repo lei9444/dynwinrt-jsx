@@ -253,28 +253,28 @@ export function createWinUIHostEvidenceSession(
       evidence.heartbeat,
       directory,
       'heartbeat-timeout.json',
-      process.env.DYNWINRT_JSX_HEARTBEAT_PATH,
+      process.env.WINUI_JSX_HEARTBEAT_PATH,
       path,
     ),
     inspector: featurePath(
       evidence.inspector,
       directory,
       'inspector-snapshot.json',
-      process.env.DYNWINRT_JSX_INSPECTOR_EXPORT_PATH,
+      process.env.WINUI_JSX_INSPECTOR_EXPORT_PATH,
       path,
     ),
     diagnostics: featurePath(
       evidence.diagnostics,
       directory,
       'diagnostics-evidence.json',
-      process.env.DYNWINRT_JSX_DIAGNOSTICS_PATH,
+      process.env.WINUI_JSX_DIAGNOSTICS_PATH,
       path,
     ),
     final: featurePath(
       evidence.final,
       directory,
       'final-evidence.json',
-      process.env.DYNWINRT_JSX_FINAL_EVIDENCE_PATH,
+      process.env.WINUI_JSX_FINAL_EVIDENCE_PATH,
       path,
     ),
   }
@@ -298,7 +298,7 @@ export function createWinUIHostEvidenceSession(
     evidence.heartbeat !== undefined &&
     (
       heartbeatOptions.enabled ??
-      process.env.DYNWINRT_JSX_HEARTBEAT !== '0'
+      process.env.WINUI_JSX_HEARTBEAT !== '0'
     )
   let workerThreadId: number | null = null
   let disposed = false
@@ -367,7 +367,7 @@ export function createWinUIHostEvidenceSession(
           timeoutMs:
             heartbeatOptions.timeoutMs ??
             positiveEnvironmentInteger(
-              'DYNWINRT_JSX_HEARTBEAT_TIMEOUT_MS',
+              'WINUI_JSX_HEARTBEAT_TIMEOUT_MS',
             ),
           checkIntervalMs:
             heartbeatOptions.checkIntervalMs,

@@ -3,7 +3,7 @@ import {
   createAsyncAction,
   signal,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   FileOpenPicker,
   FileSavePicker,
@@ -37,7 +37,7 @@ function formatNativeError(error: unknown): string {
 
 export function StoragePickersPage(context: AppContext) {
   const capability = signal('Picker capability has not been checked.')
-  const fileContent = signal('Hello from dynwinrt-jsx Gallery!')
+  const fileContent = signal('Hello from winui-jsx Gallery!')
   const contentBox: RefObject<TextBoxInstance> = { current: null }
   const pickerAction = createAsyncAction<
     (signal: PickerAbortSignal) => Promise<string>,

@@ -1,7 +1,24 @@
-name: Release package
+name: Release packages
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_npm:
+        description: "Publish winui-jsx-bindings and winui-jsx to npmjs.com (leave false for dry-run)"
+        type: boolean
+        default: false
+      npm_tag:
+        description: "Optional npm dist-tag override (defaults to latest, or preview for prerelease versions)"
+        type: string
+        default: ""
+      create_github_release:
+        description: "Create a GitHub Release with packed tarballs and manifest"
+        type: boolean
+        default: false
+      winapp_version:
+        description: "Exact @microsoft/winappcli version for generating winui-jsx-bindings"
+        type: string
+        default: "0.9.0"
   push:
     tags:
       - "v*"
@@ -10,8 +27,96 @@ permissions:
   contents: read
 
 jobs:
-  prepare:
+  build-bindings:
+    name: Build & verify winui-jsx-bindings
     runs-on: windows-2025
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tgz_name: ${{ steps.pack.outputs.tgz_name }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 24.18.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.18.0
+          cache: npm
+
+      - name: Validate package version alignment
+        id: meta
+        shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $rootPkg = Get-Content -Raw package.json | ConvertFrom-Json
+          $bindingsPkg = Get-Content -Raw packages/winui-bindings/package.json | ConvertFrom-Json
+          $manifest = Get-Content -Raw packages/winui-bindings/bindings-manifest.json | ConvertFrom-Json
+          if ($rootPkg.version -cne $bindingsPkg.version) {
+            throw "Version mismatch: winui-jsx ($($rootPkg.version)) vs winui-jsx-bindings ($($bindingsPkg.version))."
+          }
+          if ($env:REF_TYPE -eq "tag" -and $env:REF_NAME -cne "v$($rootPkg.version)") {
+            throw "Tag $($env:REF_NAME) does not match package version $($rootPkg.version)."
+          }
+          "version=$($bindingsPkg.version)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "codegen_version=$($manifest.dynwinrtRuntimeVersion)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Install codegen and winapp tools in isolated staging directory
+        shell: pwsh
+        env:
+          WINAPP_VERSION: ${{ inputs.winapp_version }}
+          CODEGEN_VERSION: ${{ steps.meta.outputs.codegen_version }}
+        run: |
+          $toolDir = Join-Path $env:RUNNER_TEMP "winui-bindings-tools"
+          New-Item -ItemType Directory -Force -Path $toolDir | Out-Null
+          Push-Location $toolDir
+          try {
+            npm init -y | Out-Null
+            $winappVer = if ($env:WINAPP_VERSION) { $env:WINAPP_VERSION } else { "0.9.0" }
+            $codegenVer = $env:CODEGEN_VERSION
+            npm install --no-audit --no-fund "@microsoft/winappcli@$winappVer" "@microsoft/dynwinrt-codegen@$codegenVer"
+            if ($LASTEXITCODE -ne 0) { throw "Failed to install winappcli/codegen tools." }
+          } finally {
+            Pop-Location
+          }
+          $winappCmd = Join-Path $toolDir "node_modules\.bin\winapp.cmd"
+          $codegenDir = Join-Path $toolDir "node_modules\@microsoft\dynwinrt-codegen"
+          "WINAPP_BIN=$winappCmd" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "CODEGEN_DIR=$codegenDir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Generate and verify prebuilt WinUI bindings
+        shell: pwsh
+        run: |
+          node packages/winui-bindings/scripts/generate.js --winapp "$env:WINAPP_BIN" --codegen-dir "$env:CODEGEN_DIR"
+
+      - name: Pack winui-jsx-bindings tarball
+        id: pack
+        shell: pwsh
+        working-directory: packages/winui-bindings
+        run: |
+          npm pack --quiet
+          $tgz = (Get-ChildItem -Filter "winui-jsx-bindings-*.tgz" | Select-Object -First 1).Name
+          if (-not $tgz) { throw "winui-jsx-bindings tarball was not produced." }
+          $entries = @(tar -tf $tgz)
+          $binaries = @($entries | Where-Object { $_ -match '\.(dll|exe|winmd|node)$' })
+          if ($binaries.Count -gt 0) {
+            throw "Unexpected binary files in prebuilt bindings tarball: $($binaries -join ', ')"
+          }
+          "tgz_name=$tgz" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Upload winui-jsx-bindings artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: winui-jsx-bindings
+          path: packages/winui-bindings/winui-jsx-bindings-*.tgz
+          if-no-files-found: error
+
+  prepare-core:
+    name: Build & verify winui-jsx
+    runs-on: windows-2025
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -26,20 +131,148 @@ jobs:
         run: npm ci
 
       - name: Prepare verified release artifact
+        id: meta
         shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
         run: |
+          $rootPkg = Get-Content -Raw package.json | ConvertFrom-Json
+          "version=$($rootPkg.version)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           $arguments = @(
             "-OutputDirectory", ".winapp\release-artifact",
             "-RequireCleanSources"
           )
-          if ("${{ github.ref_type }}" -eq "tag") {
+          if ($env:REF_TYPE -eq "tag") {
             $arguments += "-RequireTagMatch"
           }
           .\scripts\prepare-release.ps1 @arguments
 
-      - name: Upload release artifact
+      - name: Upload winui-jsx artifact
         uses: actions/upload-artifact@v4
         with:
-          name: dynwinrt-jsx-${{ github.ref_name }}
+          name: winui-jsx
           path: .winapp/release-artifact/
           if-no-files-found: error
+
+  publish:
+    name: Publish to npm & GitHub Release
+    needs:
+      - build-bindings
+      - prepare-core
+    runs-on: windows-2025
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 24.18.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.18.0
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Download winui-jsx-bindings artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: winui-jsx-bindings
+          path: release-artifacts
+
+      - name: Download winui-jsx artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: winui-jsx
+          path: release-artifacts
+
+      - name: Publish packages to npm (or dry-run)
+        shell: pwsh
+        env:
+          NPM_TOKEN_SECRET: ${{ secrets.NPM_TOKEN }}
+          PKG_VERSION: ${{ needs.prepare-core.outputs.version }}
+          REF_TYPE: ${{ github.ref_type }}
+          INPUT_PUBLISH_NPM: ${{ inputs.publish_npm }}
+          INPUT_NPM_TAG: ${{ inputs.npm_tag }}
+        run: |
+          $version = $env:PKG_VERSION
+          $isTag = $env:REF_TYPE -eq "tag"
+          $doPublish = $isTag -or ($env:INPUT_PUBLISH_NPM -eq "true")
+          $npmTag = $env:INPUT_NPM_TAG
+          if (-not $npmTag) {
+            $npmTag = if ($version -match '-') { "preview" } else { "latest" }
+          }
+
+          $bindingsTgz = Join-Path "release-artifacts" "winui-jsx-bindings-$version.tgz"
+          $coreTgz = Join-Path "release-artifacts" "winui-jsx-$version.tgz"
+          foreach ($f in @($bindingsTgz, $coreTgz)) {
+            if (-not (Test-Path -LiteralPath $f)) {
+              throw "Expected release tarball not found: $f"
+            }
+          }
+
+          # Support both npm Trusted Publishing (OIDC) and classic NPM_TOKEN secret.
+          if ($env:NPM_TOKEN_SECRET) {
+            $env:NODE_AUTH_TOKEN = $env:NPM_TOKEN_SECRET
+            Write-Host "Using NPM_TOKEN secret for npmjs.com authentication."
+          } else {
+            Remove-Item Env:NODE_AUTH_TOKEN -ErrorAction SilentlyContinue
+            if ($env:NPM_CONFIG_USERCONFIG -and (Test-Path -LiteralPath $env:NPM_CONFIG_USERCONFIG)) {
+              (Get-Content -LiteralPath $env:NPM_CONFIG_USERCONFIG) |
+                Where-Object { $_ -notmatch '_authToken' } |
+                Set-Content -LiteralPath $env:NPM_CONFIG_USERCONFIG -Encoding ascii
+            }
+            Write-Host "No NPM_TOKEN secret configured; using npm Trusted Publishing (OIDC)."
+          }
+
+          function Publish-Package([string]$PkgName, [string]$Tarball) {
+            if (-not $doPublish) {
+              Write-Host "Dry-run: npm publish $Tarball --access public --tag $npmTag --dry-run"
+              npm publish $Tarball --access public --tag $npmTag --dry-run
+              if ($LASTEXITCODE -ne 0) { throw "Dry-run publish failed for $PkgName." }
+              return
+            }
+            $existing = npm view "$PkgName@$version" version --registry https://registry.npmjs.org 2>$null
+            if ($LASTEXITCODE -eq 0 -and $existing -and $existing.Trim() -eq $version) {
+              Write-Host "$PkgName@$version is already published on npmjs.com; skipping."
+              return
+            }
+            Write-Host "Publishing $PkgName@$version (tag: $npmTag)..."
+            npm publish $Tarball --provenance --access public --tag $npmTag
+            if ($LASTEXITCODE -ne 0) { throw "npm publish failed for $PkgName@$version." }
+          }
+
+          # Publish bindings first so winui-jsx templates resolve cleanly immediately.
+          Publish-Package "winui-jsx-bindings" $bindingsTgz
+          Publish-Package "winui-jsx" $coreTgz
+
+      - name: Create GitHub Release
+        if: github.ref_type == 'tag' || inputs.create_github_release == true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PKG_VERSION: ${{ needs.prepare-core.outputs.version }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $version = $env:PKG_VERSION
+          $isTag = $env:REF_TYPE -eq "tag"
+          $tag = if ($isTag) { $env:REF_NAME } else { "v$version" }
+          $bindingsTgz = Join-Path "release-artifacts" "winui-jsx-bindings-$version.tgz"
+          $coreTgz = Join-Path "release-artifacts" "winui-jsx-$version.tgz"
+          $manifestFile = Join-Path "release-artifacts" "release-manifest.json"
+          $prereleaseFlag = if ($version -match '-') { @("--prerelease") } else { @() }
+          $targetFlag = if ($isTag) { @() } else { @("--target", $env:GITHUB_SHA) }
+
+          gh release view $tag 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "GitHub Release $tag already exists; uploading missing assets."
+            gh release upload $tag $coreTgz $bindingsTgz $manifestFile --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Failed to upload assets to existing release $tag." }
+          } else {
+            gh release create $tag $coreTgz $bindingsTgz $manifestFile `
+              --title "winui-jsx $tag" `
+              --generate-notes `
+              @targetFlag `
+              @prereleaseFlag
+            if ($LASTEXITCODE -ne 0) { throw "Failed to create GitHub Release $tag." }
+          }

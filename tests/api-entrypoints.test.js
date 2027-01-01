@@ -25,10 +25,10 @@ test('package exports expose only the 4 consolidated public entrypoints plus JSX
   )
 
   for (const removed of [
-    'dynwinrt-jsx/core',
-    'dynwinrt-jsx/controls',
-    'dynwinrt-jsx/winui',
-    'dynwinrt-jsx/worker',
+    'winui-jsx/core',
+    'winui-jsx/controls',
+    'winui-jsx/winui',
+    'winui-jsx/worker',
   ]) {
     assert.throws(
       () => require.resolve(removed),
@@ -38,10 +38,10 @@ test('package exports expose only the 4 consolidated public entrypoints plus JSX
 })
 
 test('consolidated API entrypoints expose their clean v2 responsibilities', () => {
-  const root = require('dynwinrt-jsx')
-  const host = require('dynwinrt-jsx/host')
-  const nativeLayer = require('dynwinrt-jsx/native')
-  const diagnostics = require('dynwinrt-jsx/diagnostics')
+  const root = require('winui-jsx')
+  const host = require('winui-jsx/host')
+  const nativeLayer = require('winui-jsx/native')
+  const diagnostics = require('winui-jsx/diagnostics')
 
   // 1. Root entrypoint: reactivity, control flow, WinUI controls, theming, router, runApp, defineWinUIApp
   assert.equal(typeof root.signal, 'function')
@@ -113,12 +113,12 @@ test('consolidated API entrypoints expose their clean v2 responsibilities', () =
   assert.equal(typeof diagnostics.createRendererHeartbeatMonitor, 'function')
 
   assert.equal(
-    require.resolve('dynwinrt-jsx'),
+    require.resolve('winui-jsx'),
     require.resolve('../dist/index.js'),
   )
   for (const name of ['host', 'native', 'diagnostics']) {
     assert.equal(
-      require.resolve(`dynwinrt-jsx/${name}`),
+      require.resolve(`winui-jsx/${name}`),
       require.resolve(`../dist/${name}.js`),
     )
   }
@@ -127,7 +127,7 @@ test('consolidated API entrypoints expose their clean v2 responsibilities', () =
 test('WinUI controls resolve generated constructors lazily', async () => {
   const {
     createWinUIControls,
-  } = require('dynwinrt-jsx')
+  } = require('winui-jsx')
   let reads = 0
   class TestButton {}
   const bindings = {

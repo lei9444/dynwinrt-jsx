@@ -69,7 +69,7 @@ export function createMessageTransport(
   }
 }
 
-const bridgeProtocol = 'dynwinrt-jsx.state.v2'
+const bridgeProtocol = 'winui-jsx.state.v2'
 
 type BridgePayload =
   | {

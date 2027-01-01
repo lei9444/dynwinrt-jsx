@@ -70,7 +70,7 @@ import {
   type RouterLocation,
   type RouterNavigationViewRouteHandle,
   type WinUIGridLength,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   adapter,
   bindWindowOwner,
@@ -106,7 +106,7 @@ import {
   type Renderer,
   type WinUIAppBindingNamespace,
   type WinUIRendererCapability,
-} from 'dynwinrt-jsx/native'
+} from 'winui-jsx/native'
 import {
   createDiagnosticBuffer,
   createDiagnosticChannel,
@@ -118,7 +118,7 @@ import {
   type ReactiveGraphInspection,
   type RendererInspectionSnapshot,
   type RendererInspectorOptions,
-} from 'dynwinrt-jsx/diagnostics'
+} from 'winui-jsx/diagnostics'
 import {
   createHotReloadController,
   createJsonStateStore,
@@ -140,7 +140,7 @@ import {
   type WinUIWindowClosePhase,
   type WinUIWindowCloseState,
   type WinUIWorkerStage,
-} from 'dynwinrt-jsx/host'
+} from 'winui-jsx/host'
 
 const layeredChild: Child = For({
   each: [1],
@@ -2176,13 +2176,13 @@ import {
   fontIcon,
   onBeforeCleanup,
   symbolIcon,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   ownProjected,
   provideProjectedScope,
   sameProjectedObject,
   useProjected,
-} from 'dynwinrt-jsx/native'
+} from 'winui-jsx/native'
 
 onBeforeCleanup(() => {})
 const ownedTextBlock: TypeTextBlock = ownProjected(new TypeTextBlock())
@@ -2239,7 +2239,7 @@ import {
   type WinUIBrushResource,
   type WinUIDateTime,
   type WinUITimeSpan,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 
 class V2Brush {
   opacity = 1
@@ -2862,7 +2862,7 @@ const CustomV2UI = layeredCreateWinUIControls(
 ;<CustomV2UI.CustomBadge />
 
 // v2 PR 6: Explicit DynWinRTRuntime injection and Window Close FSM types.
-import type { DynWinRTRuntime } from 'dynwinrt-jsx/native'
+import type { DynWinRTRuntime } from 'winui-jsx/native'
 void readWorkerHostStatus
 void workerRuntimePlugin
 

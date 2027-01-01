@@ -2,7 +2,7 @@ import {
   computed,
   signal,
   thickness,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   FontStyle,
   TextWrapping,

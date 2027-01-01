@@ -2,7 +2,7 @@ import {
   Outlet,
   type Child,
   type RouteDefinition,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import type { AppContext } from '../gallery-ui'
 import type {
   GalleryPageId,

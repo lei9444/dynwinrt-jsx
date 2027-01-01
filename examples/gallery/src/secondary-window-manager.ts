@@ -1,7 +1,7 @@
 import {
   createSecondaryWindowManager,
   type Renderer,
-} from 'dynwinrt-jsx/native'
+} from 'winui-jsx/native'
 import {
   AppWindow,
   MicaBackdrop,

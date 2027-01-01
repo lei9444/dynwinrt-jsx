@@ -11,8 +11,8 @@ import {
   type Child,
   type MaybeSignal,
   type RefObject,
-} from 'dynwinrt-jsx'
-import { adapter, native } from 'dynwinrt-jsx/native'
+} from 'winui-jsx'
+import { adapter, native } from 'winui-jsx/native'
 import {
   Button,
   FocusState,

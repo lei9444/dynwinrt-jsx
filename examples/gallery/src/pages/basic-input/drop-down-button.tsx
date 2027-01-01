@@ -1,4 +1,4 @@
-import { computed, createSymbolIcon, signal } from 'dynwinrt-jsx'
+import { computed, createSymbolIcon, signal } from 'winui-jsx'
 import { Symbol, SymbolIcon } from '#winapp/bindings'
 import {
   type AppContext,

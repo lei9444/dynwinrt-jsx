@@ -15,7 +15,7 @@ import type {
 } from './heartbeat'
 
 export const diagnosticEvidenceProtocolName =
-  'dynwinrt-jsx.evidence' as const
+  'winui-jsx.evidence' as const
 export const diagnosticEvidenceProtocolVersion = 1 as const
 
 export interface DiagnosticBufferOptions {

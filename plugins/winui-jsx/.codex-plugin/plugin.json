@@ -1,0 +1,42 @@
+{
+  "name": "winui-jsx",
+  "version": "0.1.0",
+  "description": "Build, style, debug, and test native WinUI 3 desktop apps in TypeScript TSX with fine-grained signals and winui-jsx.",
+  "author": {
+    "name": "leileizhang",
+    "url": "https://github.com/lei9444/winui-jsx"
+  },
+  "homepage": "https://github.com/lei9444/winui-jsx",
+  "repository": "https://github.com/lei9444/winui-jsx",
+  "license": "MIT",
+  "keywords": [
+    "windows",
+    "winui",
+    "winui3",
+    "winrt",
+    "dynwinrt",
+    "winui-jsx",
+    "jsx",
+    "tsx",
+    "signals",
+    "typescript",
+    "nodejs"
+  ],
+  "skills": "./skills/",
+  "requires_local_executor": true,
+  "interface": {
+    "displayName": "winui-jsx",
+    "shortDescription": "Build native WinUI 3 apps in TypeScript TSX",
+    "longDescription": "Build native Windows App SDK / WinUI 3 desktop apps in TypeScript TSX with fine-grained signals, declarative layouts and themes, Host+Worker STA lifecycle management, and zero-winappcli prebuilt bindings.",
+    "developerName": "leileizhang",
+    "category": "Developer Tools",
+    "capabilities": ["Read", "Write"],
+    "websiteURL": "https://github.com/lei9444/winui-jsx",
+    "termsOfServiceURL": "https://github.com/lei9444/winui-jsx/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Scaffold a new winui-jsx WinUI 3 app with dark/light theme support and a Settings page.",
+      "Convert this React component into idiomatic winui-jsx TSX using signals, Grid layout, and theme tokens.",
+      "Diagnose why my winui-jsx window fails to close cleanly or leaks native projected handles."
+    ]
+  }
+}

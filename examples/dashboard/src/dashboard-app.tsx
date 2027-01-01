@@ -27,8 +27,8 @@ import {
   styles,
   thickness,
   tokens,
-} from 'dynwinrt-jsx'
-import { formatRendererDiagnostics } from 'dynwinrt-jsx/diagnostics'
+} from 'winui-jsx'
+import { formatRendererDiagnostics } from 'winui-jsx/diagnostics'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {
@@ -984,7 +984,7 @@ function ApplicationShell(context: DashboardAppContext) {
           ref={navigationShell.ref}
           automationId="AppNavigation"
           requestedTheme={themeController.requestedTheme}
-          paneTitle="DynWinRT JSX"
+          paneTitle="WinUI JSX"
           paneDisplayMode={NavigationViewPaneDisplayMode.Left}
           isSettingsVisible
           menuItems={navigationShell.menuItems}

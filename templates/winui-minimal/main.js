@@ -1,8 +1,8 @@
 'use strict'
 
 const path = require('node:path')
-const { defineWinUIHost } = require('dynwinrt-jsx/host')
-const { winAppSdk } = require('dynwinrt-jsx-winui/metadata')
+const { defineWinUIHost } = require('winui-jsx/host')
+const { winAppSdk } = require('winui-jsx-bindings/metadata')
 const WinUIRuntime = require('@microsoft/dynwinrt')
 
 const host = defineWinUIHost({

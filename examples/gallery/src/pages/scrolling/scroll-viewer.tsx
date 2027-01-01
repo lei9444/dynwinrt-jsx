@@ -6,7 +6,7 @@ import {
   onCleanup,
   signal,
   thickness,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   ScrollBarVisibility,
   ScrollMode,

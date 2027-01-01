@@ -6,19 +6,19 @@ const { native } = require('../dist/native.js')
 const { jsx } = require('../dist/jsx-runtime.js')
 
 const hostPath = require.resolve('../dist/host.js')
-assert.equal(require.resolve('dynwinrt-jsx/host'), hostPath)
+assert.equal(require.resolve('winui-jsx/host'), hostPath)
 const {
   defineWinUIApp,
-} = require('dynwinrt-jsx/native')
+} = require('winui-jsx/native')
 const {
   createDiagnosticChannel,
   createRendererHeartbeatController,
-} = require('dynwinrt-jsx/diagnostics')
+} = require('winui-jsx/diagnostics')
 const {
   createHotReloadController,
   installWinUIWindowLifecycle,
   runWinUIWorkerApp: runWinUIWorkerAppRuntime,
-} = require('dynwinrt-jsx/host')
+} = require('winui-jsx/host')
 
 function runWinUIWorkerApp(options) {
   const application = options.application
@@ -2981,7 +2981,7 @@ test('defineWinUIApp uses explicit runtime for enterRoApartment and sameWinrtObj
   const { sameProjectedObject } = require('../dist/native.js')
 
   const unrelatedCwd = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-worker-cwd-'),
+    path.join(os.tmpdir(), 'winui-jsx-worker-cwd-'),
   )
   const previousCwd = process.cwd()
   process.chdir(unrelatedCwd)

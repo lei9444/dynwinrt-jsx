@@ -1,4 +1,4 @@
-import { thickness } from 'dynwinrt-jsx'
+import { thickness } from 'winui-jsx'
 import {
   PropertyType,
   typedPropertyValue,

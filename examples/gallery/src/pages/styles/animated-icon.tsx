@@ -2,7 +2,7 @@ import {
   createNavigationItem,
   signal,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   AnimatedBackVisualSource,
   AnimatedChevronDownSmallVisualSource,

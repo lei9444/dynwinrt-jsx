@@ -1,20 +1,32 @@
 {
-  "name": "dynwinrt-jsx-winui",
-  "version": "1.0.0",
-  "description": "Prebuilt lazy-loaded WinUI 3 bindings for dynwinrt-jsx targeting the latest stable Windows App SDK baseline.",
+  "name": "winui-jsx-bindings",
+  "version": "0.1.0",
+  "description": "Prebuilt lazy-loaded WinUI 3 bindings for winui-jsx targeting Windows App SDK 2.7 (pure JS & TypeScript declarations, zero native binaries).",
   "license": "MIT",
   "author": "leileizhang",
+  "homepage": "https://github.com/lei9444/winui-jsx/tree/main/packages/winui-bindings#readme",
+  "bugs": {
+    "url": "https://github.com/lei9444/winui-jsx/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/lei9444/dynwinrt-jsx.git",
+    "url": "https://github.com/lei9444/winui-jsx.git",
     "directory": "packages/winui-bindings"
   },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
   "keywords": [
-    "dynwinrt",
-    "dynwinrt-jsx",
     "winui",
+    "winui3",
+    "winui-jsx",
+    "windows-app-sdk",
     "winrt",
-    "windows"
+    "dynwinrt",
+    "windows",
+    "bindings",
+    "typescript"
   ],
   "os": [
     "win32"

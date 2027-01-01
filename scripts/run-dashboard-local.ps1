@@ -287,7 +287,7 @@ $mutexHash = [Convert]::ToHexString(
 ).Substring(0, 16)
 $mutex = [Threading.Mutex]::new(
     $false,
-    "Local\dynwinrt-jsx-dashboard-lifecycle-$mutexHash"
+    "Local\winui-jsx-dashboard-lifecycle-$mutexHash"
 )
 $ownsMutex = $false
 
@@ -330,7 +330,7 @@ $env:WINAPP_CLI_TELEMETRY_OPTOUT = "1"
 
 Write-Step "Building dynwinrt runtime and code generator"
 $dynwinrtBindingsRoot = Build-LocalDynWinRTBindings $dynwinrtRoot $NodePath
-$cargoTargetRoot = Join-Path $dynwinrtRoot "target\dynwinrt-jsx-local"
+$cargoTargetRoot = Join-Path $dynwinrtRoot "target\winui-jsx-local"
 Invoke-Checked "cargo.exe" @(
     "build",
     "--release",
@@ -343,7 +343,7 @@ $cargoOutput = Join-Path $cargoTargetRoot "x86_64-pc-windows-msvc\release"
 $codegenExecutable = Join-Path $cargoOutput "dynwinrt-codegen.exe"
 Require-Path $codegenExecutable "dynwinrt code generator"
 
-Write-Step "Building dynwinrt-jsx"
+Write-Step "Building winui-jsx"
 Invoke-Checked $NodePath @(
     $TypeScriptPath,
     "-p", (Join-Path $repoRoot "tsconfig.json")
@@ -391,7 +391,7 @@ Write-LocalCodegenPackage `
     (Join-Path $microsoftScope "dynwinrt-codegen") `
     $codegenExecutable
 Set-DirectoryJunction `
-    (Join-Path $localPackagesRoot "dynwinrt-jsx") `
+    (Join-Path $localPackagesRoot "winui-jsx") `
     $repoRoot
 Set-DirectoryJunction `
     (Join-Path $localPackagesRoot "typescript") `

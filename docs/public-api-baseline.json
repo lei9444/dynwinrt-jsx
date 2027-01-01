@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "packageVersion": "1.0.0",
+  "packageVersion": "0.1.0",
   "entrypoints": [
     {
-      "name": "dynwinrt-jsx",
+      "name": "winui-jsx",
       "symbols": [
         {
           "name": "AsyncAction",
@@ -1258,7 +1258,7 @@
       ]
     },
     {
-      "name": "dynwinrt-jsx/host",
+      "name": "winui-jsx/host",
       "symbols": [
         {
           "name": "assertRendererIdle",
@@ -1478,7 +1478,7 @@
         {
           "name": "diagnosticEvidenceProtocolName",
           "kind": "value",
-          "signature": "\"dynwinrt-jsx.evidence\""
+          "signature": "\"winui-jsx.evidence\""
         },
         {
           "name": "diagnosticEvidenceProtocolVersion",
@@ -1538,7 +1538,7 @@
         {
           "name": "diagnosticProtocolName",
           "kind": "value",
-          "signature": "\"dynwinrt-jsx.diagnostics\""
+          "signature": "\"winui-jsx.diagnostics\""
         },
         {
           "name": "DiagnosticProtocolRecord",
@@ -2233,7 +2233,7 @@
       ]
     },
     {
-      "name": "dynwinrt-jsx/native",
+      "name": "winui-jsx/native",
       "symbols": [
         {
           "name": "adapter",
@@ -3268,7 +3268,7 @@
       ]
     },
     {
-      "name": "dynwinrt-jsx/diagnostics",
+      "name": "winui-jsx/diagnostics",
       "symbols": [
         {
           "name": "assertRendererIdle",
@@ -3383,7 +3383,7 @@
         {
           "name": "diagnosticEvidenceProtocolName",
           "kind": "value",
-          "signature": "\"dynwinrt-jsx.evidence\""
+          "signature": "\"winui-jsx.evidence\""
         },
         {
           "name": "diagnosticEvidenceProtocolVersion",
@@ -3443,7 +3443,7 @@
         {
           "name": "diagnosticProtocolName",
           "kind": "value",
-          "signature": "\"dynwinrt-jsx.diagnostics\""
+          "signature": "\"winui-jsx.diagnostics\""
         },
         {
           "name": "DiagnosticProtocolRecord",
@@ -3708,7 +3708,7 @@
       ]
     },
     {
-      "name": "dynwinrt-jsx/jsx-runtime",
+      "name": "winui-jsx/jsx-runtime",
       "symbols": [
         {
           "name": "Fragment",
@@ -3733,7 +3733,7 @@
       ]
     },
     {
-      "name": "dynwinrt-jsx/jsx-dev-runtime",
+      "name": "winui-jsx/jsx-dev-runtime",
       "symbols": [
         {
           "name": "Fragment",
@@ -3898,11 +3898,11 @@
     },
     {
       "file": "runtime/diagnostic-evidence.d.ts",
-      "sha256": "3da9f41780c85a36fbc47e624087f619007fd863c4dbae83259632fb69585ded"
+      "sha256": "46034c34c20edd18dba9376b0818e7f6d5530a1e406880b1c50e7c102213d10f"
     },
     {
       "file": "runtime/diagnostics.d.ts",
-      "sha256": "c23cbe36496eb17b26e9a44e81037acf8def17ec0c23fad40f67d756a36ebaa7"
+      "sha256": "a63d0917dc02cd32d0e610afa722f03f795a625e719f72b247500cb608caad4c"
     },
     {
       "file": "runtime/heartbeat.d.ts",

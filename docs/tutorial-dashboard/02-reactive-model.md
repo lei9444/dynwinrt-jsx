@@ -110,7 +110,7 @@ import {
   signal,
   type Cleanup,
   type Signal,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 
 export interface DashboardModel {
   readonly tasks: Signal<DashboardTask[]>

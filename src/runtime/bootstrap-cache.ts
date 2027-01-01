@@ -157,12 +157,12 @@ export function normalizeBootstrapArchitecture(
 
 export function getDefaultBootstrapCacheDirectory(): string {
   const { os, path } = loadNodeModules()
-  const override = process.env.DYNWINRT_JSX_BOOTSTRAP_CACHE_DIR
+  const override = process.env.WINUI_JSX_BOOTSTRAP_CACHE_DIR
   if (typeof override === 'string' && override.trim().length > 0) {
     return override.trim()
   }
   const base = process.env.LOCALAPPDATA ?? os.homedir()
-  return path.join(base, 'dynwinrt-jsx', 'bootstrap')
+  return path.join(base, 'winui-jsx', 'bootstrap')
 }
 
 function sanitizeSegment(value: string): string {
@@ -780,7 +780,7 @@ export async function resolveWindowsAppSdkBootstrap(
 
   const autoDownload =
     options.autoDownload ??
-    process.env.DYNWINRT_JSX_BOOTSTRAP_AUTO_DOWNLOAD !== '0'
+    process.env.WINUI_JSX_BOOTSTRAP_AUTO_DOWNLOAD !== '0'
   const cachedDll = getCachedBootstrapDllPath({
     major,
     minor,
@@ -791,14 +791,14 @@ export async function resolveWindowsAppSdkBootstrap(
   })
   if (!autoDownload) {
     throw new Error(
-      `Windows App SDK bootstrap DLL (${BOOTSTRAP_DLL_FILENAME}) was not found locally or in cache (${cachedDll}). Run "npx dynwinrt-jsx setup" (or "npm run setup" for winapp projects), or set WINAPPSDK_BOOTSTRAP_DLL_PATH.`,
+      `Windows App SDK bootstrap DLL (${BOOTSTRAP_DLL_FILENAME}) was not found locally or in cache (${cachedDll}). Run "npx winui-jsx setup" (or "npm run setup" for winapp projects), or set WINAPPSDK_BOOTSTRAP_DLL_PATH.`,
     )
   }
 
   // Tier 4: Download single NuGet package from official feed and extract only Bootstrap.dll.
   const feedUrl =
     options.nugetFeedUrl ??
-    process.env.DYNWINRT_JSX_NUGET_FEED_URL ??
+    process.env.WINUI_JSX_NUGET_FEED_URL ??
     DEFAULT_NUGET_FLAT_CONTAINER_URL
   const fetchFn = resolveFetch(options.fetch)
 
@@ -968,7 +968,7 @@ export function formatWindowsAppSdkBootstrapError(
     `  winget install --id ${wingetId} -e`,
     `or download the official Windows App Runtime installer from:`,
     `  https://aka.ms/windowsappsdk/latest-installer`,
-    `Then verify your environment with: npx dynwinrt-jsx doctor`,
+    `Then verify your environment with: npx winui-jsx doctor`,
     `Bootstrap DLL: ${context.dllPath}`,
     `Original error: ${baseMessage}`,
   ].join('\n')

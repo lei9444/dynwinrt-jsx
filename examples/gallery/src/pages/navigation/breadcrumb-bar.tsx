@@ -1,4 +1,4 @@
-import { signal } from 'dynwinrt-jsx'
+import { signal } from 'winui-jsx'
 import {
   IObservableVector_Object,
 } from '#winapp/bindings'

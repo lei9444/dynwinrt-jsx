@@ -36,7 +36,7 @@ import {
 } from './inspector'
 
 const ownedPropertyValueBrand = Symbol.for(
-  'dynwinrt-jsx.owned-property-value',
+  'winui-jsx.owned-property-value',
 )
 
 export interface OwnedPropertyValue<Value = unknown> {

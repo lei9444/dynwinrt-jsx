@@ -4,25 +4,25 @@
     "rootDir": ".",
     "noEmit": true,
     "jsx": "react-jsx",
-    "jsxImportSource": "dynwinrt-jsx",
+    "jsxImportSource": "winui-jsx",
     "baseUrl": ".",
     "paths": {
-      "dynwinrt-jsx": [
+      "winui-jsx": [
         "./src/index.ts"
       ],
-      "dynwinrt-jsx/host": [
+      "winui-jsx/host": [
         "./src/host.ts"
       ],
-      "dynwinrt-jsx/native": [
+      "winui-jsx/native": [
         "./src/native.ts"
       ],
-      "dynwinrt-jsx/diagnostics": [
+      "winui-jsx/diagnostics": [
         "./src/diagnostics.ts"
       ],
-      "dynwinrt-jsx/jsx-runtime": [
+      "winui-jsx/jsx-runtime": [
         "./src/jsx-runtime.ts"
       ],
-      "dynwinrt-jsx/jsx-dev-runtime": [
+      "winui-jsx/jsx-dev-runtime": [
         "./src/jsx-dev-runtime.ts"
       ]
     }

@@ -7,8 +7,8 @@ import {
   theme,
   thickness,
   type RefObject,
-} from 'dynwinrt-jsx'
-import { createCompositionOwner } from 'dynwinrt-jsx/native'
+} from 'winui-jsx'
+import { createCompositionOwner } from 'winui-jsx/native'
 import {
   XamlMediaCompositionTarget as CompositionTarget,
   Ellipse,

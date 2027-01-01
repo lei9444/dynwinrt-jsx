@@ -3,7 +3,7 @@ import {
   computed,
   createSolidColorBrush,
   signal,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import { SolidColorBrush } from '#winapp/bindings'
 import {
   type AppContext,

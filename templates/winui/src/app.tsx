@@ -20,8 +20,8 @@ import {
   styles,
   thickness,
   tokens,
-} from 'dynwinrt-jsx'
-import { formatRendererDiagnostics } from 'dynwinrt-jsx/diagnostics'
+} from 'winui-jsx'
+import { formatRendererDiagnostics } from 'winui-jsx/diagnostics'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {
@@ -90,7 +90,7 @@ async function showAbout(
 ) {
   const dialog = new ContentDialog()
   const title = new TextBlock()
-  title.text = 'dynwinrt-jsx'
+  title.text = 'winui-jsx'
   dialog.title = title
   dialog.closeButtonText = 'Done'
   dialog.defaultButton = ContentDialogButton.Close
@@ -298,7 +298,7 @@ function Shell(context: AppContext) {
         ref={navigationShell.ref}
         automationId="AppNavigation"
         requestedTheme={themeController.requestedTheme}
-        paneTitle="dynwinrt-jsx"
+        paneTitle="winui-jsx"
         paneDisplayMode={NavigationViewPaneDisplayMode.Left}
         menuItems={navigationShell.menuItems}
         footerMenuItems={navigationShell.footerMenuItems}

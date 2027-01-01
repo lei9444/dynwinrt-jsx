@@ -3,7 +3,7 @@ import {
   cornerRadius,
   signal,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   DesktopAcrylicBackdrop,
   MicaBackdrop,

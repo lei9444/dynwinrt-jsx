@@ -2,7 +2,7 @@ import {
   onCleanup,
   signal,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   AnimatedSettingsVisualSource,
   AnimatedVisualPlayer,

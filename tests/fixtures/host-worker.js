@@ -31,7 +31,7 @@ const inspection = {
 
 statePort.on('message', (message) => {
   if (
-    message?.protocol !== 'dynwinrt-jsx.state.v2' ||
+    message?.protocol !== 'winui-jsx.state.v2' ||
     message?.type !== 'state'
   ) {
     return

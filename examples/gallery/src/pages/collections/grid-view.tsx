@@ -7,8 +7,8 @@ import {
   thickness,
   type RefObject,
   type ReadonlySignal,
-} from 'dynwinrt-jsx'
-import { createNativeResourceOwner } from 'dynwinrt-jsx/native'
+} from 'winui-jsx'
+import { createNativeResourceOwner } from 'winui-jsx/native'
 import { DynWinRtValue } from '@microsoft/dynwinrt'
 import {
   FlowDirection,

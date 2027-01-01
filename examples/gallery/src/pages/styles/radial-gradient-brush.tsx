@@ -5,7 +5,7 @@ import {
   signal,
   type RefObject,
   type Signal,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   BrushMappingMode,
   GradientSpreadMethod,

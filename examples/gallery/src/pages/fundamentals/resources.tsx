@@ -8,7 +8,7 @@ import {
   thickness,
   tokens,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   HorizontalAlignment,
   SolidColorBrush,

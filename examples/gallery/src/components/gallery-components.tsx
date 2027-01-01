@@ -11,8 +11,8 @@ import {
   type MaybeSignal,
   type RefObject,
   type ReadonlySignal,
-} from 'dynwinrt-jsx'
-import type { ProjectedOwnership } from 'dynwinrt-jsx/native'
+} from 'winui-jsx'
+import type { ProjectedOwnership } from 'winui-jsx/native'
 import {
   Clipboard,
   DataPackage,
@@ -322,7 +322,7 @@ export function Page(props: {
     const data = new DataPackage()
     try {
       data.setText(
-        `dynwinrt-jsx-gallery://item/${props.pageId}`,
+        `winui-jsx-gallery://item/${props.pageId}`,
       )
       Clipboard.setContent(data)
       Clipboard.flush()

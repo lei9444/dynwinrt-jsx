@@ -7,8 +7,8 @@ import {
   type Cleanup,
   type ReadonlySignal,
   type Signal,
-} from 'dynwinrt-jsx'
-import type { RendererDiagnostics } from 'dynwinrt-jsx/diagnostics'
+} from 'winui-jsx'
+import type { RendererDiagnostics } from 'winui-jsx/diagnostics'
 import {
   createDashboardStatePatch,
   type DashboardState,

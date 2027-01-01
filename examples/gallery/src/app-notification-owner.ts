@@ -46,7 +46,7 @@ export function createAppNotificationOwner(
   options: AppNotificationOwnerOptions,
 ): AppNotificationOwner {
   const group = options.group ??
-    `dynwinrt-jsx-gallery-${Date.now().toString(36)}`
+    `winui-jsx-gallery-${Date.now().toString(36)}`
   const leases = new Set<
     (args: AppNotificationActivatedEventArgs) => void
   >()

@@ -4,7 +4,7 @@ import {
   createSolidColorBrush,
   signal,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   Ellipse,
   PointCollection,

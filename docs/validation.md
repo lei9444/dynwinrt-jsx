@@ -42,7 +42,7 @@ checks. The normal unlocked profile retains every page interaction.
 
 ## Evidence
 
-`summary.json` uses protocol `dynwinrt-jsx.validation-suite` and records:
+`summary.json` uses protocol `winui-jsx.validation-suite` and records:
 
 - profile and commit;
 - step status and exit code;

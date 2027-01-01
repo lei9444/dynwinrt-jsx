@@ -1,8 +1,8 @@
 {
-  "name": "dynwinrt-jsx-dashboard",
+  "name": "winui-jsx-dashboard",
   "version": "1.0.0",
   "private": true,
-  "description": "Native WinUI 3 dashboard built with dynwinrt-jsx.",
+  "description": "Native WinUI 3 dashboard built with winui-jsx.",
   "type": "commonjs",
   "main": "main.js",
   "scripts": {
@@ -32,7 +32,7 @@
   },
   "dependencies": {
     "@microsoft/dynwinrt": "file:../../../dynwinrt/bindings/js",
-    "dynwinrt-jsx": "file:../.."
+    "winui-jsx": "file:../.."
   },
   "devDependencies": {
     "@microsoft/dynwinrt-codegen": "file:tools/local-codegen",

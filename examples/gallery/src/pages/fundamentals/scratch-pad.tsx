@@ -9,7 +9,7 @@ import {
   thickness,
   tokens,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import type {
   DynWinRtValue,
   WinRtObject,

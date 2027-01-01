@@ -21,7 +21,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$jsxRoot = Join-Path $PSScriptRoot "dynwinrt-jsx"
+$jsxRoot = Join-Path $PSScriptRoot "winui-jsx"
 $ReactorRoot = (Resolve-Path $ReactorRoot).Path
 if (-not $OutDir) {
     $OutDir = Join-Path `
@@ -106,10 +106,10 @@ $variants = [ordered]@{
         WorkingDirectory = Split-Path $directExe
         AppName = "StressPerf.VirtualList.WinUI"
     }
-    DynWinRTJsx = @{
+    WinUIJsx = @{
         FilePath = $nodePath
         WorkingDirectory = $jsxRoot
-        AppName = "DynWinRTJsx.VirtualList"
+        AppName = "WinUIJsx.VirtualList"
     }
     Reactor = @{
         FilePath = $reactorExe
@@ -118,9 +118,9 @@ $variants = [ordered]@{
     }
 }
 $orders = @(
-    @("Direct", "DynWinRTJsx", "Reactor"),
-    @("Reactor", "Direct", "DynWinRTJsx"),
-    @("DynWinRTJsx", "Reactor", "Direct")
+    @("Direct", "WinUIJsx", "Reactor"),
+    @("Reactor", "Direct", "WinUIJsx"),
+    @("WinUIJsx", "Reactor", "Direct")
 )
 $rawPath = Join-Path $OutDir "raw.jsonl"
 Remove-Item $rawPath -Force -ErrorAction SilentlyContinue
@@ -158,7 +158,7 @@ function Invoke-Variant {
         $stdout,$stderr,$metricsPath,$reportPath `
         -Force `
         -ErrorAction SilentlyContinue
-    $arguments = if ($Name -eq "DynWinRTJsx") {
+    $arguments = if ($Name -eq "WinUIJsx") {
         @(
             "main.js",
             "--scenario", "virtual-list",
@@ -211,7 +211,7 @@ function Invoke-Variant {
     if ($process.ExitCode -ne 0) {
         throw "$Name exited with $($process.ExitCode)."
     }
-    $metrics = if ($Name -eq "DynWinRTJsx") {
+    $metrics = if ($Name -eq "WinUIJsx") {
         Get-Content $metricsPath -Raw |
             ConvertFrom-Json -AsHashtable
     }
@@ -326,7 +326,7 @@ $groups = foreach ($name in $variants.Keys) {
     }
 }
 $summary = [ordered]@{
-    protocol = "dynwinrt-jsx.winui-virtual-list"
+    protocol = "winui-jsx.winui-virtual-list"
     version = 1
     count = $Count
     duration = $Duration

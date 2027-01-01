@@ -4,8 +4,8 @@ import {
   tokens,
   type Child,
   type RefObject,
-} from 'dynwinrt-jsx'
-import { createNativeResourceOwner } from 'dynwinrt-jsx/native'
+} from 'winui-jsx'
+import { createNativeResourceOwner } from 'winui-jsx/native'
 import type {
   DynWinRtValue,
   WinRtObject,

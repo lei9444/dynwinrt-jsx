@@ -5,20 +5,31 @@ on:
     inputs:
       winapp_version:
         description: "Exact @microsoft/winappcli version"
+        type: string
         default: "0.9.0"
       codegen_version:
-        description: "Exact @microsoft/dynwinrt-codegen version"
-        default: "0.1.0-preview.28"
+        description: "Optional @microsoft/dynwinrt-codegen version override (defaults to bindings-manifest.json)"
+        type: string
+        default: ""
+      publish_npm:
+        description: "Publish winui-jsx-bindings to npmjs.com"
+        type: boolean
+        default: false
+      npm_tag:
+        description: "Optional npm dist-tag override"
+        type: string
+        default: ""
   push:
     tags:
       - "winui-bindings-v*"
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   build-winui-bindings:
-    name: Generate & pack dynwinrt-jsx-winui
+    name: Generate & pack winui-jsx-bindings
     runs-on: windows-2025
     steps:
       - name: Check out source
@@ -28,36 +39,61 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24.18.0
+          registry-url: "https://registry.npmjs.org"
           cache: npm
+
+      - name: Validate tag and resolve tool versions
+        id: meta
+        shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_WINAPP_VERSION: ${{ inputs.winapp_version }}
+          INPUT_CODEGEN_VERSION: ${{ inputs.codegen_version }}
+        run: |
+          $pkg = Get-Content -Raw packages/winui-bindings/package.json | ConvertFrom-Json
+          $manifest = Get-Content -Raw packages/winui-bindings/bindings-manifest.json | ConvertFrom-Json
+          if ($env:REF_TYPE -eq "tag" -and $env:REF_NAME -cne "winui-bindings-v$($pkg.version)") {
+            throw "Tag $($env:REF_NAME) does not match winui-jsx-bindings version $($pkg.version)."
+          }
+          $winappVer = if ($env:INPUT_WINAPP_VERSION) { $env:INPUT_WINAPP_VERSION } else { "0.9.0" }
+          $codegenVer = if ($env:INPUT_CODEGEN_VERSION) { $env:INPUT_CODEGEN_VERSION } else { $manifest.dynwinrtRuntimeVersion }
+          "version=$($pkg.version)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "winapp_version=$winappVer" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "codegen_version=$codegenVer" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Install codegen and winapp tools in isolated staging directory
         shell: pwsh
+        env:
+          WINAPP_VERSION: ${{ steps.meta.outputs.winapp_version }}
+          CODEGEN_VERSION: ${{ steps.meta.outputs.codegen_version }}
         run: |
           $toolDir = Join-Path $env:RUNNER_TEMP "winui-bindings-tools"
           New-Item -ItemType Directory -Force -Path $toolDir | Out-Null
           Push-Location $toolDir
           try {
             npm init -y | Out-Null
-            $winappVer = if ("${{ inputs.winapp_version }}") { "${{ inputs.winapp_version }}" } else { "0.9.0" }
-            $codegenVer = if ("${{ inputs.codegen_version }}") { "${{ inputs.codegen_version }}" } else { "0.1.0-preview.28" }
-            npm install --no-audit --no-fund "@microsoft/winappcli@$winappVer" "@microsoft/dynwinrt-codegen@$codegenVer"
+            npm install --no-audit --no-fund "@microsoft/winappcli@$($env:WINAPP_VERSION)" "@microsoft/dynwinrt-codegen@$($env:CODEGEN_VERSION)"
+            if ($LASTEXITCODE -ne 0) { throw "Failed to install winappcli/codegen tools." }
           } finally {
             Pop-Location
           }
           $winappCmd = Join-Path $toolDir "node_modules\.bin\winapp.cmd"
+          $codegenDir = Join-Path $toolDir "node_modules\@microsoft\dynwinrt-codegen"
           "WINAPP_BIN=$winappCmd" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "CODEGEN_DIR=$codegenDir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Generate and verify prebuilt WinUI bindings
         shell: pwsh
         run: |
-          node packages/winui-bindings/scripts/generate.js --winapp "$env:WINAPP_BIN"
+          node packages/winui-bindings/scripts/generate.js --winapp "$env:WINAPP_BIN" --codegen-dir "$env:CODEGEN_DIR"
 
-      - name: Pack dynwinrt-jsx-winui tarball
+      - name: Pack winui-jsx-bindings tarball
         shell: pwsh
         working-directory: packages/winui-bindings
         run: |
           npm pack --quiet
-          $tgz = (Get-ChildItem -Filter "dynwinrt-jsx-winui-*.tgz" | Select-Object -First 1).Name
+          $tgz = (Get-ChildItem -Filter "winui-jsx-bindings-*.tgz" | Select-Object -First 1).Name
           $entries = @(tar -tf $tgz)
           $binaries = @($entries | Where-Object { $_ -match '\.(dll|exe|winmd|node)$' })
           if ($binaries.Count -gt 0) {
@@ -67,6 +103,39 @@ jobs:
       - name: Upload prebuilt bindings tarball
         uses: actions/upload-artifact@v4
         with:
-          name: dynwinrt-jsx-winui
-          path: packages/winui-bindings/dynwinrt-jsx-winui-*.tgz
+          name: winui-jsx-bindings
+          path: packages/winui-bindings/winui-jsx-bindings-*.tgz
           if-no-files-found: error
+
+      - name: Publish winui-jsx-bindings to npm
+        if: github.ref_type == 'tag' || inputs.publish_npm == true
+        shell: pwsh
+        working-directory: packages/winui-bindings
+        env:
+          NPM_TOKEN_SECRET: ${{ secrets.NPM_TOKEN }}
+          PKG_VERSION: ${{ steps.meta.outputs.version }}
+          INPUT_NPM_TAG: ${{ inputs.npm_tag }}
+        run: |
+          $version = $env:PKG_VERSION
+          $npmTag = $env:INPUT_NPM_TAG
+          if (-not $npmTag) {
+            $npmTag = if ($version -match '-') { "preview" } else { "latest" }
+          }
+          $tgz = "winui-jsx-bindings-$version.tgz"
+          if ($env:NPM_TOKEN_SECRET) {
+            $env:NODE_AUTH_TOKEN = $env:NPM_TOKEN_SECRET
+          } else {
+            Remove-Item Env:NODE_AUTH_TOKEN -ErrorAction SilentlyContinue
+            if ($env:NPM_CONFIG_USERCONFIG -and (Test-Path -LiteralPath $env:NPM_CONFIG_USERCONFIG)) {
+              (Get-Content -LiteralPath $env:NPM_CONFIG_USERCONFIG) |
+                Where-Object { $_ -notmatch '_authToken' } |
+                Set-Content -LiteralPath $env:NPM_CONFIG_USERCONFIG -Encoding ascii
+            }
+          }
+          $existing = npm view "winui-jsx-bindings@$version" version --registry https://registry.npmjs.org 2>$null
+          if ($LASTEXITCODE -eq 0 -and $existing -and $existing.Trim() -eq $version) {
+            Write-Host "winui-jsx-bindings@$version is already published on npmjs.com; skipping."
+            return
+          }
+          npm publish $tgz --provenance --access public --tag $npmTag
+          if ($LASTEXITCODE -ne 0) { throw "npm publish failed for winui-jsx-bindings@$version." }

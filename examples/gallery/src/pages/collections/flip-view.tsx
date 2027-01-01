@@ -4,8 +4,8 @@ import {
   gridLength,
   styles,
   thickness,
-} from 'dynwinrt-jsx'
-import { createNativeResourceOwner } from 'dynwinrt-jsx/native'
+} from 'winui-jsx'
+import { createNativeResourceOwner } from 'winui-jsx/native'
 import {
   HorizontalAlignment,
   ItemsPanelTemplate,

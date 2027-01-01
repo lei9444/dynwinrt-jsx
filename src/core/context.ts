@@ -4,7 +4,7 @@ import {
 } from './reactive'
 import type { Child, Component } from './vnode'
 
-const contextBrand = Symbol.for('dynwinrt-jsx.context')
+const contextBrand = Symbol.for('winui-jsx.context')
 
 export interface ContextProviderProps<Value> {
   readonly value: Value
@@ -24,7 +24,7 @@ interface InternalContext<Value> extends Context<Value> {
 export function createContext<Value>(
   defaultValue: Value,
 ): Context<Value> {
-  const key = Symbol('dynwinrt-jsx.context-value')
+  const key = Symbol('winui-jsx.context-value')
   const context = {
     [contextBrand]: true as const,
     key,

@@ -22,7 +22,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$jsxRoot = Join-Path $PSScriptRoot "dynwinrt-jsx"
+$jsxRoot = Join-Path $PSScriptRoot "winui-jsx"
 $ReactorRoot = (Resolve-Path $ReactorRoot).Path
 if (-not $OutDir) {
     $OutDir = Join-Path `
@@ -112,7 +112,7 @@ $variants = [ordered]@{
         FilePath = $directExe
         WorkingDirectory = Split-Path $directExe
     }
-    DynWinRTJsx = @{
+    WinUIJsx = @{
         FilePath = $nodePath
         WorkingDirectory = $jsxRoot
     }
@@ -122,9 +122,9 @@ $variants = [ordered]@{
     }
 }
 $orders = @(
-    @("Direct", "DynWinRTJsx", "Reactor"),
-    @("Reactor", "Direct", "DynWinRTJsx"),
-    @("DynWinRTJsx", "Reactor", "Direct")
+    @("Direct", "WinUIJsx", "Reactor"),
+    @("Reactor", "Direct", "WinUIJsx"),
+    @("WinUIJsx", "Reactor", "Direct")
 )
 $rawPath = Join-Path $OutDir "raw.jsonl"
 Remove-Item $rawPath -Force -ErrorAction SilentlyContinue
@@ -146,7 +146,7 @@ function Invoke-StartupVariant {
         $stdout,$stderr,$metricsPath `
         -Force `
         -ErrorAction SilentlyContinue
-    $arguments = if ($Name -eq "DynWinRTJsx") {
+    $arguments = if ($Name -eq "WinUIJsx") {
         @(
             "main.js",
             "--scenario", "startup",
@@ -183,7 +183,7 @@ function Invoke-StartupVariant {
         ) {
             $windowReadyMs =
                 $timer.Elapsed.TotalMilliseconds
-            if ($Name -ne "DynWinRTJsx") {
+            if ($Name -ne "WinUIJsx") {
                 Start-Sleep -Milliseconds (
                     [int]($SettleSeconds * 1000)
                 )
@@ -315,7 +315,7 @@ $groups = foreach ($name in $variants.Keys) {
     }
 }
 $summary = [ordered]@{
-    protocol = "dynwinrt-jsx.winui-startup"
+    protocol = "winui-jsx.winui-startup"
     version = 1
     generatedAt =
         (Get-Date).ToUniversalTime().ToString("o")

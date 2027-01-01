@@ -1,4 +1,4 @@
-import { computed, signal, type RefObject } from 'dynwinrt-jsx'
+import { computed, signal, type RefObject } from 'winui-jsx'
 import { NumberBoxSpinButtonPlacementMode } from '#winapp/bindings'
 import {
   type AppContext,

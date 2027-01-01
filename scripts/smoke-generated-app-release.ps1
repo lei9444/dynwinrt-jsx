@@ -30,7 +30,7 @@ if (-not $OutputDirectory) {
 if (-not $TargetRoot) {
     $TargetRoot = Join-Path `
         $env:TEMP `
-        "dynwinrt-jsx-release-apps"
+        "winui-jsx-release-apps"
 }
 $packScript = Join-Path $PSScriptRoot "pack-release-set.ps1"
 
@@ -130,7 +130,7 @@ function Wait-ForWindow(
         $windows = @(
             & $WinAppPath `
                 ui list-windows `
-                -a "dynwinrt-jsx" `
+                -a "winui-jsx" `
                 --json |
             ConvertFrom-Json
         )
@@ -251,7 +251,7 @@ $npmCache = Join-Path $runDirectory "npm-cache"
 $creatorRoot = Join-Path $runDirectory "creator"
 
 $result = [ordered]@{
-    protocol = "dynwinrt-jsx.release-app-smoke"
+    protocol = "winui-jsx.release-app-smoke"
     version = 1
     startedAt = [DateTime]::UtcNow.ToString("o")
     status = "running"
@@ -297,7 +297,7 @@ try {
         ConvertFrom-Json
     if (
         $releaseSet.protocol -cne
-        "dynwinrt-jsx.release-set"
+        "winui-jsx.release-set"
     ) {
         throw "Unexpected release-set protocol."
     }
@@ -310,7 +310,7 @@ try {
         $npmPath `
         @("init", "-y", "--silent") `
         $creatorRoot
-    $jsxPackage = Get-Package $releaseSet "dynwinrt-jsx"
+    $jsxPackage = Get-Package $releaseSet "winui-jsx"
     $jsxTarball = Join-Path `
         $ReleaseSetDirectory `
         $jsxPackage.file
@@ -334,7 +334,7 @@ try {
     $result.target = $target
     $creator = Join-Path `
         $creatorRoot `
-        "node_modules\dynwinrt-jsx\bin\create.js"
+        "node_modules\winui-jsx\bin\create.js"
     Invoke-Checked `
         $NodePath `
         @(
@@ -348,8 +348,8 @@ try {
 
     $tarballs = @(
         "@microsoft/dynwinrt",
-        "dynwinrt-jsx",
-        "dynwinrt-jsx-winui"
+        "winui-jsx",
+        "winui-jsx-bindings"
     ) | ForEach-Object {
         $package = Get-Package $releaseSet $_
         Join-Path $ReleaseSetDirectory $package.file
@@ -399,12 +399,12 @@ try {
             path = "node_modules\@microsoft\dynwinrt"
         },
         [pscustomobject]@{
-            name = "dynwinrt-jsx"
-            path = "node_modules\dynwinrt-jsx"
+            name = "winui-jsx"
+            path = "node_modules\winui-jsx"
         },
         [pscustomobject]@{
-            name = "dynwinrt-jsx-winui"
-            path = "node_modules\dynwinrt-jsx-winui"
+            name = "winui-jsx-bindings"
+            path = "node_modules\winui-jsx-bindings"
         },
         [pscustomobject]@{
             name = "typescript"
@@ -441,9 +441,9 @@ try {
     $winappPath = Join-Path `
         $creatorRoot `
         "node_modules\@microsoft\winappcli\bin\win-x64\winapp.exe"
-    $oldStatePath = $env:DYNWINRT_JSX_STATE_PATH
+    $oldStatePath = $env:WINUI_JSX_STATE_PATH
     try {
-        $env:DYNWINRT_JSX_STATE_PATH = Join-Path `
+        $env:WINUI_JSX_STATE_PATH = Join-Path `
             $runDirectory `
             "state.json"
         $process = Start-Process `
@@ -455,7 +455,7 @@ try {
             -PassThru
     }
     finally {
-        $env:DYNWINRT_JSX_STATE_PATH = $oldStatePath
+        $env:WINUI_JSX_STATE_PATH = $oldStatePath
     }
     $window = Wait-ForWindow $process.Id $winappPath
     $windowHandle = [long]$window.hwnd

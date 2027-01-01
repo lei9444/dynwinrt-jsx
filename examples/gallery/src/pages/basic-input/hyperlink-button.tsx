@@ -1,4 +1,4 @@
-import { computed, createUri, signal } from 'dynwinrt-jsx'
+import { computed, createUri, signal } from 'winui-jsx'
 import { Uri } from '#winapp/bindings'
 import { type AppContext, UI } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'

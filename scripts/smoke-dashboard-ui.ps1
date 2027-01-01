@@ -4,7 +4,7 @@
 param(
     [string]$WorkRoot,
     [string]$WinAppPath,
-    [string]$App = "DynWinRT JSX Workspace",
+    [string]$App = "WinUI JSX Workspace",
     [int]$ExpectedProcessId,
     [string]$OutputDirectory,
     [string]$DiagnosticsEvidencePath,
@@ -283,7 +283,7 @@ $mutexHash = [Convert]::ToHexString(
 ).Substring(0, 16)
 $mutex = [Threading.Mutex]::new(
     $false,
-    "Local\dynwinrt-jsx-dashboard-lifecycle-$mutexHash"
+    "Local\winui-jsx-dashboard-lifecycle-$mutexHash"
 )
 $ownsMutex = $false
 
@@ -671,7 +671,7 @@ try {
             [IO.File]::ReadAllText($DiagnosticsEvidencePath) |
                 ConvertFrom-Json
         if (
-            $diagnosticEvidence.protocol -ne "dynwinrt-jsx.evidence" -or
+            $diagnosticEvidence.protocol -ne "winui-jsx.evidence" -or
             -not $diagnosticEvidence.renderer
         ) {
             throw "Diagnostics evidence did not contain the expected protocol and renderer snapshot."
@@ -735,7 +735,7 @@ try {
     [IO.File]::WriteAllText(
         $routeEvidencePath,
         "$([ordered]@{
-            protocol = "dynwinrt-jsx.route-smoke"
+            protocol = "winui-jsx.route-smoke"
             version = 1
             generatedAt = [DateTime]::UtcNow.ToString("o")
             processId = $dashboardPid

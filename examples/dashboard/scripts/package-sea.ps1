@@ -6,10 +6,10 @@ param(
     [string]$Version = "1.0.0.0",
     [ValidateSet("x64", "arm64")]
     [string]$Architecture = "x64",
-    [string]$Publisher = "CN=DynWinRTJSXDev",
+    [string]$Publisher = "CN=WinUIJSXDev",
     [string]$OutputDirectory,
     [string]$CertificatePath,
-    [string]$CertificatePassword = $env:DYNWINRT_JSX_CERT_PASSWORD,
+    [string]$CertificatePassword = $env:WINUI_JSX_CERT_PASSWORD,
     [string]$DynWinRTAddonPath,
     [string]$WinAppPath,
     [switch]$InstallCertificate,
@@ -36,7 +36,7 @@ $targetNodeArtifact = $nodeArtifacts[$Architecture]
 $targetMachine = [uint16]$targetNodeArtifact.machine
 $postjectVersion = "1.0.0-alpha.6"
 $postjectApiSha256 = "88931f26b4d3e99e08dc8219a45f576986952fad4d0c78444d27048232b2881b"
-$seaExecutableName = "DynWinRTJSXDashboard.exe"
+$seaExecutableName = "WinUIJSXDashboard.exe"
 
 $dashboardRoot = Split-Path $PSScriptRoot -Parent
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $dashboardRoot "..\.."))
@@ -227,7 +227,7 @@ function Get-NodeDistribution([string]$TargetArchitecture) {
         throw "The extracted $TargetArchitecture Node.js executable failed SHA256 verification."
     }
     if (
-        [DynWinRTJsxSeaPe]::GetMachine($executable) -ne
+        [WinUIJsxSeaPe]::GetMachine($executable) -ne
         [uint16]$artifact.machine
     ) {
         throw "The pinned Node.js executable is not $TargetArchitecture."
@@ -301,12 +301,12 @@ function Copy-RuntimeFile(
     Copy-Item -LiteralPath $Source -Destination $Destination -Force
 }
 
-if (-not ("DynWinRTJsxSeaPe" -as [type])) {
+if (-not ("WinUIJsxSeaPe" -as [type])) {
     Add-Type -TypeDefinition @"
 using System;
 using System.IO;
 
-public static class DynWinRTJsxSeaPe
+public static class WinUIJsxSeaPe
 {
     public static ushort GetMachine(string fileName)
     {
@@ -350,7 +350,7 @@ public static class DynWinRTJsxSeaPe
 
 $winapp = Resolve-WinAppExecutable
 $sourceRepositories = @(
-    Get-GitRepositoryInfo "dynwinrt-jsx" $repositoryRoot
+    Get-GitRepositoryInfo "winui-jsx" $repositoryRoot
     Get-GitRepositoryInfo "dynwinrt" $dynwinrtRoot
     Get-GitRepositoryInfo "winappCli" $winappRepositoryRoot
 )
@@ -382,7 +382,7 @@ else {
 
 $bindingsRoot = Join-Path $dashboardRoot ".winapp\bindings"
 $dashboardDist = Join-Path $dashboardRoot "dist"
-$jsxPackageRoot = Join-Path $dashboardRoot "node_modules\dynwinrt-jsx"
+$jsxPackageRoot = Join-Path $dashboardRoot "node_modules\winui-jsx"
 $dynwinrtPackageRoot = Join-Path $dashboardRoot "node_modules\@microsoft\dynwinrt"
 
 foreach ($required in @(
@@ -430,7 +430,7 @@ function Resolve-DynWinRTAddon {
             continue
         }
         $resolved = (Resolve-Path -LiteralPath $candidate).Path
-        if ([DynWinRTJsxSeaPe]::GetMachine($resolved) -eq $targetMachine) {
+        if ([WinUIJsxSeaPe]::GetMachine($resolved) -eq $targetMachine) {
             return $resolved
         }
     }
@@ -462,7 +462,7 @@ Copy-Directory `
     $prunedBindingsRoot `
     (Join-Path $layoutRoot ".winapp\bindings")
 
-$jsxDestination = Join-Path $layoutRoot "node_modules\dynwinrt-jsx"
+$jsxDestination = Join-Path $layoutRoot "node_modules\winui-jsx"
 Copy-RuntimeFile `
     (Join-Path $jsxPackageRoot "package.json") `
     (Join-Path $jsxDestination "package.json")
@@ -569,15 +569,15 @@ Invoke-Checked $buildNode.Executable @(
     $blobPath,
     $postjectApi
 ) "SEA blob injection"
-[DynWinRTJsxSeaPe]::SetWindowsSubsystem($seaExecutable)
-if ([DynWinRTJsxSeaPe]::GetMachine($seaExecutable) -ne $targetMachine) {
+[WinUIJsxSeaPe]::SetWindowsSubsystem($seaExecutable)
+if ([WinUIJsxSeaPe]::GetMachine($seaExecutable) -ne $targetMachine) {
     throw "The generated SEA executable is not $Architecture."
 }
 
 if (-not $CertificatePath) {
     $certificateRoot = Join-Path $stateRoot "certificate"
     New-Item -ItemType Directory -Force -Path $certificateRoot | Out-Null
-    $CertificatePath = Join-Path $certificateRoot "DynWinRTJSXDashboard-dev.pfx"
+    $CertificatePath = Join-Path $certificateRoot "WinUIJSXDashboard-dev.pfx"
     Invoke-Checked $winapp @(
         "cert", "generate",
         "--manifest", $manifestPath,
@@ -609,7 +609,7 @@ Invoke-Checked $winapp @(
 
 $msixPath = Join-Path `
     $artifactRoot `
-    "DynWinRTJSXDashboard_${Version}_${Architecture}_sea.msix"
+    "WinUIJSXDashboard_${Version}_${Architecture}_sea.msix"
 Remove-Item -LiteralPath $msixPath -Force -ErrorAction SilentlyContinue
 Invoke-Checked $winapp @(
     "package",
@@ -691,7 +691,7 @@ $applicationJavaScriptBytes = (
 ).Sum
 $provenancePath = Join-Path `
     $artifactRoot `
-    "DynWinRTJSXDashboard_${Version}_${Architecture}_sea.provenance.json"
+    "WinUIJSXDashboard_${Version}_${Architecture}_sea.provenance.json"
 $provenance = [ordered]@{
     schemaVersion = 1
     generatedAt = [DateTime]::UtcNow.ToString("O")
@@ -726,7 +726,7 @@ $provenance = [ordered]@{
         }
         packages = [ordered]@{
             dashboard = $dashboardPackage.version
-            dynwinrtJsx = $jsxPackage.version
+            winuiJsx = $jsxPackage.version
             dynwinrt = $dynwinrtPackage.version
             typescript = $typescriptPackage.version
             winappCliPackage = $winappPackage.version

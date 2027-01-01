@@ -47,7 +47,7 @@ export interface ProjectedScopeRuntime<
 }
 
 const projectedScopeKey = Symbol.for(
-  'dynwinrt-jsx.projected-scope',
+  'winui-jsx.projected-scope',
 )
 const scopedChildProjectionScopes = new WeakMap<
   ReactiveScope,

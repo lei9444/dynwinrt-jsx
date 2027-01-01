@@ -1,4 +1,4 @@
-import { signal, symbolIcon } from 'dynwinrt-jsx'
+import { signal, symbolIcon } from 'winui-jsx'
 import {
   CommandBarDefaultLabelPosition,
   Symbol,

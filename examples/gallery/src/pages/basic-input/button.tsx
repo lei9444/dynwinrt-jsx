@@ -1,4 +1,4 @@
-import { computed, signal, styles } from 'dynwinrt-jsx'
+import { computed, signal, styles } from 'winui-jsx'
 import {
   HorizontalAlignment,
   TextWrapping,

@@ -43,7 +43,7 @@ import {
   createWinUIControls,
   styles,
   thickness,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import * as WinUIBindings from '#winapp/bindings'
 
 const UI = createWinUIControls(WinUIBindings)

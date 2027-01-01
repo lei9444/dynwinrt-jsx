@@ -4,10 +4,10 @@
 param(
     [ValidatePattern("^\d+\.\d+\.\d+\.\d+$")]
     [string]$Version = "1.0.0.0",
-    [string]$Publisher = "CN=DynWinRTJSXDev",
+    [string]$Publisher = "CN=WinUIJSXDev",
     [string]$OutputDirectory,
     [string]$CertificatePath,
-    [string]$CertificatePassword = $env:DYNWINRT_JSX_CERT_PASSWORD,
+    [string]$CertificatePassword = $env:WINUI_JSX_CERT_PASSWORD,
     [string]$Arm64DynWinRTAddonPath,
     [string]$WinAppPath,
     [switch]$InstallCertificate,
@@ -35,7 +35,7 @@ $certificateProvided = -not [string]::IsNullOrWhiteSpace(
 if (-not $CertificatePath) {
     $CertificatePath = Join-Path `
         $stateRoot `
-        "certificate\DynWinRTJSXDashboard-dev.pfx"
+        "certificate\WinUIJSXDashboard-dev.pfx"
 }
 if (-not $Arm64DynWinRTAddonPath) {
     $Arm64DynWinRTAddonPath = Join-Path `
@@ -110,10 +110,10 @@ if ($InstallCertificate) {
 
 $x64Package = Join-Path `
     $artifactRoot `
-    "DynWinRTJSXDashboard_${Version}_x64_sea.msix"
+    "WinUIJSXDashboard_${Version}_x64_sea.msix"
 $arm64Package = Join-Path `
     $artifactRoot `
-    "DynWinRTJSXDashboard_${Version}_arm64_sea.msix"
+    "WinUIJSXDashboard_${Version}_arm64_sea.msix"
 $bundleWorkRoot = Join-Path $stateRoot "bundle\$Version"
 $bundleInputRoot = Join-Path $bundleWorkRoot "input"
 $bundleInspectRoot = Join-Path $bundleWorkRoot "inspect"
@@ -128,7 +128,7 @@ Copy-Item -LiteralPath $x64Package -Destination $bundleInputRoot
 Copy-Item -LiteralPath $arm64Package -Destination $bundleInputRoot
 $bundlePath = Join-Path `
     $artifactRoot `
-    "DynWinRTJSXDashboard_${Version}_x64_arm64_sea.msixbundle"
+    "WinUIJSXDashboard_${Version}_x64_arm64_sea.msixbundle"
 Remove-Item -LiteralPath $bundlePath -Force -ErrorAction SilentlyContinue
 & $resolvedWinApp `
     "tool" "makeappx" `
@@ -189,13 +189,13 @@ if (
 }
 $x64Provenance = Join-Path `
     $artifactRoot `
-    "DynWinRTJSXDashboard_${Version}_x64_sea.provenance.json"
+    "WinUIJSXDashboard_${Version}_x64_sea.provenance.json"
 $arm64Provenance = Join-Path `
     $artifactRoot `
-    "DynWinRTJSXDashboard_${Version}_arm64_sea.provenance.json"
+    "WinUIJSXDashboard_${Version}_arm64_sea.provenance.json"
 $provenancePath = Join-Path `
     $artifactRoot `
-    "DynWinRTJSXDashboard_${Version}_x64_arm64_sea.provenance.json"
+    "WinUIJSXDashboard_${Version}_x64_arm64_sea.provenance.json"
 $provenance = [ordered]@{
     schemaVersion = 1
     generatedAt = [DateTime]::UtcNow.ToString("O")

@@ -1,7 +1,7 @@
 import {
   color,
   createSolidColorBrush,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   InfoBarSeverity,
   SolidColorBrush,

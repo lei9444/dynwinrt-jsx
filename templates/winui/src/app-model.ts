@@ -6,8 +6,8 @@ import {
   signal,
   type Cleanup,
   type Signal,
-} from 'dynwinrt-jsx'
-import type { RendererDiagnostics } from 'dynwinrt-jsx/diagnostics'
+} from 'winui-jsx'
+import type { RendererDiagnostics } from 'winui-jsx/diagnostics'
 import type { AppState } from './app-state'
 
 export type AppRoute = 'home' | 'diagnostics' | 'settings'

@@ -268,7 +268,7 @@ test('state bridge rejects invalid inbound state without mutation', async () => 
   const readyRequest = clientEndpoint.sent.at(-1)
 
   hostEndpoint.postMessage({
-    protocol: 'dynwinrt-jsx.state.v2',
+    protocol: 'winui-jsx.state.v2',
     channel: 'validated',
     type: 'state',
     requestId: readyRequest.requestId,
@@ -283,7 +283,7 @@ test('state bridge rejects invalid inbound state without mutation', async () => 
   assert.equal(client.lastDiagnostic.value.code, 'invalid-state')
 
   hostEndpoint.postMessage({
-    protocol: 'dynwinrt-jsx.state.v2',
+    protocol: 'winui-jsx.state.v2',
     channel: 'validated',
     type: 'state',
     revision: 2,
@@ -401,7 +401,7 @@ test('state bridge reports and repairs revision conflicts', async () => {
   host.set({ count: 2 })
 
   clientEndpoint.postMessage({
-    protocol: 'dynwinrt-jsx.state.v2',
+    protocol: 'winui-jsx.state.v2',
     channel: 'conflict',
     type: 'set',
     baseRevision: 0,

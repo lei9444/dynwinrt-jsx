@@ -1,5 +1,5 @@
-import { createBitmapImage, createUri } from 'dynwinrt-jsx'
-import type { ProjectedOwnership } from 'dynwinrt-jsx/native'
+import { createBitmapImage, createUri } from 'winui-jsx'
+import type { ProjectedOwnership } from 'winui-jsx/native'
 import {
   BitmapImage,
   SvgImageSource,

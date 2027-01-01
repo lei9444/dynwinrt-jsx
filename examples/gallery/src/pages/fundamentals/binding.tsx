@@ -7,7 +7,7 @@ import {
   theme,
   thickness,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   DatePicker,
   HorizontalAlignment,
@@ -154,7 +154,7 @@ export function BindingPage(context: AppContext) {
             'OneTime sets the target once and does not update it afterward.',
           ]}
         />
-        <GuidanceText text="In dynwinrt-jsx, signals and typed binding helpers provide the same synchronization goals without compiled x:Bind markup." />
+        <GuidanceText text="In winui-jsx, signals and typed binding helpers provide the same synchronization goals without compiled x:Bind markup." />
       </GuidanceSection>
 
       <SampleCard

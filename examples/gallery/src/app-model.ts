@@ -6,9 +6,9 @@ import {
   signal,
   type Cleanup,
   type Signal,
-} from 'dynwinrt-jsx'
-import type { RendererDiagnostics } from 'dynwinrt-jsx/native'
-import type { RendererInspectionSnapshot } from 'dynwinrt-jsx/diagnostics'
+} from 'winui-jsx'
+import type { RendererDiagnostics } from 'winui-jsx/native'
+import type { RendererInspectionSnapshot } from 'winui-jsx/diagnostics'
 import {
   findGalleryPage,
   searchGalleryPages,

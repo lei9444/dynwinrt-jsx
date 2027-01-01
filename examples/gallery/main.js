@@ -5,7 +5,7 @@ const {
   capabilityAvailable,
   capabilityUnavailable,
   defineWinUIHost,
-} = require('dynwinrt-jsx/host')
+} = require('winui-jsx/host')
 const WinUIRuntime = require('@microsoft/dynwinrt')
 const {
   createDefaultPersistedAppState,
@@ -20,9 +20,9 @@ const launchIntent = parseGalleryLaunchIntent(
   process.argv.slice(2),
 )
 const appNotificationAumid =
-  process.env.DYNWINRT_JSX_GALLERY_APP_NOTIFICATION_AUMID?.trim() || null
+  process.env.WINUI_JSX_GALLERY_APP_NOTIFICATION_AUMID?.trim() || null
 const hasActivationForwarding =
-  process.env.DYNWINRT_JSX_GALLERY_APP_NOTIFICATION_FORWARDING === '1'
+  process.env.WINUI_JSX_GALLERY_APP_NOTIFICATION_FORWARDING === '1'
 const hostedBySharedNode =
   path.basename(process.execPath).toLowerCase() === 'node.exe'
 const appNotificationLauncherAvailable =

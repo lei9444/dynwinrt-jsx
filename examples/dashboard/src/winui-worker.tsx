@@ -1,7 +1,7 @@
 import {
   createMessageTransport,
   createStateBridge,
-} from 'dynwinrt-jsx/host'
+} from 'winui-jsx/host'
 import { enterRoApartment } from '@microsoft/dynwinrt'
 import type { DashboardState } from './dashboard-model'
 import {

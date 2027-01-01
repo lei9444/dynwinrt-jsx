@@ -12,7 +12,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$packageName = "DynWinRTJSXDashboard"
+$packageName = "WinUIJSXDashboard"
 $PackagePath = (Resolve-Path $PackagePath -ErrorAction Stop).Path
 if (-not $OutputDirectory) {
     $OutputDirectory = Join-Path `
@@ -47,12 +47,12 @@ try {
 
     $executable = Join-Path `
         $package.InstallLocation `
-        "DynWinRTJSXDashboard.exe"
-    $previousSelfTest = $env:DYNWINRT_JSX_SELFTEST
-    $previousStatePath = $env:DYNWINRT_JSX_STATE_PATH
+        "WinUIJSXDashboard.exe"
+    $previousSelfTest = $env:WINUI_JSX_SELFTEST
+    $previousStatePath = $env:WINUI_JSX_STATE_PATH
     try {
-        $env:DYNWINRT_JSX_SELFTEST = "1"
-        $env:DYNWINRT_JSX_STATE_PATH = $statePath
+        $env:WINUI_JSX_SELFTEST = "1"
+        $env:WINUI_JSX_STATE_PATH = $statePath
         $process = Start-Process `
             -FilePath $executable `
             -WorkingDirectory $package.InstallLocation `
@@ -61,8 +61,8 @@ try {
             -PassThru
     }
     finally {
-        $env:DYNWINRT_JSX_SELFTEST = $previousSelfTest
-        $env:DYNWINRT_JSX_STATE_PATH = $previousStatePath
+        $env:WINUI_JSX_SELFTEST = $previousSelfTest
+        $env:WINUI_JSX_STATE_PATH = $previousStatePath
     }
 
     if (-not $process.WaitForExit($TimeoutMilliseconds)) {
@@ -81,7 +81,7 @@ try {
     $markers = @(
         $stdout -split "\r?\n" |
             Where-Object {
-                $_.StartsWith("DYNWINRT_JSX_NATIVE_SELFTEST ")
+                $_.StartsWith("WINUI_JSX_NATIVE_SELFTEST ")
             }
     )
     if ($markers.Count -ne 1) {
@@ -89,7 +89,7 @@ try {
     }
 
     $result = $markers[0].Substring(
-        "DYNWINRT_JSX_NATIVE_SELFTEST ".Length
+        "WINUI_JSX_NATIVE_SELFTEST ".Length
     ) | ConvertFrom-Json
     if (-not $result.passed) {
         throw "Packaged native selftest reported failed cases."

@@ -5,13 +5,13 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap rescap">
   <Identity
-    Name="DynWinRTJSXDashboard"
-    Publisher="CN=DynWinRTJSXDev"
+    Name="WinUIJSXDashboard"
+    Publisher="CN=WinUIJSXDev"
     Version="1.0.0.0" />
   <Properties>
-    <DisplayName>DynWinRT JSX Dashboard</DisplayName>
-    <PublisherDisplayName>DynWinRT JSX Development</PublisherDisplayName>
-    <Description>Native WinUI dashboard built with dynwinrt-jsx.</Description>
+    <DisplayName>WinUI JSX Dashboard</DisplayName>
+    <PublisherDisplayName>WinUI JSX Development</PublisherDisplayName>
+    <Description>Native WinUI dashboard built with winui-jsx.</Description>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
   <Dependencies>
@@ -33,12 +33,12 @@
   </Resources>
   <Applications>
     <Application
-      Id="dynWinRTJSXDashboard"
+      Id="winUIJSXDashboard"
       Executable="$targetnametoken$.exe"
       EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="DynWinRT JSX Dashboard"
-        Description="Native WinUI dashboard built with dynwinrt-jsx."
+        DisplayName="WinUI JSX Dashboard"
+        Description="Native WinUI dashboard built with winui-jsx."
         BackgroundColor="transparent"
         Square150x150Logo="Assets\MedTile.png"
         Square44x44Logo="Assets\AppList.png">

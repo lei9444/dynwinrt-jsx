@@ -2,8 +2,8 @@
 
 const {
   defineWinUIHost,
-} = require('dynwinrt-jsx/host')
-const { winAppSdk } = require('dynwinrt-jsx-winui/metadata')
+} = require('winui-jsx/host')
+const { winAppSdk } = require('winui-jsx-bindings/metadata')
 const WinUIRuntime = require('@microsoft/dynwinrt')
 const {
   createDefaultPersistedAppState,

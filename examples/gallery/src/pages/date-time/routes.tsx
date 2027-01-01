@@ -1,5 +1,5 @@
-import { createLazyComponent } from 'dynwinrt-jsx'
-import type { RouteDefinition } from 'dynwinrt-jsx'
+import { createLazyComponent } from 'winui-jsx'
+import type { RouteDefinition } from 'winui-jsx'
 import type { AppContext } from '../../gallery-ui'
 import { createGalleryRouteGroup } from '../route-group'
 

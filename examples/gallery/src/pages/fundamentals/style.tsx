@@ -1,7 +1,7 @@
 import {
   styles,
   theme,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import { TextWrapping } from '#winapp/bindings'
 import { type AppContext, UI } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
@@ -58,7 +58,7 @@ export function StylePage(context: AppContext) {
       <SampleCard
         automationId="GalleryStyleSample"
         title="Create and apply an explicit style recipe"
-        description="A typed TSX property recipe is the dynwinrt-jsx equivalent of a keyed XAML Style. Local props can still override individual values."
+        description="A typed TSX property recipe is the winui-jsx equivalent of a keyed XAML Style. Local props can still override individual values."
         code={`
 const customButtonStyle = {
   ...styles.button({ variant: 'accent' }),

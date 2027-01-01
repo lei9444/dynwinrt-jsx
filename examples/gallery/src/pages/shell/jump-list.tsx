@@ -2,7 +2,7 @@ import {
   computed,
   onCleanup,
   signal,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   JumpList,
   JumpListItem,
@@ -169,7 +169,7 @@ export function JumpListPage(context: AppContext) {
     const items = requireCollection(jumpList.items, 'JumpList.items')
     const item = JumpListItem.createWithArguments(
       probeArguments,
-      'dynwinrt-jsx capability probe',
+      'winui-jsx capability probe',
     )
     item.description = 'Temporary JumpList capability probe'
     items.append(item)

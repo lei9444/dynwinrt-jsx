@@ -20,7 +20,7 @@ export interface DiagnosticRecord {
 }
 
 export const diagnosticProtocolName =
-  'dynwinrt-jsx.diagnostics' as const
+  'winui-jsx.diagnostics' as const
 export const diagnosticProtocolVersion = 1 as const
 
 export type DiagnosticProtocolKind =

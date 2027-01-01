@@ -1,4 +1,4 @@
-import { type Child, runApp } from 'dynwinrt-jsx'
+import { type Child, runApp } from 'winui-jsx'
 import {
   createDiagnosticBuffer,
   createDiagnosticChannel,
@@ -6,13 +6,13 @@ import {
   createRendererHeartbeatController,
   getRendererHeartbeatSharedState,
   type RendererHeartbeat,
-} from 'dynwinrt-jsx/diagnostics'
+} from 'winui-jsx/diagnostics'
 import {
   isWorkerHostStatusMessage,
   readWorkerHostStatus,
   resetWorkerExportStatus,
   type StateBridge,
-} from 'dynwinrt-jsx/host'
+} from 'winui-jsx/host'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import type { XamlRoot } from '#winapp/bindings'
@@ -128,7 +128,7 @@ export function runDashboardApplication(
     runtime: WinUIRuntime,
     initializeRuntime: false,
     exitOnComplete: false,
-    title: 'DynWinRT JSX Workspace',
+    title: 'WinUI JSX Workspace',
     theme: workerData.initialState.darkTheme ? 'dark' : 'light',
     backdrop: 'mica',
     diagnostics,

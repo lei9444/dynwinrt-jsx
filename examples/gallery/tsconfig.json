@@ -14,7 +14,7 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "jsx": "react-jsx",
-    "jsxImportSource": "dynwinrt-jsx",
+    "jsxImportSource": "winui-jsx",
     "rootDir": "src",
     "outDir": "dist"
   },

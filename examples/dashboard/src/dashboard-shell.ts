@@ -1,10 +1,10 @@
 import type {
   DiagnosticChannel,
-} from 'dynwinrt-jsx/diagnostics'
+} from 'winui-jsx/diagnostics'
 import type {
   ProjectedOwnership,
   Renderer,
-} from 'dynwinrt-jsx/native'
+} from 'winui-jsx/native'
 import type {
   Window,
   XamlRoot,

@@ -3,13 +3,13 @@ import {
   createWinUIControls,
   runApp,
   thickness,
-} from 'dynwinrt-jsx'
-import { createDiagnosticChannel } from 'dynwinrt-jsx/diagnostics'
+} from 'winui-jsx'
+import { createDiagnosticChannel } from 'winui-jsx/diagnostics'
 import {
   createWinUIWorkerRuntime,
   workerRuntimePlugin,
   type WinUIWorkerRuntimeHotReloadMessage,
-} from 'dynwinrt-jsx/host'
+} from 'winui-jsx/host'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {
@@ -79,7 +79,7 @@ void runApp({
   bindings: WinUIBindings,
   runtime: WinUIRuntime,
   controls: FallbackUI,
-  title: 'dynwinrt-jsx',
+  title: 'winui-jsx',
   theme: workerData.initialState.darkTheme ? 'dark' : 'light',
   backdrop: 'mica',
   diagnostics,

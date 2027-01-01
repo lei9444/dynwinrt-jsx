@@ -2,7 +2,7 @@ import {
   computed,
   createFontFamily,
   signal,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import { FontFamily } from '#winapp/bindings'
 import {
   type AppContext,

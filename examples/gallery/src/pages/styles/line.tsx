@@ -4,7 +4,7 @@ import {
   signal,
   type RefObject,
   type Signal,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   EllipseGeometry,
   FillRule,

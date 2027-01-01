@@ -1,14 +1,14 @@
 # Versioning and compatibility
 
-`dynwinrt-jsx` follows semantic versioning for its supported package entry
+`winui-jsx` follows semantic versioning for its supported package entry
 points:
 
-- `dynwinrt-jsx`
-- `dynwinrt-jsx/host`
-- `dynwinrt-jsx/native`
-- `dynwinrt-jsx/diagnostics`
-- `dynwinrt-jsx/jsx-runtime`
-- `dynwinrt-jsx/jsx-dev-runtime`
+- `winui-jsx`
+- `winui-jsx/host`
+- `winui-jsx/native`
+- `winui-jsx/diagnostics`
+- `winui-jsx/jsx-runtime`
+- `winui-jsx/jsx-dev-runtime`
 
 ## Public API baseline
 
@@ -30,17 +30,17 @@ Breaking or behavior-changing APIs must also update `docs/migration-v1.md` and
 
 ## Runtime compatibility
 
-Host and Worker code must use the same `dynwinrt-jsx` version. The state bridge
-wire protocol is `dynwinrt-jsx.state.v2`; mixing framework versions across the
+Host and Worker code must use the same `winui-jsx` version. The state bridge
+wire protocol is `winui-jsx.state.v2`; mixing framework versions across the
 port is unsupported.
 
-The validated 1.0 release set uses exact versions:
+The validated 0.1 release set uses exact versions:
 
 | Package | Version |
 |---|---|
 | `@microsoft/dynwinrt` | `0.1.0-preview.28` |
-| `dynwinrt-jsx` | `1.0.0` |
-| `dynwinrt-jsx-winui` | `1.0.0` |
+| `winui-jsx` | `0.1.0` |
+| `winui-jsx-bindings` | `0.1.0` |
 | `typescript` | `5.9.2` |
 | `@microsoft/dynwinrt-codegen` *(optional / ejected)* | `0.1.0-preview.28` |
 | `@microsoft/winappcli` *(optional / ejected)* | `0.9.0` |

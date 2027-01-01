@@ -52,13 +52,13 @@ Function components mount once. They do not rerender as a unit.
 
 | Capability | Status | Entry point |
 |---|---|---|
-| One-call WinUI app launch (`runApp`) | Supported | `dynwinrt-jsx` |
-| Main-process host & Worker runtime | Supported | `dynwinrt-jsx/host` |
-| Validated state bridge, typed patches, and persistence | Supported | `dynwinrt-jsx/host` |
-| Hot reload | Supported | `dynwinrt-jsx` (`hotReloadPlugin`), `dynwinrt-jsx/host`, `dynwinrt-jsx/native` |
-| Inspector, reactive graph inspection, and bounded operations | Supported | `dynwinrt-jsx/diagnostics` |
-| Heartbeat and timeout evidence | Supported | `dynwinrt-jsx/diagnostics`, `dynwinrt-jsx/host` |
-| Structured evidence bundle | Supported | `dynwinrt-jsx/diagnostics` |
+| One-call WinUI app launch (`runApp`) | Supported | `winui-jsx` |
+| Main-process host & Worker runtime | Supported | `winui-jsx/host` |
+| Validated state bridge, typed patches, and persistence | Supported | `winui-jsx/host` |
+| Hot reload | Supported | `winui-jsx` (`hotReloadPlugin`), `winui-jsx/host`, `winui-jsx/native` |
+| Inspector, reactive graph inspection, and bounded operations | Supported | `winui-jsx/diagnostics` |
+| Heartbeat and timeout evidence | Supported | `winui-jsx/diagnostics`, `winui-jsx/host` |
+| Structured evidence bundle | Supported | `winui-jsx/diagnostics` |
 | Unified validation suite | Supported | `scripts/run-validation-suite.ps1` |
 | Pinned tarball release set | Supported | `scripts/pack-release-set.ps1` |
 

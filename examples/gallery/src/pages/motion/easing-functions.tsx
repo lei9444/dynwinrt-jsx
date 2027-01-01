@@ -4,7 +4,7 @@ import {
   styles,
   theme,
   type Child,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   BackEase,
   BounceEase,

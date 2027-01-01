@@ -5,16 +5,16 @@ across:
 
 - `StressPerf.Direct`: imperative C# WinUI baseline.
 - `StressPerf.ReactorOptimized`: Microsoft.UI.Reactor's optimized path.
-- `DynWinRTJsx.SignalGrid`: fine-grained Signal updates over dynwinrt.
+- `WinUIJsx.SignalGrid`: fine-grained Signal updates over dynwinrt.
 
 The first formal non-ETW baseline, methodology, results, limitations, and
 scenario roadmap are recorded in
 [`RESULTS-20260729.md`](RESULTS-20260729.md).
 
-The dynwinrt-jsx app also contains standalone Startup and KeyedList scenarios:
+The winui-jsx app also contains standalone Startup and KeyedList scenarios:
 
 ```powershell
-cd .\benchmarks\winui-comparison\dynwinrt-jsx
+cd .\benchmarks\winui-comparison\winui-jsx
 
 node main.js --scenario startup --out .winapp\results\startup.json
 
@@ -43,7 +43,7 @@ The suite now also provides:
 ```
 
 StockGrid comparison runs also capture framework startup stages when available.
-dynwinrt-jsx reports component/VNode build, native mount, activation, Loaded,
+winui-jsx reports component/VNode build, native mount, activation, Loaded,
 and first-frame milestones. The instrumented ReactorOptimized leg emits
 `REACTOR_STARTUP_JSON` using its built-in `OnRenderComplete` tree-build,
 reconcile, and effects timings. These framework-specific buckets are preserved
@@ -65,7 +65,7 @@ the new keyed entry set commits reduced the 500-row, 50% churn scenario from
 These are machine-local profiling results rather than cross-framework claims.
 
 The Direct and Reactor applications come from the sibling
-`microsoft-ui-reactor/tests/stress_perf` suite. The dynwinrt-jsx application
+`microsoft-ui-reactor/tests/stress_perf` suite. The winui-jsx application
 ports its `StockDataSource` dimensions, 33 ms update interval, mutation
 percentages, and seeded `System.Random` compatibility algorithm.
 
@@ -106,7 +106,7 @@ The common headline metrics are:
 - optional ETW Present/s and p50/p95 present interval.
 
 Runtime-specific allocation metrics remain separate. Reactor reports managed
-allocation and GC counts; dynwinrt-jsx reports V8 heap and heap delta. Do not
+allocation and GC counts; winui-jsx reports V8 heap and heap delta. Do not
 compare those byte values directly.
 
 The headline `rendersPerSec` is normalized as `TotalRenders / requested
@@ -128,9 +128,9 @@ reported separately using external process-to-window timing.
 The runner rotates execution order each round:
 
 ```text
-Direct -> DynWinRTJsx -> Reactor
-Reactor -> Direct -> DynWinRTJsx
-DynWinRTJsx -> Reactor -> Direct
+Direct -> WinUIJsx -> Reactor
+Reactor -> Direct -> WinUIJsx
+WinUIJsx -> Reactor -> Direct
 ```
 
 This reduces temperature, power-state, and time-correlated ordering bias.

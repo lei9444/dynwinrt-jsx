@@ -4,7 +4,7 @@ import {
   thickness,
   tokens,
   type Child,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import { TextWrapping } from '#winapp/bindings'
 import { type AppContext, UI } from './gallery-ui'
 import { Shell } from './gallery-shell'

@@ -7,7 +7,7 @@ import {
   thickness,
   type PopupController,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   NumberBoxSpinButtonPlacementMode,
   Popup,
