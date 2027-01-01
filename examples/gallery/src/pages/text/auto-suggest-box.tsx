@@ -2,8 +2,8 @@ import {
   signal,
   symbolIcon,
   type RefObject,
-} from 'dynwinrt-jsx'
-import { ownProjected } from 'dynwinrt-jsx/native'
+} from 'winui-jsx'
+import { ownProjected } from 'winui-jsx/native'
 import {
   AutoSuggestBox,
   AutoSuggestionBoxTextChangeReason,

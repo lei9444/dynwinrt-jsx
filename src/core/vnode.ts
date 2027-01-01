@@ -3,14 +3,14 @@ import type { ReadonlySignal } from './reactive'
 export type Key = string | number | symbol | object
 export type PrimitiveChild = string | number | bigint
 
-export const Fragment = Symbol.for('dynwinrt-jsx.fragment')
-const vnodeBrand = Symbol.for('dynwinrt-jsx.vnode')
-const dynamicBrand = Symbol.for('dynwinrt-jsx.dynamic')
-const listBrand = Symbol.for('dynwinrt-jsx.list')
-const switchBrand = Symbol.for('dynwinrt-jsx.switch')
-const matchBrand = Symbol.for('dynwinrt-jsx.match')
-const boundaryBrand = Symbol.for('dynwinrt-jsx.error-boundary')
-const portalBrand = Symbol.for('dynwinrt-jsx.portal')
+export const Fragment = Symbol.for('winui-jsx.fragment')
+const vnodeBrand = Symbol.for('winui-jsx.vnode')
+const dynamicBrand = Symbol.for('winui-jsx.dynamic')
+const listBrand = Symbol.for('winui-jsx.list')
+const switchBrand = Symbol.for('winui-jsx.switch')
+const matchBrand = Symbol.for('winui-jsx.match')
+const boundaryBrand = Symbol.for('winui-jsx.error-boundary')
+const portalBrand = Symbol.for('winui-jsx.portal')
 
 export type Component<Props = Record<string, unknown>> = (props: Props) => Child
 

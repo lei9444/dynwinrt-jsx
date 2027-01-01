@@ -1,4 +1,4 @@
-import { computed, signal, styles } from 'dynwinrt-jsx'
+import { computed, signal, styles } from 'winui-jsx'
 import { Orientation } from '#winapp/bindings'
 import { type AppContext, UI } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'

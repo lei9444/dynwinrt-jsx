@@ -7,7 +7,7 @@ import {
   type RefObject,
   type ThemeResourceReference,
   type WinUIBrushResource,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   AcrylicBrush,
   HorizontalAlignment,

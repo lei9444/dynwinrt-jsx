@@ -27,7 +27,7 @@ function Write-CaptureSummary(
     [Nullable[int]]$ExitCode = $null
 ) {
     $summary = [ordered]@{
-        protocol = "dynwinrt-jsx.hang-capture"
+        protocol = "winui-jsx.hang-capture"
         version = 1
         capturedAt = [DateTime]::UtcNow.ToString("o")
         processId = $ProcessId

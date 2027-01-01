@@ -13,7 +13,7 @@ The UI Worker is composed from focused modules:
 | `src/worker/contracts.ts` | Worker message and data contracts |
 
 Shared closing, projection, diagnostics, and hot reload behavior comes from
-`dynwinrt-jsx`, `dynwinrt-jsx/host`, and `dynwinrt-jsx/diagnostics`.
+`winui-jsx`, `winui-jsx/host`, and `winui-jsx/diagnostics`.
 
 Its metric and task surfaces use `createGridControl()` with typed
 `gridLength.auto()`, `gridLength.pixel()`, and `gridLength.star()` definitions.
@@ -75,7 +75,7 @@ Node.js, winappCli, or build tools:
 
 ```powershell
 .\scripts\test-sea-clean-machine.ps1 `
-  -PackagePath .\DynWinRTJSXDashboard_1.0.0.0_x64_sea.msix
+  -PackagePath .\WinUIJSXDashboard_1.0.0.0_x64_sea.msix
 ```
 
 The signed development package and certificate are written under
@@ -83,14 +83,14 @@ The signed development package and certificate are written under
 terminal, then install the package:
 
 ```powershell
-winapp cert install .\.winapp\sea-package\certificate\DynWinRTJSXDashboard-dev.pfx
-Add-AppxPackage .\.winapp\sea-package\artifacts\DynWinRTJSXDashboard_1.0.0.0_x64_sea.msix
+winapp cert install .\.winapp\sea-package\certificate\WinUIJSXDashboard-dev.pfx
+Add-AppxPackage .\.winapp\sea-package\artifacts\WinUIJSXDashboard_1.0.0.0_x64_sea.msix
 ```
 
 Use a release certificate without placing its password in source control:
 
 ```powershell
-$env:DYNWINRT_JSX_CERT_PASSWORD = '<certificate password>'
+$env:WINUI_JSX_CERT_PASSWORD = '<certificate password>'
 npm run package:sea -- `
   -Version 1.0.0.1 `
   -Publisher 'CN=Your Publisher' `
@@ -100,14 +100,14 @@ npm run package:sea -- `
 The MSIX contains the SEA executable, external application JavaScript,
 generated bindings, and native dynwinrt runtime. It does not contain a separate
 `node.exe` or launcher process. Packaged asynchronous host errors are appended
-to `%LOCALAPPDATA%\dynwinrt-jsx\sea-host.log`. Normal `npm start` remains
+to `%LOCALAPPDATA%\winui-jsx\sea-host.log`. Normal `npm start` remains
 unpackaged.
 
 `setup` builds the current local dynwinrt code generator, restores the pinned Windows SDK packages from `winapp.yaml`, and generates `.winapp\bindings`.
 
 Use `npm run generate` after changing the `winapp.jsBindings` roots without changing SDK versions.
 
-From the `dynwinrt-jsx` repository root, the same application can be prepared
+From the `winui-jsx` repository root, the same application can be prepared
 from sibling source repositories without npm:
 
 ```powershell
@@ -140,8 +140,8 @@ logs, UI inspection, and screenshots in a timestamped
 `.winapp\lifecycle-smoke\run-*` directory.
 
 The dashboard main process persists tasks, IDs, theme, and update time to
-`%LOCALAPPDATA%\dynwinrt-jsx\dashboard-state.json`. Set
-`DYNWINRT_JSX_STATE_PATH` to isolate development or test state. Invalid state is
+`%LOCALAPPDATA%\winui-jsx\dashboard-state.json`. Set
+`WINUI_JSX_STATE_PATH` to isolate development or test state. Invalid state is
 renamed to `.corrupt-*`, restored to defaults, and reported on the dashboard.
 
 The Windows App SDK is bootstrapped in `main.js`. A revisioned state bridge connects the main thread to the UI Worker. `src\winui-worker.tsx` owns the UI STA and stable model, while `src\dashboard-app.tsx` is the reloadable application module.

@@ -1,7 +1,7 @@
 'use strict'
 
 const startupCandidate = Number(
-  process.env.DYNWINRT_JSX_STARTUP_STARTED_AT,
+  process.env.WINUI_JSX_STARTUP_STARTED_AT,
 )
 const startupStartedAt = Number.isFinite(startupCandidate)
   ? startupCandidate
@@ -52,7 +52,7 @@ const {
   isDiagnosticProtocolRecord,
   rendererHeartbeatSharedStateIndex,
   summarizeRendererHeartbeatTimeout,
-} = require('dynwinrt-jsx/host')
+} = require('winui-jsx/host')
 recordStartup('host-api.loaded', {
   durationMs: Math.round(
     (performance.now() - hostApiStartedAt) * 10,
@@ -86,7 +86,7 @@ const bootstrapDll =
     'Microsoft.WindowsAppRuntime.Bootstrap.dll',
   )
 const bootstrapDllExists = fs.existsSync(bootstrapDll)
-const isPackagedEnv = process.env.DYNWINRT_JSX_PACKAGED === '1'
+const isPackagedEnv = process.env.WINUI_JSX_PACKAGED === '1'
 if (!isPackagedEnv) {
   const dynwinrt = require('@microsoft/dynwinrt')
   let hasIdentity = false
@@ -123,34 +123,34 @@ if (!isPackagedEnv) {
 }
 
 const statePath =
-  process.env.DYNWINRT_JSX_STATE_PATH ??
+  process.env.WINUI_JSX_STATE_PATH ??
   path.join(
     process.env.LOCALAPPDATA ?? os.homedir(),
-    'dynwinrt-jsx',
+    'winui-jsx',
     'dashboard-state.json',
   )
 const diagnosticsExportPath =
-  process.env.DYNWINRT_JSX_DIAGNOSTICS_PATH ??
+  process.env.WINUI_JSX_DIAGNOSTICS_PATH ??
   path.join(
     path.dirname(statePath),
     'diagnostics-evidence.json',
   )
 const heartbeatEvidencePath =
-  process.env.DYNWINRT_JSX_HEARTBEAT_PATH ??
+  process.env.WINUI_JSX_HEARTBEAT_PATH ??
   path.join(
     path.dirname(statePath),
     'heartbeat-timeout.json',
   )
 const finalEvidencePath =
-  process.env.DYNWINRT_JSX_FINAL_EVIDENCE_PATH ??
+  process.env.WINUI_JSX_FINAL_EVIDENCE_PATH ??
   path.join(
     path.dirname(statePath),
     'final-evidence.json',
   )
 const heartbeatEnabled =
-  process.env.DYNWINRT_JSX_HEARTBEAT !== '0'
+  process.env.WINUI_JSX_HEARTBEAT !== '0'
 const heartbeatTimeoutCandidate = Number(
-  process.env.DYNWINRT_JSX_HEARTBEAT_TIMEOUT_MS,
+  process.env.WINUI_JSX_HEARTBEAT_TIMEOUT_MS,
 )
 const heartbeatTimeoutMs =
   Number.isInteger(heartbeatTimeoutCandidate) &&
@@ -233,10 +233,10 @@ const stateBridge = createStateBridge(
   },
 )
 recordStartup('bridge.created')
-const hotEnabled = process.env.DYNWINRT_JSX_HOT === '1'
-const selfTestEnabled = process.env.DYNWINRT_JSX_SELFTEST === '1'
+const hotEnabled = process.env.WINUI_JSX_HOT === '1'
+const selfTestEnabled = process.env.WINUI_JSX_SELFTEST === '1'
 const selfTestFailure =
-  process.env.DYNWINRT_JSX_SELFTEST_FAILURE ?? null
+  process.env.WINUI_JSX_SELFTEST_FAILURE ?? null
 const workerCreationStartedAt = performance.now()
 const worker = new Worker(
   path.join(__dirname, 'dist', 'winui-worker.js'),
@@ -444,7 +444,7 @@ if (hotEnabled) {
       })
     }
   })
-  console.log('dynwinrt-jsx dashboard hot reload is active.')
+  console.log('winui-jsx dashboard hot reload is active.')
 }
 
 let announcedReady = false
@@ -452,7 +452,7 @@ let persistedFingerprint = JSON.stringify(loadedState.state)
 stateBridge.state.subscribe((state) => {
   if (state.status === 'running' && !announcedReady) {
     announcedReady = true
-    console.log('dynwinrt-jsx dashboard is ready.')
+    console.log('winui-jsx dashboard is ready.')
     console.log(formatDiagnosticRecord(createDiagnosticRecord(
       'dashboard-host',
       'application.ready',
@@ -520,7 +520,7 @@ worker.on('message', (message) => {
     process.exitCode = 1
   } else if (message?.type === 'diagnostics') {
     console.log(
-      `dynwinrt-jsx renderer disposed cleanly: ${JSON.stringify(message.value)}`,
+      `winui-jsx renderer disposed cleanly: ${JSON.stringify(message.value)}`,
     )
     console.log(formatDiagnosticRecord(createDiagnosticRecord(
       'dashboard-worker',
@@ -529,7 +529,7 @@ worker.on('message', (message) => {
     )))
   } else if (message?.type === 'hot-reload') {
     console.log(
-      `dynwinrt-jsx hot reload ${message.status} (version ${message.version}).`,
+      `winui-jsx hot reload ${message.status} (version ${message.version}).`,
     )
     console.log(formatDiagnosticRecord(createDiagnosticRecord(
       'dashboard-worker',
@@ -545,7 +545,7 @@ worker.on('message', (message) => {
     }
   } else if (message?.type === 'native-selftest') {
     console.log(
-      `DYNWINRT_JSX_NATIVE_SELFTEST ${JSON.stringify(message.value)}`,
+      `WINUI_JSX_NATIVE_SELFTEST ${JSON.stringify(message.value)}`,
     )
     if (!message.value?.passed) {
       process.exitCode = 1

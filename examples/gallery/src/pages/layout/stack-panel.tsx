@@ -3,7 +3,7 @@ import {
   signal,
   styles,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import { Orientation } from '#winapp/bindings'
 import {
   type AppContext,

@@ -1,6 +1,6 @@
 # Application readiness roadmap
 
-`dynwinrt-jsx` has enough renderer and runtime capability to build a real
+`winui-jsx` has enough renderer and runtime capability to build a real
 native WinUI application today. The remaining work is primarily product
 hardening, common WinUI authoring ergonomics, distribution, and evidence from
 an application that is used continuously.
@@ -63,14 +63,14 @@ The implementation is currently best described as:
 
 [Microsoft.UI.Reactor](https://github.com/microsoft/microsoft-ui-reactor) is
 an MIT-licensed, experimental C# framework over native WinUI controls. Its
-component update model is different from `dynwinrt-jsx`, but its WinUI-specific
+component update model is different from `winui-jsx`, but its WinUI-specific
 control protocol, styling, accessibility, diagnostics, testing, and agent
 tooling are valuable design references.
 
 Use Reactor as a reference specification and source of test scenarios, not as a
 runtime dependency.
 
-| Reactor concept | `dynwinrt-jsx` adaptation | Phase |
+| Reactor concept | `winui-jsx` adaptation | Phase |
 |---|---|---|
 | Declarative control descriptors | A signal-oriented adapter vocabulary for one-way, initial-only, controlled, coercing, reference, and child-shape behavior | Phase 2 |
 | `ThemeRef` and typed `Theme.*` tokens | Typed WinUI resource references with a string-key escape hatch | Phase 3 |
@@ -85,7 +85,7 @@ runtime dependency.
 Do not copy these Reactor choices into the framework core:
 
 - Virtual element-tree rerenders and React-style hooks. Components in
-  `dynwinrt-jsx` continue to mount once and update through signals.
+  `winui-jsx` continue to mount once and update through signals.
 - C# record reconciliation, Roslyn analyzers, NativeAOT mechanics, or .NET
   hosting code.
 - Control pooling until native COM identity, reset behavior, and wrapper
@@ -112,7 +112,7 @@ required MIT attribution and record the upstream commit used.
 **Estimate:** 1-2 days
 
 The selected source repository is
-[`lei9444/dynwinrt-jsx`](https://github.com/lei9444/dynwinrt-jsx).
+[`lei9444/winui-jsx`](https://github.com/lei9444/winui-jsx).
 
 1. Put the project under source control in the selected repository.
 2. Record the supported matrix:
@@ -147,8 +147,8 @@ The current source-workspace path has been exercised with:
 | Windows App SDK | 2.7.2 |
 | Windows SDK CPP | 10.0.28000.3231 |
 | dynwinrt runtime/codegen | local `0.1.0` source |
-| winapp CLI | local `1.0.0` source |
-| dynwinrt-jsx | local `1.0.0` source |
+| winapp CLI | `0.9.0` |
+| winui-jsx | local `0.1.0` source |
 
 `scripts\run-dashboard-local.ps1` builds and launches the dashboard from the
 sibling repositories without npm installation. `scripts\smoke-dashboard-ui.ps1`
@@ -316,7 +316,7 @@ uninstalls without requiring a developer environment.
    make it harder to review and maintain.
 3. Add repository metadata, release automation, changelog policy, and
    provenance for published artifacts.
-4. Publish compatible dynwinrt, codegen, winapp CLI, and `dynwinrt-jsx`
+4. Publish compatible dynwinrt, codegen, winapp CLI, and `winui-jsx`
    versions through a dependable source.
 5. Cover installation from the same artifacts that external users receive.
 6. Add API reference, control recipes, troubleshooting, lifecycle, packaging,
@@ -375,7 +375,7 @@ Keep each slice usable and independently reviewable:
 
 ### Phase 0: Reproducible baseline
 
-- [x] Select `lei9444/dynwinrt-jsx` as the source repository.
+- [x] Select `lei9444/winui-jsx` as the source repository.
 - [x] Document the Windows, architecture, Node.js, and Windows App SDK matrix.
 - [x] Pin compatible dynwinrt, codegen, winapp CLI, and JSX artifacts.
 - [x] Select a tarball, local `file:`, or internal-feed distribution path.
@@ -495,7 +495,7 @@ identity, and manifest dependencies in a provenance document.
 #### Immediate architecture priorities
 
 - [x] Extract shared Worker Window teardown, projection retry, diagnostics, and
-      file hot reload into `dynwinrt-jsx/worker`.
+      file hot reload into `winui-jsx/worker`.
 - [x] Add a typed `runWinUIWorkerApp()` API that owns
       `Application.start/create`, Window setup, renderer/model composition,
       startup errors, activation, and exit.

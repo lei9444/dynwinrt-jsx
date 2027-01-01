@@ -1,4 +1,4 @@
-import { useContext, type RefObject } from 'dynwinrt-jsx'
+import { useContext, type RefObject } from 'winui-jsx'
 import { type AppContext, type ToggleInstance, ThemeControllerContext, UI } from '../gallery-ui'
 import { Card, Page } from '../components/gallery-components'
 

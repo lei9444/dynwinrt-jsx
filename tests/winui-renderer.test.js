@@ -282,7 +282,7 @@ test('WinUI renderer works natively on Wave 6 baseline with explicit runtime inj
   const { resource } = require('../dist/index.js')
   const { sameProjectedObject } = require('../dist/native.js')
   const unrelatedCwd = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-unrelated-cwd-'),
+    path.join(os.tmpdir(), 'winui-jsx-unrelated-cwd-'),
   )
   const previousCwd = process.cwd()
   process.chdir(unrelatedCwd)

@@ -1,6 +1,6 @@
 'use strict'
 
-process.env.DYNWINRT_JSX_STARTUP_STARTED_AT = String(performance.now())
+process.env.WINUI_JSX_STARTUP_STARTED_AT = String(performance.now())
 
 const fs = require('node:fs')
 const path = require('node:path')
@@ -11,7 +11,7 @@ const root = path.dirname(process.execPath)
 const mainPath = path.join(root, 'main.js')
 const logPath = path.join(
   process.env.LOCALAPPDATA ?? root,
-  'dynwinrt-jsx',
+  'winui-jsx',
   'sea-host.log',
 )
 
@@ -36,7 +36,7 @@ process.on('uncaughtExceptionMonitor', (error) => {
 })
 
 process.chdir(root)
-process.env.DYNWINRT_JSX_PACKAGED = '1'
+process.env.WINUI_JSX_PACKAGED = '1'
 
 try {
   createRequire(mainPath)(mainPath)

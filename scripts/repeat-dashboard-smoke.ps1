@@ -227,7 +227,7 @@ $mutexHash = [Convert]::ToHexString(
 ).Substring(0, 16)
 $mutex = [Threading.Mutex]::new(
     $false,
-    "Local\dynwinrt-jsx-dashboard-lifecycle-$mutexHash"
+    "Local\winui-jsx-dashboard-lifecycle-$mutexHash"
 )
 $ownsMutex = $false
 
@@ -302,9 +302,9 @@ for ($cycle = 1; $cycle -le $Cycles; $cycle += 1) {
     $hangCapture = $null
     try {
         Write-Host "[$cycleName] Launching dashboard..." -ForegroundColor Cyan
-        $oldStatePath = $env:DYNWINRT_JSX_STATE_PATH
+        $oldStatePath = $env:WINUI_JSX_STATE_PATH
         try {
-            $env:DYNWINRT_JSX_STATE_PATH = Join-Path $cycleDirectory "state.json"
+            $env:WINUI_JSX_STATE_PATH = Join-Path $cycleDirectory "state.json"
             $process = Start-Process `
                 -FilePath $NodePath `
                 -ArgumentList ".\main.js" `
@@ -314,7 +314,7 @@ for ($cycle = 1; $cycle -le $Cycles; $cycle += 1) {
                 -PassThru
         }
         finally {
-            $env:DYNWINRT_JSX_STATE_PATH = $oldStatePath
+            $env:WINUI_JSX_STATE_PATH = $oldStatePath
         }
         [IO.File]::WriteAllText($pidPath, "$($process.Id)`n")
         Wait-DashboardReady $process $stdoutPath $stderrPath

@@ -1,7 +1,7 @@
 import {
   onCleanup,
   signal,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   AppNotification,
   AppNotificationBuilder,
@@ -23,7 +23,7 @@ import {
   formatNativeError,
 } from './shared'
 
-const probeTag = 'dynwinrt-jsx-gallery-probe'
+const probeTag = 'winui-jsx-gallery-probe'
 
 type NotificationAbortSignal = NonNullable<
   Parameters<AppNotificationManager['getAllAsync']>[0]
@@ -159,7 +159,7 @@ export function AppNotificationsPage(context: AppContext) {
         }
         else {
           manager.register(
-            'dynwinrt-jsx Gallery',
+            'winui-jsx Gallery',
             createGalleryAssetUri('GalleryAppIcon.png'),
           )
         }
@@ -226,7 +226,7 @@ export function AppNotificationsPage(context: AppContext) {
     currentAbort = controller
     try {
       const notification = new AppNotificationBuilder()
-        .addText('dynwinrt-jsx Gallery capability probe')
+        .addText('winui-jsx Gallery capability probe')
         .addText('This suppressed notification is removed immediately.')
         .setTag(probeTag)
         .setGroup(context.appNotifications.group)
@@ -357,7 +357,7 @@ export function AppNotificationsPage(context: AppContext) {
         title="Basic notification"
         description="Build and submit a two-line notification through the real Windows notification manager."
         code={`const notification = new AppNotificationBuilder()
-  .addText('Welcome to dynwinrt-jsx Gallery')
+  .addText('Welcome to winui-jsx Gallery')
   .addText('Explore native WinUI samples.')
   .buildNotification()
 manager.show(notification)`}
@@ -374,7 +374,7 @@ manager.show(notification)`}
           onClick={() => show(
             'Basic notification',
             () => new AppNotificationBuilder()
-              .addText('Welcome to dynwinrt-jsx Gallery')
+              .addText('Welcome to winui-jsx Gallery')
               .addText('Explore native WinUI samples and Windows shell APIs.')
               .buildNotification(),
           )}

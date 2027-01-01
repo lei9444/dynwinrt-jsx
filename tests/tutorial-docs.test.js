@@ -63,13 +63,13 @@ test('Dashboard tutorial uses consolidated entrypoints and current async API', (
       fs.readFileSync(path.join(tutorialRoot, name), 'utf8'))
     .join('\n')
 
-  assert.match(source, /from 'dynwinrt-jsx'/)
-  assert.match(source, /dynwinrt-jsx\/native/)
-  assert.match(source, /dynwinrt-jsx\/diagnostics/)
-  assert.match(source, /dynwinrt-jsx\/host/)
+  assert.match(source, /from 'winui-jsx'/)
+  assert.match(source, /winui-jsx\/native/)
+  assert.match(source, /winui-jsx\/diagnostics/)
+  assert.match(source, /winui-jsx\/host/)
   assert.doesNotMatch(
     source,
-    /dynwinrt-jsx\/(core|controls|winui|worker)/,
+    /winui-jsx\/(core|controls|winui|worker)/,
   )
   assert.match(source, /--template minimal/)
   assert.match(source, /createWinUIControls\(WinUIBindings\)/)

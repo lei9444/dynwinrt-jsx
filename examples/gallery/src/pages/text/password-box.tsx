@@ -1,7 +1,7 @@
 import {
   signal,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   PasswordRevealMode,
 } from '#winapp/bindings'

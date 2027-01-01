@@ -48,7 +48,7 @@ function startApp() {
     cwd: root,
     env: {
       ...process.env,
-      DYNWINRT_JSX_HOT: '1',
+      WINUI_JSX_HOT: '1',
     },
     stdio: ['inherit', 'inherit', 'inherit', 'ipc'],
   })

@@ -3,7 +3,7 @@ import {
   createSolidColorBrush,
   signal,
   thickness,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   SolidColorBrush,
   SwipeBehaviorOnInvoked,

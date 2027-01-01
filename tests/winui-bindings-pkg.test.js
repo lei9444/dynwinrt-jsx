@@ -19,7 +19,7 @@ const {
   WINUI_CONTROL_DESCRIPTORS,
 } = require('../dist/winui/control-descriptors.js')
 
-test('dynwinrt-jsx-winui manifest covers every built-in control descriptor and special builder', () => {
+test('winui-jsx-bindings manifest covers every built-in control descriptor and special builder', () => {
   const manifest = loadManifest()
   const declared = new Set(collectDeclaredClassNames(manifest))
 
@@ -82,7 +82,7 @@ test('dynwinrt-jsx-winui manifest covers every built-in control descriptor and s
   assert.deepEqual(misplaced, [])
 })
 
-test('dynwinrt-jsx-winui metadata exports Host-compatible winAppSdk bootstrap options without loading WinUI', () => {
+test('winui-jsx-bindings metadata exports Host-compatible winAppSdk bootstrap options without loading WinUI', () => {
   const {
     DEFAULT_WINAPPSDK_BOOTSTRAP_PACKAGE,
     DEFAULT_WINAPPSDK_BOOTSTRAP_VERSION,
@@ -183,7 +183,7 @@ test('wrapGeneratedBindings injects winAppSdk metadata idempotently and rejects 
     'utf8',
   )
   assert.equal(
-    (indexJs2.match(/dynwinrt-jsx-winui:metadata/g) ?? []).length,
+    (indexJs2.match(/winui-jsx-bindings:metadata/g) ?? []).length,
     1,
   )
 

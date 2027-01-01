@@ -11,8 +11,8 @@ const packageRoot = path.resolve(__dirname, '..')
 const defaultManifestPath = path.join(packageRoot, 'bindings-manifest.json')
 const defaultDistDir = path.join(packageRoot, 'dist')
 
-const METADATA_JS_MARKER = '// dynwinrt-jsx-winui:metadata'
-const METADATA_DTS_MARKER = '// dynwinrt-jsx-winui:metadata'
+const METADATA_JS_MARKER = '// winui-jsx-bindings:metadata'
+const METADATA_DTS_MARKER = '// winui-jsx-bindings:metadata'
 
 function loadManifest(manifestPath = defaultManifestPath) {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
@@ -277,10 +277,51 @@ function runChecked(command, args, cwd) {
   }
 }
 
+function stageCodegenPackage(stagingDir, codegenDir) {
+  const resolved = path.resolve(codegenDir)
+  if (!fs.existsSync(resolved)) {
+    throw new Error(
+      `Configured @microsoft/dynwinrt-codegen package was not found at ${resolved}.`,
+    )
+  }
+  const stagedCodegenDir = path.join(
+    stagingDir,
+    'node_modules',
+    '@microsoft',
+    'dynwinrt-codegen',
+  )
+  fs.mkdirSync(path.dirname(stagedCodegenDir), { recursive: true })
+  fs.cpSync(resolved, stagedCodegenDir, { recursive: true })
+}
+
+function inferSiblingCodegenDir(winappPath) {
+  if (!winappPath) {
+    return undefined
+  }
+  let current = path.dirname(path.resolve(winappPath))
+  for (let depth = 0; depth < 5; depth += 1) {
+    const candidate = path.join(
+      current,
+      'node_modules',
+      '@microsoft',
+      'dynwinrt-codegen',
+    )
+    if (fs.existsSync(path.join(candidate, 'package.json'))) {
+      return candidate
+    }
+    const parent = path.dirname(current)
+    if (parent === current) {
+      break
+    }
+    current = parent
+  }
+  return undefined
+}
+
 function generateFromWinapp(options) {
   const manifest = loadManifest(options.manifestPath)
   const stagingDir = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-winui-gen-'),
+    path.join(os.tmpdir(), 'winui-jsx-bindings-gen-'),
   )
   try {
     fs.writeFileSync(
@@ -288,7 +329,7 @@ function generateFromWinapp(options) {
       renderWinappYaml(manifest),
     )
     const stagingPkg = {
-      name: 'dynwinrt-jsx-winui-staging',
+      name: 'winui-jsx-bindings-staging',
       version: '0.0.0',
       private: true,
       winapp: {
@@ -315,20 +356,7 @@ function generateFromWinapp(options) {
         'dist',
         'cli.js',
       )
-      if (!fs.existsSync(localCodegenNpm)) {
-        throw new Error(
-          `Local @microsoft/dynwinrt-codegen package was not found at ${localCodegenNpm}.`,
-        )
-      }
-      // Copy local codegen package (no junctions/symlinks) so winapp-npm resolves it cleanly.
-      const stagedCodegenDir = path.join(
-        stagingDir,
-        'node_modules',
-        '@microsoft',
-        'dynwinrt-codegen',
-      )
-      fs.mkdirSync(path.dirname(stagedCodegenDir), { recursive: true })
-      fs.cpSync(localCodegenNpm, stagedCodegenDir, { recursive: true })
+      stageCodegenPackage(stagingDir, localCodegenNpm)
 
       stagingPkg.dependencies = {
         '@microsoft/dynwinrt': `file:${path.join(localRoot, 'dynwinrt', 'bindings', 'js')}`,
@@ -339,6 +367,12 @@ function generateFromWinapp(options) {
       }
       if (!options.winapp && fs.existsSync(localWinappCliJs)) {
         resolvedWinapp = localWinappCliJs
+      }
+    } else {
+      const codegenDir =
+        options.codegenDir ?? inferSiblingCodegenDir(options.winapp)
+      if (codegenDir) {
+        stageCodegenPackage(stagingDir, codegenDir)
       }
     }
     fs.writeFileSync(
@@ -364,6 +398,7 @@ function parseCliArgs(args) {
     fromGenerated: undefined,
     localRoot: undefined,
     winapp: undefined,
+    codegenDir: undefined,
   }
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i]
@@ -375,6 +410,8 @@ function parseCliArgs(args) {
       options.localRoot = args[++i]
     } else if (arg === '--winapp') {
       options.winapp = args[++i]
+    } else if (arg === '--codegen-dir') {
+      options.codegenDir = args[++i]
     } else if (arg === '--dist') {
       options.distDir = path.resolve(args[++i])
     } else if (arg === '--manifest') {

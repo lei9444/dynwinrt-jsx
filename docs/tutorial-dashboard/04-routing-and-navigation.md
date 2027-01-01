@@ -8,7 +8,7 @@ import {
   RouterProvider,
   createRouter,
   type RouteDefinition,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 
 type DashboardRoute = 'dashboard' | 'tasks' | 'settings'
 
@@ -53,7 +53,7 @@ items:
 import {
   createNavigationViewControl,
   createRouterNavigationViewShell,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 ```
 
 `createRouterNavigationViewShell()` maps route handles to
@@ -69,7 +69,7 @@ place that context in `src/dashboard-shell.ts`:
 import type {
   ProjectedOwnership,
   Renderer,
-} from 'dynwinrt-jsx/native'
+} from 'winui-jsx/native'
 import type { Window } from '#winapp/bindings'
 
 export interface DashboardAppContext

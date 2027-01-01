@@ -30,12 +30,12 @@ The bundle command produces:
 
 ```text
 .winapp\sea-package\artifacts\
-  DynWinRTJSXDashboard_1.0.0.0_x64_sea.msix
-  DynWinRTJSXDashboard_1.0.0.0_arm64_sea.msix
-  DynWinRTJSXDashboard_1.0.0.0_x64_arm64_sea.msixbundle
-  DynWinRTJSXDashboard_1.0.0.0_x64_sea.provenance.json
-  DynWinRTJSXDashboard_1.0.0.0_arm64_sea.provenance.json
-  DynWinRTJSXDashboard_1.0.0.0_x64_arm64_sea.provenance.json
+  WinUIJSXDashboard_1.0.0.0_x64_sea.msix
+  WinUIJSXDashboard_1.0.0.0_arm64_sea.msix
+  WinUIJSXDashboard_1.0.0.0_x64_arm64_sea.msixbundle
+  WinUIJSXDashboard_1.0.0.0_x64_sea.provenance.json
+  WinUIJSXDashboard_1.0.0.0_arm64_sea.provenance.json
+  WinUIJSXDashboard_1.0.0.0_x64_arm64_sea.provenance.json
 ```
 
 All downloads, temporary files, certificates, package layouts, and output
@@ -76,7 +76,7 @@ Every package writes a provenance document containing:
 - Node and postject versions and SHA256 values;
 - package and generated-binding hashes;
 - the signing certificate subject and thumbprint;
-- exact dynwinrt-jsx, dynwinrt, and winappCli commits;
+- exact winui-jsx, dynwinrt, and winappCli commits;
 - source repository clean/dirty state;
 - manifest dependencies.
 
@@ -130,7 +130,7 @@ main.js
 package.json
 dist\
 .winapp\bindings\
-node_modules\dynwinrt-jsx\
+node_modules\winui-jsx\
 node_modules\@microsoft\dynwinrt\
 licenses\node-LICENSE
 ```
@@ -227,14 +227,14 @@ that generates the blob must match the Node executable that receives it.
 The pinned official Node executable is copied as:
 
 ```text
-DynWinRTJSXDashboard.exe
+WinUIJSXDashboard.exe
 ```
 
 Before modifying it, the script removes the original Node Authenticode
 signature:
 
 ```powershell
-winapp tool signtool remove /s DynWinRTJSXDashboard.exe
+winapp tool signtool remove /s WinUIJSXDashboard.exe
 ```
 
 The original signature cannot remain valid because SEA injection changes the
@@ -250,7 +250,7 @@ The dashboard runs the equivalent of:
 
 ```powershell
 node.exe packaging\inject-sea.cjs `
-  DynWinRTJSXDashboard.exe `
+  WinUIJSXDashboard.exe `
   sea-prep.blob `
   postject-api.js
 ```
@@ -303,22 +303,22 @@ certificate:
 ```powershell
 winapp cert generate `
   --manifest Package.appxmanifest `
-  --output DynWinRTJSXDashboard-dev.pfx
+  --output WinUIJSXDashboard-dev.pfx
 ```
 
 The modified SEA executable is then signed:
 
 ```powershell
 winapp sign `
-  DynWinRTJSXDashboard.exe `
-  DynWinRTJSXDashboard-dev.pfx
+  WinUIJSXDashboard.exe `
+  WinUIJSXDashboard-dev.pfx
 ```
 
 For release packaging, pass a trusted certificate and provide its password
 through an environment variable:
 
 ```powershell
-$env:DYNWINRT_JSX_CERT_PASSWORD = '<certificate password>'
+$env:WINUI_JSX_CERT_PASSWORD = '<certificate password>'
 npm run package:sea -- `
   -Version 1.0.0.1 `
   -Publisher 'CN=Your Publisher' `
@@ -336,15 +336,15 @@ The final packaging command is equivalent to:
 winapp package `
   .winapp\sea-package\layout\<architecture>\<version> `
   --manifest Package.appxmanifest `
-  --executable DynWinRTJSXDashboard.exe `
-  --output DynWinRTJSXDashboard_<version>_<architecture>_sea.msix `
-  --cert DynWinRTJSXDashboard-dev.pfx
+  --executable WinUIJSXDashboard.exe `
+  --output WinUIJSXDashboard_<version>_<architecture>_sea.msix `
+  --cert WinUIJSXDashboard-dev.pfx
 ```
 
 The generated MSIX contains:
 
 ```text
-DynWinRTJSXDashboard.exe
+WinUIJSXDashboard.exe
 main.js
 package.json
 dist\
@@ -372,13 +372,13 @@ Windows activates the application entry point:
 
 ```text
 Start menu
-→ DynWinRTJSXDashboard.exe
+→ WinUIJSXDashboard.exe
 ```
 
 Node sees the enabled SEA fuse and executes `NODE_SEA_BLOB`:
 
 ```text
-DynWinRTJSXDashboard.exe
+WinUIJSXDashboard.exe
 → sea-bootstrap.cjs
 → main.js
 → Node Worker
@@ -390,7 +390,7 @@ The bootstrap:
 
 1. resolves the package root from `process.execPath`;
 2. changes the working directory to that root;
-3. sets `DYNWINRT_JSX_PACKAGED=1`;
+3. sets `WINUI_JSX_PACKAGED=1`;
 4. creates a filesystem-backed `require`;
 5. loads the external `main.js`.
 
@@ -407,13 +407,13 @@ Synchronous bootstrap failures and asynchronous `console.error` or
 `console.warn` messages are appended to:
 
 ```text
-%LOCALAPPDATA%\dynwinrt-jsx\sea-host.log
+%LOCALAPPDATA%\winui-jsx\sea-host.log
 ```
 
 Normal application state remains at:
 
 ```text
-%LOCALAPPDATA%\dynwinrt-jsx\dashboard-state.json
+%LOCALAPPDATA%\winui-jsx\dashboard-state.json
 ```
 
 The MSIX installation directory is immutable. Runtime state and diagnostics
@@ -449,8 +449,8 @@ loading, WinUI initialization, application module loading, rendering, and
 activation.
 
 The main process imports its bridge, persistence, and diagnostics APIs from
-`dynwinrt-jsx/host`, which avoids loading renderer and WinUI authoring modules.
-Native selftest code is loaded only when `DYNWINRT_JSX_SELFTEST=1`, and the
+`winui-jsx/host`, which avoids loading renderer and WinUI authoring modules.
+Native selftest code is loaded only when `WINUI_JSX_SELFTEST=1`, and the
 Tasks/ListView adapter is initialized when the Tasks page is rendered instead
 of during application module loading.
 
@@ -474,14 +474,14 @@ Trust the generated development certificate once from an elevated terminal:
 
 ```powershell
 winapp cert install `
-  .\.winapp\sea-package\certificate\DynWinRTJSXDashboard-dev.pfx
+  .\.winapp\sea-package\certificate\WinUIJSXDashboard-dev.pfx
 ```
 
 Install the package:
 
 ```powershell
 Add-AppxPackage `
-  .\.winapp\sea-package\artifacts\DynWinRTJSXDashboard_1.0.0.0_x64_arm64_sea.msixbundle
+  .\.winapp\sea-package\artifacts\WinUIJSXDashboard_1.0.0.0_x64_arm64_sea.msixbundle
 ```
 
 A development certificate is only suitable for local testing. Public
@@ -522,7 +522,7 @@ The servicing contract is:
 
 - package upgrades and explicit rollbacks preserve application state;
 - uninstall removes the MSIX registration and immutable package files;
-- uninstall does not delete `%LOCALAPPDATA%\dynwinrt-jsx` state;
+- uninstall does not delete `%LOCALAPPDATA%\winui-jsx` state;
 - reinstall reads the preserved state;
 - every tested version must close with zero active native and component
   diagnostics.
@@ -542,7 +542,7 @@ the package version that was installed before the test.
 The isolated state is written under:
 
 ```text
-%LOCALAPPDATA%\dynwinrt-jsx\servicing\run-*\
+%LOCALAPPDATA%\winui-jsx\servicing\run-*\
 ```
 
 The final state is copied into the run evidence directory, then the temporary
@@ -557,7 +557,7 @@ when the package is not Store/CA signed, then run:
 
 ```powershell
 .\test-sea-clean-machine.ps1 `
-  -PackagePath .\DynWinRTJSXDashboard_1.0.0.0_x64_sea.msix
+  -PackagePath .\WinUIJSXDashboard_1.0.0.0_x64_sea.msix
 ```
 
 The script only uses built-in Windows PowerShell and AppX commands. It:

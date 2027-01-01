@@ -30,7 +30,7 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $benchmarkRoot = $PSScriptRoot
-$jsxRoot = Join-Path $benchmarkRoot "dynwinrt-jsx"
+$jsxRoot = Join-Path $benchmarkRoot "winui-jsx"
 $ReactorRoot = (Resolve-Path $ReactorRoot).Path
 if (-not $OutDir) {
     $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
@@ -181,10 +181,10 @@ if ($IncludeEtw) {
 $variants = if ($Scenario -eq "KeyedList") {
     $reactorKeyedExe = Find-AppExecutable $keyedRoot "StressPerf.KeyedList"
     [ordered]@{
-        DynWinRTJsx = @{
+        WinUIJsx = @{
             FilePath = $nodePath
             WorkingDirectory = $jsxRoot
-            AppName = "DynWinRTJsx.KeyedList"
+            AppName = "WinUIJsx.KeyedList"
         }
         Reactor = @{
             FilePath = $reactorKeyedExe
@@ -202,10 +202,10 @@ else {
             WorkingDirectory = Split-Path $directExe
             AppName = "StressPerf.Direct"
         }
-        DynWinRTJsx = @{
+        WinUIJsx = @{
             FilePath = $nodePath
             WorkingDirectory = $jsxRoot
-            AppName = "DynWinRTJsx.SignalGrid"
+            AppName = "WinUIJsx.SignalGrid"
         }
         Reactor = @{
             FilePath = $reactorExe
@@ -216,15 +216,15 @@ else {
 }
 $orders = if ($Scenario -eq "KeyedList") {
     @(
-        @("DynWinRTJsx", "Reactor"),
-        @("Reactor", "DynWinRTJsx")
+        @("WinUIJsx", "Reactor"),
+        @("Reactor", "WinUIJsx")
     )
 }
 else {
     @(
-        @("Direct", "DynWinRTJsx", "Reactor"),
-        @("Reactor", "Direct", "DynWinRTJsx"),
-        @("DynWinRTJsx", "Reactor", "Direct")
+        @("Direct", "WinUIJsx", "Reactor"),
+        @("Reactor", "Direct", "WinUIJsx"),
+        @("WinUIJsx", "Reactor", "Direct")
     )
 }
 $rawPath = Join-Path $OutDir "raw.jsonl"
@@ -363,7 +363,7 @@ function Invoke-Variant {
     $runId = "p$Percent-r$Round-o$OrderIndex-$Name"
     $stdoutPath = Join-Path $OutDir "$runId.stdout.log"
     $stderrPath = Join-Path $OutDir "$runId.stderr.log"
-    $metricsPath = if ($Name -eq "DynWinRTJsx") {
+    $metricsPath = if ($Name -eq "WinUIJsx") {
         Join-Path $OutDir "$runId.metrics.json"
     }
     else {
@@ -377,7 +377,7 @@ function Invoke-Variant {
         -Force `
         -ErrorAction SilentlyContinue
 
-    $arguments = if ($Name -eq "DynWinRTJsx") {
+    $arguments = if ($Name -eq "WinUIJsx") {
         $jsxArguments = @(
             "main.js",
             "--percent", "$Percent",
@@ -464,7 +464,7 @@ function Invoke-Variant {
         throw "$Name exited with $($process.ExitCode): $($stderr -join [Environment]::NewLine)"
     }
 
-    $metrics = if ($Name -eq "DynWinRTJsx") {
+    $metrics = if ($Name -eq "WinUIJsx") {
         if (-not (Test-Path $metricsPath)) {
             throw "$Name did not produce $metricsPath."
         }
@@ -474,7 +474,7 @@ function Invoke-Variant {
     else {
         Read-ReactorMetrics $variant $Percent
     }
-    $startupProfile = if ($Name -eq "DynWinRTJsx") {
+    $startupProfile = if ($Name -eq "WinUIJsx") {
         $milestones = $metrics.startupMilestones
         if ($milestones) {
             [ordered]@{
@@ -716,9 +716,9 @@ foreach ($percent in $Percents) {
         }
     )
     $comparisonNames = if ($Scenario -eq "KeyedList") {
-        @("DynWinRTJsx")
+        @("WinUIJsx")
     } else {
-        @("DynWinRTJsx", "Reactor")
+        @("WinUIJsx", "Reactor")
     }
     foreach ($name in $comparisonNames) {
         $variantSamples = @(
@@ -831,7 +831,7 @@ $metadata = [ordered]@{
     refreshRates = $refreshRates
 }
 $summary = [ordered]@{
-    protocol = "dynwinrt-jsx.winui-comparison"
+    protocol = "winui-jsx.winui-comparison"
     version = 1
     metadata = $metadata
     groups = $groups

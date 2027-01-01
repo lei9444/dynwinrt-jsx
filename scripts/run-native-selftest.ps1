@@ -102,18 +102,18 @@ function Invoke-Probe(
     $statePath = Join-Path $OutputDirectory "$Name.state.json"
     Remove-Item $stdoutPath, $stderrPath, $statePath -Force -ErrorAction SilentlyContinue
 
-    $oldSelfTest = $env:DYNWINRT_JSX_SELFTEST
-    $oldFailure = $env:DYNWINRT_JSX_SELFTEST_FAILURE
-    $oldStatePath = $env:DYNWINRT_JSX_STATE_PATH
+    $oldSelfTest = $env:WINUI_JSX_SELFTEST
+    $oldFailure = $env:WINUI_JSX_SELFTEST_FAILURE
+    $oldStatePath = $env:WINUI_JSX_STATE_PATH
     $process = $null
     try {
-        $env:DYNWINRT_JSX_SELFTEST = "1"
-        $env:DYNWINRT_JSX_STATE_PATH = $statePath
+        $env:WINUI_JSX_SELFTEST = "1"
+        $env:WINUI_JSX_STATE_PATH = $statePath
         if ($FailureMode) {
-            $env:DYNWINRT_JSX_SELFTEST_FAILURE = $FailureMode
+            $env:WINUI_JSX_SELFTEST_FAILURE = $FailureMode
         }
         else {
-            Remove-Item Env:DYNWINRT_JSX_SELFTEST_FAILURE -ErrorAction SilentlyContinue
+            Remove-Item Env:WINUI_JSX_SELFTEST_FAILURE -ErrorAction SilentlyContinue
         }
 
         $process = Start-Process `
@@ -137,9 +137,9 @@ function Invoke-Probe(
         }
     }
     finally {
-        $env:DYNWINRT_JSX_SELFTEST = $oldSelfTest
-        $env:DYNWINRT_JSX_SELFTEST_FAILURE = $oldFailure
-        $env:DYNWINRT_JSX_STATE_PATH = $oldStatePath
+        $env:WINUI_JSX_SELFTEST = $oldSelfTest
+        $env:WINUI_JSX_SELFTEST_FAILURE = $oldFailure
+        $env:WINUI_JSX_STATE_PATH = $oldStatePath
         if ($process) {
             $process.Refresh()
             if (-not $process.HasExited) {
@@ -176,7 +176,7 @@ try {
     $combined = "$($successProbe.stdout)`n$($successProbe.stderr)"
     $marker = @(
         $combined -split "\r?\n" |
-            Where-Object { $_.StartsWith("DYNWINRT_JSX_NATIVE_SELFTEST ") }
+            Where-Object { $_.StartsWith("WINUI_JSX_NATIVE_SELFTEST ") }
     )
     if ($successProbe.exitCode -ne 0) {
         throw "Native selftest exited with code $($successProbe.exitCode)."
@@ -185,7 +185,7 @@ try {
         throw "Expected one native selftest result marker, found $($marker.Count)."
     }
     $result = $marker[0].Substring(
-        "DYNWINRT_JSX_NATIVE_SELFTEST ".Length
+        "WINUI_JSX_NATIVE_SELFTEST ".Length
     ) | ConvertFrom-Json
     if (-not $result.passed) {
         throw "Native selftest cases failed."
@@ -208,7 +208,7 @@ try {
         $assertionOutput = "$($assertionProbe.stdout)`n$($assertionProbe.stderr)"
         $assertionMarker = @(
             $assertionOutput -split "\r?\n" |
-                Where-Object { $_.StartsWith("DYNWINRT_JSX_NATIVE_SELFTEST ") }
+                Where-Object { $_.StartsWith("WINUI_JSX_NATIVE_SELFTEST ") }
         )
         if ($assertionProbe.exitCode -eq 0) {
             throw "Intentional assertion failure exited successfully."
@@ -217,7 +217,7 @@ try {
             throw "Expected one assertion-failure result marker, found $($assertionMarker.Count)."
         }
         $assertionResult = $assertionMarker[0].Substring(
-            "DYNWINRT_JSX_NATIVE_SELFTEST ".Length
+            "WINUI_JSX_NATIVE_SELFTEST ".Length
         ) | ConvertFrom-Json
         if ($assertionResult.passed) {
             throw "Intentional assertion failure reported success."

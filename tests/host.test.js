@@ -8,7 +8,7 @@ const test = require('node:test')
 
 test('host entry avoids renderer and WinUI modules', () => {
   const hostPath = require.resolve('../dist/host.js')
-  assert.equal(require.resolve('dynwinrt-jsx/host'), hostPath)
+  assert.equal(require.resolve('winui-jsx/host'), hostPath)
 
   for (const modulePath of [
     hostPath,
@@ -24,7 +24,7 @@ test('host entry avoids renderer and WinUI modules', () => {
     delete require.cache[modulePath]
   }
 
-  const host = require('dynwinrt-jsx/host')
+  const host = require('winui-jsx/host')
   assert.equal(typeof host.createMessageTransport, 'function')
   assert.equal(typeof host.capabilityAvailable, 'function')
   assert.equal(typeof host.createStateBridge, 'function')
@@ -54,7 +54,7 @@ test('host entry avoids renderer and WinUI modules', () => {
 
 test('defined WinUI Host owns state and Worker cleanup', async (t) => {
   const directory = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-host-'),
+    path.join(os.tmpdir(), 'winui-jsx-host-'),
   )
   t.after(() => {
     fs.rmSync(directory, {
@@ -181,7 +181,7 @@ test('defined WinUI Host owns state and Worker cleanup', async (t) => {
 
 test('defined WinUI Host forwards successful incremental builds via IPC push', async (t) => {
   const directory = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-host-hot-'),
+    path.join(os.tmpdir(), 'winui-jsx-host-hot-'),
   )
   t.after(() => {
     fs.rmSync(directory, {
@@ -283,7 +283,7 @@ test('defined WinUI Host forwards successful incremental builds via IPC push', a
 
 test('defined WinUI Host debounces fs.watch changes and pushes hot reload without temp files', async (t) => {
   const directory = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-host-watch-'),
+    path.join(os.tmpdir(), 'winui-jsx-host-watch-'),
   )
   t.after(() => {
     fs.rmSync(directory, {
@@ -362,7 +362,7 @@ test('defined WinUI Host debounces fs.watch changes and pushes hot reload withou
 
 test('defined WinUI Host canonicalizes hotReload directory via realpathSync.native before fs.watch', async (t) => {
   const directory = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-host-realpath-'),
+    path.join(os.tmpdir(), 'winui-jsx-host-realpath-'),
   )
   t.after(() => {
     fs.rmSync(directory, {
@@ -455,7 +455,7 @@ test('defined WinUI Host canonicalizes hotReload directory via realpathSync.nati
 
 test('Worker runtime receives pushed host status via dispatcherQueue.tryEnqueue without polling timers when heartbeat is disabled', async (t) => {
   const directory = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-runtime-push-'),
+    path.join(os.tmpdir(), 'winui-jsx-runtime-push-'),
   )
   t.after(() => {
     fs.rmSync(directory, {
@@ -550,7 +550,7 @@ test('Worker runtime receives pushed host status via dispatcherQueue.tryEnqueue 
 
 test('defined WinUI Host terminates a failed startup Worker', async (t) => {
   const directory = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-host-failure-'),
+    path.join(os.tmpdir(), 'winui-jsx-host-failure-'),
   )
   t.after(() => {
     fs.rmSync(directory, {
@@ -600,7 +600,7 @@ test('defined WinUI Host terminates a failed startup Worker', async (t) => {
 
 test('defined WinUI Host rejects invalid initialized state before Worker startup', async (t) => {
   const directory = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-host-state-'),
+    path.join(os.tmpdir(), 'winui-jsx-host-state-'),
   )
   t.after(() => {
     fs.rmSync(directory, {
@@ -652,7 +652,7 @@ test('defined WinUI Host rejects invalid initialized state before Worker startup
 
 test('Worker runtime owns bridge, module loading, and exit', async (t) => {
   const directory = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-runtime-'),
+    path.join(os.tmpdir(), 'winui-jsx-runtime-'),
   )
   t.after(() => {
     fs.rmSync(directory, {
@@ -761,7 +761,7 @@ test('Worker runtime owns bridge, module loading, and exit', async (t) => {
 
 test('defined WinUI Host uses enterWinappsdk with OnPackageIdentityNoop and shuts down after Worker exit', async (t) => {
   const directory = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-host-sdk-'),
+    path.join(os.tmpdir(), 'winui-jsx-host-sdk-'),
   )
   t.after(() => {
     fs.rmSync(directory, { recursive: true, force: true })
@@ -884,7 +884,7 @@ exports.enterWinappsdk = (options) => {
 
 test('defined WinUI Host keeps disposed false until failed WinAppSDK shutdown retry succeeds', async (t) => {
   const directory = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-host-sdk-retry-'),
+    path.join(os.tmpdir(), 'winui-jsx-host-sdk-retry-'),
   )
   t.after(() => {
     fs.rmSync(directory, { recursive: true, force: true })
@@ -963,10 +963,10 @@ exports.enterWinappsdk = () => ({
 
 test('defined WinUI Host uses explicit runtime injection regardless of process.cwd() and without node_modules probing', async (t) => {
   const directory = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-host-explicit-rt-'),
+    path.join(os.tmpdir(), 'winui-jsx-host-explicit-rt-'),
   )
   const unrelatedCwd = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-host-unrelated-cwd-'),
+    path.join(os.tmpdir(), 'winui-jsx-host-unrelated-cwd-'),
   )
   const previousCwd = process.cwd()
   process.chdir(unrelatedCwd)
@@ -1045,7 +1045,7 @@ test('defined WinUI Host uses explicit runtime injection regardless of process.c
 
 test('defined WinUI Host rejects legacy runtime without enterWinappsdk()', async (t) => {
   const directory = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-host-legacy-rt-'),
+    path.join(os.tmpdir(), 'winui-jsx-host-legacy-rt-'),
   )
   t.after(() => {
     fs.rmSync(directory, { recursive: true, force: true })

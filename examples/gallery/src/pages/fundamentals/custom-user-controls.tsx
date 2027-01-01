@@ -5,7 +5,7 @@ import {
   theme,
   type RefObject,
   type Signal,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   AutomationLiveSetting,
   HorizontalAlignment,
@@ -131,7 +131,7 @@ export function CustomUserControlsPage(context: AppContext) {
             'Expose bindable properties for state that callers need to read or control.',
           ]}
         />
-        <GuidanceText text="In dynwinrt-jsx, a function component owns the corresponding native subtree, signals, events, and cleanup scope." />
+        <GuidanceText text="In winui-jsx, a function component owns the corresponding native subtree, signals, events, and cleanup scope." />
       </GuidanceSection>
 
       <SampleCard

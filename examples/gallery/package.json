@@ -2,7 +2,7 @@
   "name": "gallery",
   "version": "0.1.0",
   "private": true,
-  "description": "Interactive native WinUI 3 control and framework gallery for dynwinrt-jsx.",
+  "description": "Interactive native WinUI 3 control and framework gallery for winui-jsx.",
   "type": "commonjs",
   "main": "main.js",
   "scripts": {
@@ -30,7 +30,7 @@
   },
   "dependencies": {
     "@microsoft/dynwinrt": "0.1.0-preview.28",
-    "dynwinrt-jsx": "file:../.."
+    "winui-jsx": "file:../.."
   },
   "devDependencies": {
     "@microsoft/dynwinrt-codegen": "0.1.0-preview.28",

@@ -2,7 +2,7 @@ import {
   Show,
   computed,
   signal,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import { type AppContext, UI } from '../../gallery-ui'
 import { Page, SampleCard } from '../../components/gallery-components'
 import { loadGalleryBitmap } from '../../gallery-assets'

@@ -4,7 +4,7 @@ import {
   runApp,
   signal,
   thickness,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 
@@ -39,6 +39,6 @@ void runApp({
   bindings: WinUIBindings,
   runtime: WinUIRuntime,
   controls: UI,
-  title: 'dynwinrt-jsx minimal',
+  title: 'winui-jsx minimal',
   root: ({ close }) => <App close={close} />,
 })

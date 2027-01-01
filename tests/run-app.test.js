@@ -12,12 +12,12 @@ const {
   runApp,
   signal,
   stateBridgePlugin,
-} = require('dynwinrt-jsx')
+} = require('winui-jsx')
 const {
   createMessageTransport,
   createStateBridge,
   defineWinUIHost,
-} = require('dynwinrt-jsx/host')
+} = require('winui-jsx/host')
 const { jsx } = require('../dist/jsx-runtime.js')
 
 function createMockWinUIEnvironment(options = {}) {
@@ -590,7 +590,7 @@ test('runApp exits Worker threads cleanly even when refd event-loop handles rema
 })
 
 test('runApp applies theme, extendsContentIntoTitleBar, and reuses provided controls', async () => {
-  const { createWinUIControls } = require('dynwinrt-jsx')
+  const { createWinUIControls } = require('winui-jsx')
   const env = createMockWinUIEnvironment()
   const titleBar = { preferredTheme: null }
   env.bindings.ApplicationTheme = { Light: 0, Dark: 1 }
@@ -642,12 +642,12 @@ test('workerRuntimePlugin awaits bridge.ready, wires rendered hooks, and always 
     readWorkerHostStatus,
     resetWorkerExportStatus,
     workerRuntimePlugin,
-  } = require('dynwinrt-jsx/host')
+  } = require('winui-jsx/host')
   const {
     createRendererHeartbeatSharedState,
     getRendererHeartbeatSharedState,
     rendererHeartbeatSharedStateIndex,
-  } = require('dynwinrt-jsx/diagnostics')
+  } = require('winui-jsx/diagnostics')
 
   // Verify shared host-status protocol helpers
   const sab = createRendererHeartbeatSharedState()
@@ -781,7 +781,7 @@ test('workerRuntimePlugin awaits bridge.ready, wires rendered hooks, and always 
 })
 
 test('runApp completes remaining plugin onDispose calls when an earlier plugin fails after workerRuntimePlugin disposes', async () => {
-  const { workerRuntimePlugin } = require('dynwinrt-jsx/host')
+  const { workerRuntimePlugin } = require('winui-jsx/host')
   const env = createMockWinUIEnvironment()
   const order = []
   let runtimeDisposed = false

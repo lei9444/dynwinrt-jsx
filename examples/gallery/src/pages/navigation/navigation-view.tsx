@@ -4,7 +4,7 @@ import {
   createSymbolIcon,
   signal,
   thickness,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   AutomationProperties,
   NavigationViewItem,

@@ -337,7 +337,7 @@ async function initializeWindowsAppSdk(
   const major = options.major ?? DEFAULT_WINAPPSDK_MAJOR
   const minor = options.minor ?? DEFAULT_WINAPPSDK_MINOR
   const skipWhenPackaged = options.skipWhenPackaged !== false
-  if (skipWhenPackaged && process.env.DYNWINRT_JSX_PACKAGED === '1') {
+  if (skipWhenPackaged && process.env.WINUI_JSX_PACKAGED === '1') {
     // Packaged MSIX apps receive Windows App Runtime from their package graph.
     return null
   }
@@ -499,11 +499,11 @@ export function defineWinUIHost<
     runtime.path.basename(options.rootDirectory)
   const statePath =
     stateOptions?.path ??
-    process.env.DYNWINRT_JSX_STATE_PATH ??
+    process.env.WINUI_JSX_STATE_PATH ??
     runtime.path.join(
       process.env.LOCALAPPDATA ??
         runtime.os.homedir(),
-      'dynwinrt-jsx',
+      'winui-jsx',
       applicationName,
       'state.json',
     )
@@ -823,7 +823,7 @@ export function defineWinUIHost<
         const hotOptions = options.hotReload ?? {}
         const hotEnabled =
           hotOptions.enabled ??
-          process.env.DYNWINRT_JSX_HOT === '1'
+          process.env.WINUI_JSX_HOT === '1'
         const hotDebounceMs = hotOptions.debounceMs ?? 50
         if (
           hotEnabled &&
@@ -1003,7 +1003,7 @@ export function defineWinUIHost<
             message.type === 'diagnostics'
           ) {
             logger.log(
-              `dynwinrt-jsx renderer disposed cleanly: ${JSON.stringify(message.value)}`,
+              `winui-jsx renderer disposed cleanly: ${JSON.stringify(message.value)}`,
             )
             writeDiagnostic(
               'log',
@@ -1019,7 +1019,7 @@ export function defineWinUIHost<
           ) {
             const status = String(message.status)
             logger.log(
-              `dynwinrt-jsx hot reload ${status} (version ${String(message.version)}).`,
+              `winui-jsx hot reload ${status} (version ${String(message.version)}).`,
             )
             if (message.message !== undefined) {
               logger.error(String(message.message))
@@ -1378,7 +1378,7 @@ export function defineWinUIHost<
             processMessageListener,
           )
           logger.log(
-            'dynwinrt-jsx hot reload is active.',
+            'winui-jsx hot reload is active.',
           )
         }
 

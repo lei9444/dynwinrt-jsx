@@ -3,7 +3,7 @@ import {
   runApp,
   thickness,
   type Child,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   createWinUIAsyncCleanup,
   createWinUICleanup,
@@ -11,8 +11,8 @@ import {
   workerRuntimePlugin,
   type WinUIWorkerHostStatus,
   type WinUIWorkerRuntimeHotReloadMessage,
-} from 'dynwinrt-jsx/host'
-import { ownProjected } from 'dynwinrt-jsx/native'
+} from 'winui-jsx/host'
+import { ownProjected } from 'winui-jsx/native'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {
@@ -139,7 +139,7 @@ const refreshHostDiagnostics = (
 void runApp({
   bindings: WinUIBindings,
   runtime: WinUIRuntime,
-  title: 'dynwinrt-jsx Gallery',
+  title: 'winui-jsx Gallery',
   size: { width: 1280, height: 820 },
   theme: workerData.initialState.darkTheme ? 'dark' : 'light',
   extendsContentIntoTitleBar: true,

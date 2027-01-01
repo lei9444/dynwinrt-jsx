@@ -1,7 +1,7 @@
 import {
   createUri,
   signal,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   RectangleGeometry,
   Symbol,

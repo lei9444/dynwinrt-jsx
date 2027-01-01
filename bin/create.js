@@ -108,15 +108,15 @@ const DASHBOARD_ADDITIONAL_WINMDS = [
 function usage() {
   return [
     'Usage:',
-    '  dynwinrt-jsx create <directory> [--template <dashboard|minimal>] [--custom-bindings] [--local-root <work-directory>]',
-    '  dynwinrt-jsx setup [--major <n>] [--minor <n>] [--package <id>] [--package-version <ver>] [--cache-dir <dir>]',
-    '  dynwinrt-jsx doctor [directory] [--major <n>] [--minor <n>] [--package <id>] [--package-version <ver>] [--cache-dir <dir>]',
-    '  dynwinrt-jsx eject-bindings [directory] [--template <dashboard|minimal>]',
+    '  winui-jsx create <directory> [--template <dashboard|minimal>] [--custom-bindings] [--local-root <work-directory>]',
+    '  winui-jsx setup [--major <n>] [--minor <n>] [--package <id>] [--package-version <ver>] [--cache-dir <dir>]',
+    '  winui-jsx doctor [directory] [--major <n>] [--minor <n>] [--package <id>] [--package-version <ver>] [--cache-dir <dir>]',
+    '  winui-jsx eject-bindings [directory] [--template <dashboard|minimal>]',
     '',
     'Options:',
     '  --template         Choose the full dashboard starter or minimal Counter starter.',
-    '  --custom-bindings  Scaffold with winappcli + dynwinrt-codegen instead of prebuilt dynwinrt-jsx-winui.',
-    '  --local-root       Use local dynwinrt, dynwinrt-jsx, and winappCli repositories.',
+    '  --custom-bindings  Scaffold with winappcli + dynwinrt-codegen instead of prebuilt winui-jsx-bindings.',
+    '  --local-root       Use local dynwinrt, winui-jsx, and winappCli repositories.',
     '  --major / --minor  Windows App SDK major/minor version (default 2.7).',
     '  --package          NuGet package ID for Bootstrap.dll (default Microsoft.WindowsAppSDK.Foundation).',
     '  --package-version  NuGet package version (default 2.7.2).',
@@ -130,7 +130,7 @@ function projectName(target) {
     .toLowerCase()
     .replace(/[^a-z0-9._-]+/g, '-')
     .replace(/^[._-]+|[._-]+$/g, '')
-  return name || 'dynwinrt-jsx-app'
+  return name || 'winui-jsx-app'
 }
 
 function asFileDependency(target, dependencyPath) {
@@ -322,17 +322,17 @@ console.log(
 
 function configureLocalDependencies(target, manifest, localRoot) {
   const dynwinrtRoot = path.join(localRoot, 'dynwinrt')
-  const jsxRoot = path.join(localRoot, 'dynwinrt-jsx')
+  const jsxRoot = path.join(localRoot, 'winui-jsx')
   const winappCliRoot = path.join(localRoot, 'winappCli')
   requireDirectory(dynwinrtRoot, 'dynwinrt repository')
-  requireDirectory(jsxRoot, 'dynwinrt-jsx repository')
+  requireDirectory(jsxRoot, 'winui-jsx repository')
   requireDirectory(winappCliRoot, 'winappCli repository')
 
   manifest.dependencies['@microsoft/dynwinrt'] = asFileDependency(
     target,
     path.join(dynwinrtRoot, 'bindings', 'js'),
   )
-  manifest.dependencies['dynwinrt-jsx'] = asFileDependency(
+  manifest.dependencies['winui-jsx'] = asFileDependency(
     target,
     jsxRoot,
   )
@@ -410,7 +410,7 @@ function ejectBindings(directory, options = {}) {
   }
 
   manifest.dependencies = manifest.dependencies ?? {}
-  delete manifest.dependencies['dynwinrt-jsx-winui']
+  delete manifest.dependencies['winui-jsx-bindings']
 
   manifest.devDependencies = manifest.devDependencies ?? {}
   manifest.devDependencies['@microsoft/dynwinrt-codegen'] =
@@ -456,13 +456,13 @@ function ejectBindings(directory, options = {}) {
     let mainSource = fs.readFileSync(mainPath, 'utf8')
     mainSource = mainSource
       .replace(
-        /^const\s*\{\s*winAppSdk\s*,?\s*\}\s*=\s*require\(['"]dynwinrt-jsx-winui\/metadata['"]\)\s*;?[ \t]*(?:\r?\n|$)/m,
+        /^const\s*\{\s*winAppSdk\s*,?\s*\}\s*=\s*require\(['"]winui-jsx-bindings\/metadata['"]\)\s*;?[ \t]*(?:\r?\n|$)/m,
         '',
       )
       .replace(/^[ \t]*bootstrap:\s*winAppSdk\s*,?[ \t]*(?:\r?\n|$)/m, '')
-    if (/dynwinrt-jsx-winui/.test(mainSource)) {
+    if (/winui-jsx-bindings/.test(mainSource)) {
       throw new Error(
-        `eject-bindings could not automatically remove all dynwinrt-jsx-winui references from ${mainPath}; please remove them manually.`,
+        `eject-bindings could not automatically remove all winui-jsx-bindings references from ${mainPath}; please remove them manually.`,
       )
     }
     fs.writeFileSync(mainPath, mainSource)
@@ -717,7 +717,7 @@ function runDoctorCommand(options = {}) {
         : `Not cached yet (expected at ${expectedCache})`,
       remediation: cached
         ? undefined
-        : 'Run "npx dynwinrt-jsx setup" (or start the app to auto-download once).',
+        : 'Run "npx winui-jsx setup" (or start the app to auto-download once).',
     })
   }
 

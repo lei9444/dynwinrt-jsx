@@ -1,28 +1,28 @@
-# dynwinrt-jsx
+# winui-jsx
 
 > Type-safe declarative JSX runtime for building native WinUI 3 desktop applications on Windows using TypeScript TSX, fine-grained signals, and `@microsoft/dynwinrt` — no browser, WebView, or React runtime.
 
 ## AI Coding Agents
 
-- [dynwinrt-jsx app skill](plugins/dynwinrt-jsx/skills/dynwinrt-jsx/SKILL.md): scaffold apps, write signal-driven TSX, use WinUI layouts and theme tokens, manage Host/Worker STA lifetimes, and diagnose failures.
-- GitHub Copilot CLI: `copilot plugin marketplace add lei9444/dynwinrt-jsx`, then `copilot plugin install dynwinrt-jsx@dynwinrt-jsx`.
-- Claude Code: `claude plugin marketplace add lei9444/dynwinrt-jsx`, then `claude plugin install dynwinrt-jsx@dynwinrt-jsx`.
-- Codex: `codex plugin marketplace add lei9444/dynwinrt-jsx`, then `codex plugin add dynwinrt-jsx@dynwinrt-jsx`.
+- [winui-jsx app skill](plugins/winui-jsx/skills/winui-jsx/SKILL.md): scaffold apps, write signal-driven TSX, use WinUI layouts and theme tokens, manage Host/Worker STA lifetimes, and diagnose failures.
+- GitHub Copilot CLI: `copilot plugin marketplace add lei9444/winui-jsx`, then `copilot plugin install winui-jsx@winui-jsx`.
+- Claude Code: `claude plugin marketplace add lei9444/winui-jsx`, then `claude plugin install winui-jsx@winui-jsx`.
+- Codex: `codex plugin marketplace add lei9444/winui-jsx`, then `codex plugin add winui-jsx@winui-jsx`.
 - Pair with the [`microsoft/dynwinrt` plugin](https://github.com/microsoft/dynwinrt/blob/main/llms.txt) when generating non-WinUI WinRT, Classic COM, or Flat Win32 bindings.
 
 ## Package Entry Points
 
-- `dynwinrt-jsx`: signals (`signal`, `computed`, `effect`, `batch`), control flow (`Show`, `Switch`, `Match`, `For`, `Index`, `ErrorBoundary`, `Portal`, `VirtualFor`, `AsyncView`), `createWinUIControls`, layouts/values (`gridLength`, `thickness`, `cornerRadius`, `color`), theming (`theme`, `themeResource`, `tokens`, `styles`, `createStyleRecipe`, `createWinUIThemeController`), routing (`createRouter`, `RouterProvider`, `Outlet`), overlays (`showContentDialog`, `showFlyout`, `createTeachingTip`), and `runApp`.
-- `dynwinrt-jsx/host`: `defineWinUIHost`, `createWinUIWorkerRuntime`, `workerRuntimePlugin`, `createStateBridge`, `createJsonStateStore`, Bootstrap DLL cache helpers (`resolveWindowsAppSdkBootstrap`, `findCachedWindowsAppSdkBootstrap`).
-- `dynwinrt-jsx/native`: `createRenderer`, `createWinUIRenderer`, `createWinUIRendererPreset`, `defineWinUIApp`, `native`, `adapter`, secondary windows (`createSecondaryWindowManager`), projected/native ownership (`ownProjected`, `useProjected`, `createNativeResourceOwner`, `createCompositionOwner`).
-- `dynwinrt-jsx/diagnostics`: `createDiagnosticChannel`, `createDiagnosticBuffer`, `createDiagnosticEvidenceBundle`, `inspectReactiveScopes`, `describeDiagnosticError`, `createRendererHeartbeatMonitor`.
+- `winui-jsx`: signals (`signal`, `computed`, `effect`, `batch`), control flow (`Show`, `Switch`, `Match`, `For`, `Index`, `ErrorBoundary`, `Portal`, `VirtualFor`, `AsyncView`), `createWinUIControls`, layouts/values (`gridLength`, `thickness`, `cornerRadius`, `color`), theming (`theme`, `themeResource`, `tokens`, `styles`, `createStyleRecipe`, `createWinUIThemeController`), routing (`createRouter`, `RouterProvider`, `Outlet`), overlays (`showContentDialog`, `showFlyout`, `createTeachingTip`), and `runApp`.
+- `winui-jsx/host`: `defineWinUIHost`, `createWinUIWorkerRuntime`, `workerRuntimePlugin`, `createStateBridge`, `createJsonStateStore`, Bootstrap DLL cache helpers (`resolveWindowsAppSdkBootstrap`, `findCachedWindowsAppSdkBootstrap`).
+- `winui-jsx/native`: `createRenderer`, `createWinUIRenderer`, `createWinUIRendererPreset`, `defineWinUIApp`, `native`, `adapter`, secondary windows (`createSecondaryWindowManager`), projected/native ownership (`ownProjected`, `useProjected`, `createNativeResourceOwner`, `createCompositionOwner`).
+- `winui-jsx/diagnostics`: `createDiagnosticChannel`, `createDiagnosticBuffer`, `createDiagnosticEvidenceBundle`, `inspectReactiveScopes`, `describeDiagnosticError`, `createRendererHeartbeatMonitor`.
 
 ## CLI
 
-- `npx dynwinrt-jsx create <dir> [--template dashboard|minimal] [--custom-bindings]`: scaffold a WinUI 3 app using prebuilt `dynwinrt-jsx-winui` bindings and automatic `Bootstrap.dll` caching.
-- `npx dynwinrt-jsx setup`: pre-warm the shared `%LOCALAPPDATA%\dynwinrt-jsx\bootstrap` cache.
-- `npx dynwinrt-jsx doctor [dir]`: verify Node.js, cached `Bootstrap.dll`, and installed Windows App Runtime.
-- `npx dynwinrt-jsx eject-bindings [dir]`: switch from prebuilt `dynwinrt-jsx-winui` to local `@microsoft/winappcli` + `@microsoft/dynwinrt-codegen` without modifying `src/`.
+- `npx winui-jsx create <dir> [--template dashboard|minimal] [--custom-bindings]`: scaffold a WinUI 3 app using prebuilt `winui-jsx-bindings` bindings and automatic `Bootstrap.dll` caching.
+- `npx winui-jsx setup`: pre-warm the shared `%LOCALAPPDATA%\winui-jsx\bootstrap` cache.
+- `npx winui-jsx doctor [dir]`: verify Node.js, cached `Bootstrap.dll`, and installed Windows App Runtime.
+- `npx winui-jsx eject-bindings [dir]`: switch from prebuilt `winui-jsx-bindings` to local `@microsoft/winappcli` + `@microsoft/dynwinrt-codegen` without modifying `src/`.
 
 ## Samples & Recipes
 
@@ -41,9 +41,9 @@
 - [Progressive API layers](docs/api-layers.md)
 - [Capability matrix](docs/capabilities.md)
 - [Task Dashboard tutorial](docs/tutorial-dashboard/README.md)
-- [Layout and styling reference](plugins/dynwinrt-jsx/skills/dynwinrt-jsx/references/layout-and-styling.md)
-- [Controls and lists reference](plugins/dynwinrt-jsx/skills/dynwinrt-jsx/references/controls-and-lists.md)
-- [Host, Worker, and lifetime reference](plugins/dynwinrt-jsx/skills/dynwinrt-jsx/references/host-worker-and-lifetime.md)
-- [Troubleshooting and testing reference](plugins/dynwinrt-jsx/skills/dynwinrt-jsx/references/troubleshooting-and-testing.md)
+- [Layout and styling reference](plugins/winui-jsx/skills/winui-jsx/references/layout-and-styling.md)
+- [Controls and lists reference](plugins/winui-jsx/skills/winui-jsx/references/controls-and-lists.md)
+- [Host, Worker, and lifetime reference](plugins/winui-jsx/skills/winui-jsx/references/host-worker-and-lifetime.md)
+- [Troubleshooting and testing reference](plugins/winui-jsx/skills/winui-jsx/references/troubleshooting-and-testing.md)
 - [SEA and MSIX packaging](docs/sea-packaging.md)
 - [Versioning and compatibility](docs/versioning.md)

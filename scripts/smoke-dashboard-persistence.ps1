@@ -81,9 +81,9 @@ function Start-Dashboard([string]$Name) {
     $stderrPath = Join-Path $OutputDirectory "$Name.stderr.log"
     Remove-Item $stdoutPath, $stderrPath -Force -ErrorAction SilentlyContinue
     try {
-        $oldStatePath = $env:DYNWINRT_JSX_STATE_PATH
+        $oldStatePath = $env:WINUI_JSX_STATE_PATH
         try {
-            $env:DYNWINRT_JSX_STATE_PATH = $statePath
+            $env:WINUI_JSX_STATE_PATH = $statePath
             $process = Start-Process `
                 -FilePath $NodePath `
                 -ArgumentList ".\main.js" `
@@ -93,7 +93,7 @@ function Start-Dashboard([string]$Name) {
                 -PassThru
         }
         finally {
-            $env:DYNWINRT_JSX_STATE_PATH = $oldStatePath
+            $env:WINUI_JSX_STATE_PATH = $oldStatePath
         }
         Wait-ForText $stdoutPath "dashboard is ready"
         $status = Invoke-WinApp @(

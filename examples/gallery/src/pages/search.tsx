@@ -1,4 +1,4 @@
-import { For, Show, computed } from 'dynwinrt-jsx'
+import { For, Show, computed } from 'winui-jsx'
 import { type AppContext, UI } from '../gallery-ui'
 import { Card, Page, PageLink } from '../components/gallery-components'
 

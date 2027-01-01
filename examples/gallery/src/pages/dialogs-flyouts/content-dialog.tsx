@@ -4,7 +4,7 @@ import {
   signal,
   styles,
   type Signal,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   ContentDialog,
   ContentDialogButton,

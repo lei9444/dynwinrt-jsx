@@ -197,7 +197,7 @@ test('resolveWindowsAppSdkBootstrap enforces 4-tier precedence and caches downlo
         autoDownload: false,
         fetch: fakeFetch,
       }),
-    /npx dynwinrt-jsx setup/,
+    /npx winui-jsx setup/,
   )
   assert.equal(fetchedUrls.length, 0)
 
@@ -390,7 +390,7 @@ test('defineWinUIHost auto-resolves Bootstrap.dll from shared cache and formats 
     (error) => {
       assert.match(error.message, /Windows App Runtime 2\.7/)
       assert.match(error.message, /winget install --id Microsoft\.WindowsAppRuntime\.2 -e/)
-      assert.match(error.message, /npx dynwinrt-jsx doctor/)
+      assert.match(error.message, /npx winui-jsx doctor/)
       return true
     },
   )
@@ -604,13 +604,13 @@ test('defineWinUIHost skips external global bootstrap cache when packaged', asyn
   fs.mkdirSync(path.dirname(cachedPath), { recursive: true })
   fs.writeFileSync(cachedPath, 'external-unpackaged-dll')
 
-  const previousPackaged = process.env.DYNWINRT_JSX_PACKAGED
-  process.env.DYNWINRT_JSX_PACKAGED = '1'
+  const previousPackaged = process.env.WINUI_JSX_PACKAGED
+  process.env.WINUI_JSX_PACKAGED = '1'
   t.after(() => {
     if (previousPackaged === undefined) {
-      delete process.env.DYNWINRT_JSX_PACKAGED
+      delete process.env.WINUI_JSX_PACKAGED
     } else {
-      process.env.DYNWINRT_JSX_PACKAGED = previousPackaged
+      process.env.WINUI_JSX_PACKAGED = previousPackaged
     }
   })
 
@@ -649,13 +649,13 @@ test('defineWinUIHost skips bootstrap automatically when runtime.hasPackageIdent
   fs.mkdirSync(path.dirname(localDll), { recursive: true })
   fs.writeFileSync(localDll, 'MZ-local-bootstrap')
 
-  const previousPackaged = process.env.DYNWINRT_JSX_PACKAGED
-  delete process.env.DYNWINRT_JSX_PACKAGED
+  const previousPackaged = process.env.WINUI_JSX_PACKAGED
+  delete process.env.WINUI_JSX_PACKAGED
   t.after(() => {
     if (previousPackaged === undefined) {
-      delete process.env.DYNWINRT_JSX_PACKAGED
+      delete process.env.WINUI_JSX_PACKAGED
     } else {
-      process.env.DYNWINRT_JSX_PACKAGED = previousPackaged
+      process.env.WINUI_JSX_PACKAGED = previousPackaged
     }
   })
 
@@ -799,19 +799,19 @@ test('ejectBindings handles Prettier-formatted main.js with semicolons and trail
       name: 'fmt-app',
       dependencies: {
         '@microsoft/dynwinrt': '0.1.0-preview.28',
-        'dynwinrt-jsx': '1.0.0',
-        'dynwinrt-jsx-winui': '1.0.0',
+        'winui-jsx': '0.1.0',
+        'winui-jsx-bindings': '0.1.0',
       },
       devDependencies: { typescript: '5.9.2' },
-      imports: { '#winapp/bindings': 'dynwinrt-jsx-winui' },
-      scripts: { setup: 'dynwinrt-jsx setup', 'eject-bindings': 'dynwinrt-jsx eject-bindings' },
+      imports: { '#winapp/bindings': 'winui-jsx-bindings' },
+      scripts: { setup: 'winui-jsx setup', 'eject-bindings': 'winui-jsx eject-bindings' },
     }),
   )
   fs.writeFileSync(
     path.join(dir, 'main.js'),
     [
-      "const { defineWinUIHost } = require('dynwinrt-jsx/host');",
-      "const { winAppSdk, } = require(\"dynwinrt-jsx-winui/metadata\");  ",
+      "const { defineWinUIHost } = require('winui-jsx/host');",
+      "const { winAppSdk, } = require(\"winui-jsx-bindings/metadata\");  ",
       'const host = defineWinUIHost({',
       '  rootDirectory: __dirname,',
       '  bootstrap: winAppSdk  ',
@@ -821,7 +821,7 @@ test('ejectBindings handles Prettier-formatted main.js with semicolons and trail
   )
   ejectBindings(dir, { template: 'minimal' })
   const updatedMain = fs.readFileSync(path.join(dir, 'main.js'), 'utf8')
-  assert.doesNotMatch(updatedMain, /dynwinrt-jsx-winui/)
+  assert.doesNotMatch(updatedMain, /winui-jsx-bindings/)
   assert.doesNotMatch(updatedMain, /bootstrap:\s*winAppSdk/)
 })
 

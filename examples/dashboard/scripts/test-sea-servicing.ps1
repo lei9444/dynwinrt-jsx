@@ -8,9 +8,9 @@ param(
     [string]$UpgradeVersion = "1.0.21.0",
     [ValidateSet("x64", "arm64")]
     [string]$Architecture = "x64",
-    [string]$Publisher = "CN=DynWinRTJSXDev",
+    [string]$Publisher = "CN=WinUIJSXDev",
     [string]$CertificatePath,
-    [string]$CertificatePassword = $env:DYNWINRT_JSX_CERT_PASSWORD,
+    [string]$CertificatePassword = $env:WINUI_JSX_CERT_PASSWORD,
     [string]$DynWinRTAddonPath,
     [string]$WinAppPath,
     [switch]$InstallCertificate,
@@ -34,13 +34,13 @@ $runId = "run-$([DateTime]::UtcNow.ToString("yyyyMMdd-HHmmss-fff"))"
 $runRoot = Join-Path $stateRoot "servicing\$runId"
 $externalStateRoot = Join-Path `
     $env:LOCALAPPDATA `
-    "dynwinrt-jsx\servicing\$runId"
+    "winui-jsx\servicing\$runId"
 $statePath = Join-Path $externalStateRoot "dashboard-state.json"
 $stateEvidencePath = Join-Path $runRoot "dashboard-state.json"
 $summaryPath = Join-Path $runRoot "summary.json"
 $taskTitle = "MSIX servicing $runId"
-$packageName = "DynWinRTJSXDashboard"
-$applicationId = "dynWinRTJSXDashboard"
+$packageName = "WinUIJSXDashboard"
+$applicationId = "winUIJSXDashboard"
 
 if (-not $CertificatePassword) {
     $CertificatePassword = "password"
@@ -99,13 +99,13 @@ function Get-PackagePath(
 ) {
     return Join-Path `
         $artifactRoot `
-        "DynWinRTJSXDashboard_${Version}_${TargetArchitecture}_sea.msix"
+        "WinUIJSXDashboard_${Version}_${TargetArchitecture}_sea.msix"
 }
 
 function Get-ProvenancePath([string]$Version) {
     return Join-Path `
         $artifactRoot `
-        "DynWinRTJSXDashboard_${Version}_${Architecture}_sea.provenance.json"
+        "WinUIJSXDashboard_${Version}_${Architecture}_sea.provenance.json"
 }
 
 function Build-Package([string]$Version) {
@@ -233,10 +233,10 @@ function Start-Dashboard(
     New-Item -ItemType Directory -Force -Path $phaseRoot | Out-Null
     $stdoutPath = Join-Path $phaseRoot "stdout.log"
     $stderrPath = Join-Path $phaseRoot "stderr.log"
-    $executable = Join-Path $installed.InstallLocation "DynWinRTJSXDashboard.exe"
+    $executable = Join-Path $installed.InstallLocation "WinUIJSXDashboard.exe"
 
-    $previousStatePath = $env:DYNWINRT_JSX_STATE_PATH
-    $env:DYNWINRT_JSX_STATE_PATH = $statePath
+    $previousStatePath = $env:WINUI_JSX_STATE_PATH
+    $env:WINUI_JSX_STATE_PATH = $statePath
     try {
         $process = Start-Process `
             -FilePath $executable `
@@ -246,7 +246,7 @@ function Start-Dashboard(
             -PassThru
     }
     finally {
-        $env:DYNWINRT_JSX_STATE_PATH = $previousStatePath
+        $env:WINUI_JSX_STATE_PATH = $previousStatePath
     }
 
     $status = Wait-ForWindow $process
@@ -362,7 +362,7 @@ function Close-Dashboard([pscustomobject]$Session) {
     $stdout = Get-Content -LiteralPath $Session.StdoutPath -Raw
     $cleanupMatches = [regex]::Matches(
         $stdout,
-        "dynwinrt-jsx renderer disposed cleanly: (?<json>\{[^\r\n]+\})"
+        "winui-jsx renderer disposed cleanly: (?<json>\{[^\r\n]+\})"
     )
     if ($cleanupMatches.Count -eq 0) {
         throw "$($Session.Phase) did not report renderer cleanup."
@@ -386,7 +386,7 @@ function Close-Dashboard([pscustomobject]$Session) {
 
 function Close-ExistingDashboards {
     $processes = @(
-        Get-CimInstance Win32_Process -Filter "Name='DynWinRTJSXDashboard.exe'"
+        Get-CimInstance Win32_Process -Filter "Name='WinUIJSXDashboard.exe'"
     )
     foreach ($processInfo in $processes) {
         $statusOutput = @(
@@ -463,7 +463,7 @@ try {
         if (-not $CertificatePath) {
             $CertificatePath = Join-Path `
                 $stateRoot `
-                "certificate\DynWinRTJSXDashboard-dev.pfx"
+                "certificate\WinUIJSXDashboard-dev.pfx"
         }
         Build-Package $UpgradeVersion
     }

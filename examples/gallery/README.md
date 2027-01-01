@@ -1,7 +1,7 @@
-# dynwinrt-jsx Gallery
+# winui-jsx Gallery
 
 The Gallery is an interactive native WinUI 3 reference application for
-`dynwinrt-jsx`. It follows the metadata, navigation, search, and live-sample
+`winui-jsx`. It follows the metadata, navigation, search, and live-sample
 structure of WinUI Gallery while using TypeScript JSX instead of compiled XAML,
 reflection, or source-generated page mappings.
 
@@ -144,14 +144,14 @@ path and is never treated as evidence for package identity.
 
 The normal unpackaged Gallery never registers shared `node.exe` for app
 notifications. An unpackaged app-specific executable may opt in only by setting
-`DYNWINRT_JSX_GALLERY_APP_NOTIFICATION_AUMID` and
-`DYNWINRT_JSX_GALLERY_APP_NOTIFICATION_FORWARDING=1`; the executable must own
+`WINUI_JSX_GALLERY_APP_NOTIFICATION_AUMID` and
+`WINUI_JSX_GALLERY_APP_NOTIFICATION_FORWARDING=1`; the executable must own
 that AUMID and forward notification activation arguments.
 
 Search matches every whitespace-separated token against page titles,
 descriptions, categories, and tags. Theme, interaction, recent-page, and
 favorite-page, current-route, and search state persist under
-`%LOCALAPPDATA%\dynwinrt-jsx\gallery\state.json`.
+`%LOCALAPPDATA%\winui-jsx\gallery\state.json`.
 
 The Gallery enables the optional UI-thread heartbeat by default. Diagnostics
 shows heartbeat acknowledgement, inspector ownership counts, subscriptions,
@@ -161,6 +161,6 @@ and recent operations. Timeout evidence is saved beside `state.json` as
 last renderer operation, and grouped hot operations before the complete
 snapshot.
 
-Set `DYNWINRT_JSX_HEARTBEAT=0` to disable heartbeat monitoring, or override
-`DYNWINRT_JSX_HEARTBEAT_TIMEOUT_MS`, `DYNWINRT_JSX_HEARTBEAT_PATH`, and
-`DYNWINRT_JSX_INSPECTOR_EXPORT_PATH`.
+Set `WINUI_JSX_HEARTBEAT=0` to disable heartbeat monitoring, or override
+`WINUI_JSX_HEARTBEAT_TIMEOUT_MS`, `WINUI_JSX_HEARTBEAT_PATH`, and
+`WINUI_JSX_INSPECTOR_EXPORT_PATH`.

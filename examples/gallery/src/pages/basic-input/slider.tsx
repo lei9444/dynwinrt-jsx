@@ -1,7 +1,7 @@
 import {
   computed,
   signal,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   Orientation,
   SliderSnapsTo,

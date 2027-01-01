@@ -4,7 +4,7 @@
 
 Compact signatures for the supported package entry points. Run `npm run docs:api` after changing public exports.
 
-## `dynwinrt-jsx`
+## `winui-jsx`
 
 Source: `src/index.ts`
 
@@ -261,7 +261,7 @@ Source: `src/index.ts`
 | `WinUITimeSpan` | interface | `import("<repo>/src/winui/winui").WinUITimeSpan` | `src/winui/winui.ts:731` |
 | `WinUITypographyToken` | interface | `import("<repo>/src/winui/style").WinUITypographyToken` | `src/winui/style.ts:207` |
 
-## `dynwinrt-jsx/host`
+## `winui-jsx/host`
 
 Source: `src/host.ts`
 
@@ -310,7 +310,7 @@ Source: `src/host.ts`
 | `DiagnosticErrorInput` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticErrorInput` | `src/runtime/diagnostics.ts:163` |
 | `DiagnosticEvidenceBundle` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundle` | `src/runtime/diagnostic-evidence.ts:86` |
 | `DiagnosticEvidenceBundleOptions` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundleOptions` | `src/runtime/diagnostic-evidence.ts:77` |
-| `diagnosticEvidenceProtocolName` | value | `"dynwinrt-jsx.evidence"` | `src/runtime/diagnostic-evidence.ts:17` |
+| `diagnosticEvidenceProtocolName` | value | `"winui-jsx.evidence"` | `src/runtime/diagnostic-evidence.ts:17` |
 | `diagnosticEvidenceProtocolVersion` | value | `1` | `src/runtime/diagnostic-evidence.ts:19` |
 | `DiagnosticHeartbeatEvidence` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticHeartbeatEvidence` | `src/runtime/diagnostic-evidence.ts:72` |
 | `DiagnosticLevel` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticLevel` | `src/runtime/diagnostics.ts:12` |
@@ -322,7 +322,7 @@ Source: `src/host.ts`
 | `DiagnosticOwnershipEvent` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticOwnershipEvent` | `src/runtime/diagnostics.ts:101` |
 | `DiagnosticProtocolEnvelope` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolEnvelope<Kind, Payload>` | `src/runtime/diagnostics.ts:185` |
 | `DiagnosticProtocolKind` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolKind` | `src/runtime/diagnostics.ts:26` |
-| `diagnosticProtocolName` | value | `"dynwinrt-jsx.diagnostics"` | `src/runtime/diagnostics.ts:22` |
+| `diagnosticProtocolName` | value | `"winui-jsx.diagnostics"` | `src/runtime/diagnostics.ts:22` |
 | `DiagnosticProtocolRecord` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord` | `src/runtime/diagnostics.ts:206` |
 | `DiagnosticProtocolRecordFor` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecordFor<Kind>` | `src/runtime/diagnostics.ts:199` |
 | `DiagnosticProtocolRecordSummary` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticProtocolRecordSummary` | `src/runtime/diagnostic-evidence.ts:47` |
@@ -462,7 +462,7 @@ Source: `src/host.ts`
 | `workerRuntimePlugin` | function | `<State, Data extends import("<repo>/src/runtime/worker-session").WinUIWorkerRuntimeData<State>, Patch = never, Command = never, Event = never, Bindings extends import("<repo>/src/native").WinUIAppBindingNamespace = neve…` | `src/runtime/worker-runtime-plugin.ts:65` |
 | `WorkerRuntimePluginOptions` | interface | `import("<repo>/src/runtime/worker-runtime-plugin").WorkerRuntimePluginOptions<State, Data, Patch, Command, Event, Bindings>` | `src/runtime/worker-runtime-plugin.ts:23` |
 
-## `dynwinrt-jsx/native`
+## `winui-jsx/native`
 
 Source: `src/native.ts`
 
@@ -675,7 +675,7 @@ Source: `src/native.ts`
 | `WinUIWindowLike` | type | `import("<repo>/src/winui/windowing").WinUIWindowLike` | `src/winui/windowing.ts:30` |
 | `XamlAnimationTarget` | interface | `import("<repo>/src/winui/composition").XamlAnimationTarget<Animation>` | `src/winui/composition.ts:7` |
 
-## `dynwinrt-jsx/diagnostics`
+## `winui-jsx/diagnostics`
 
 Source: `src/diagnostics.ts`
 
@@ -703,7 +703,7 @@ Source: `src/diagnostics.ts`
 | `DiagnosticErrorInput` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticErrorInput` | `src/runtime/diagnostics.ts:163` |
 | `DiagnosticEvidenceBundle` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundle` | `src/runtime/diagnostic-evidence.ts:86` |
 | `DiagnosticEvidenceBundleOptions` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticEvidenceBundleOptions` | `src/runtime/diagnostic-evidence.ts:77` |
-| `diagnosticEvidenceProtocolName` | value | `"dynwinrt-jsx.evidence"` | `src/runtime/diagnostic-evidence.ts:17` |
+| `diagnosticEvidenceProtocolName` | value | `"winui-jsx.evidence"` | `src/runtime/diagnostic-evidence.ts:17` |
 | `diagnosticEvidenceProtocolVersion` | value | `1` | `src/runtime/diagnostic-evidence.ts:19` |
 | `DiagnosticHeartbeatEvidence` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticHeartbeatEvidence` | `src/runtime/diagnostic-evidence.ts:72` |
 | `DiagnosticLevel` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticLevel` | `src/runtime/diagnostics.ts:12` |
@@ -715,7 +715,7 @@ Source: `src/diagnostics.ts`
 | `DiagnosticOwnershipEvent` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticOwnershipEvent` | `src/runtime/diagnostics.ts:101` |
 | `DiagnosticProtocolEnvelope` | interface | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolEnvelope<Kind, Payload>` | `src/runtime/diagnostics.ts:185` |
 | `DiagnosticProtocolKind` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolKind` | `src/runtime/diagnostics.ts:26` |
-| `diagnosticProtocolName` | value | `"dynwinrt-jsx.diagnostics"` | `src/runtime/diagnostics.ts:22` |
+| `diagnosticProtocolName` | value | `"winui-jsx.diagnostics"` | `src/runtime/diagnostics.ts:22` |
 | `DiagnosticProtocolRecord` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecord` | `src/runtime/diagnostics.ts:206` |
 | `DiagnosticProtocolRecordFor` | type | `import("<repo>/src/runtime/diagnostics").DiagnosticProtocolRecordFor<Kind>` | `src/runtime/diagnostics.ts:199` |
 | `DiagnosticProtocolRecordSummary` | interface | `import("<repo>/src/runtime/diagnostic-evidence").DiagnosticProtocolRecordSummary` | `src/runtime/diagnostic-evidence.ts:47` |
@@ -769,7 +769,7 @@ Source: `src/diagnostics.ts`
 | `summarizeRendererHeartbeatTimeout` | function | `(status: import("<repo>/src/runtime/heartbeat").RendererHeartbeatMonitorStatus): import("<repo>/src/runtime/heartbeat").RendererHeartbeatTimeoutSummary` | `src/runtime/heartbeat.ts:99` |
 | `summarizeRendererInspectionIdle` | function | `(snapshot: import("<repo>/src/renderer/inspector").RendererInspectionSnapshot): import("<repo>/src/runtime/diagnostic-evidence").RendererInspectionIdleSummary` | `src/runtime/diagnostic-evidence.ts:245` |
 
-## `dynwinrt-jsx/jsx-runtime`
+## `winui-jsx/jsx-runtime`
 
 Source: `src/jsx-runtime.ts`
 
@@ -780,7 +780,7 @@ Source: `src/jsx-runtime.ts`
 | `JSX` | value | `any` | `src/jsx-runtime.ts:34` |
 | `jsxs` | value | `(type: VNode["type"], props: Record<string, unknown> \| null, key?: Key): VNode` | `src/jsx-runtime.ts:32` |
 
-## `dynwinrt-jsx/jsx-dev-runtime`
+## `winui-jsx/jsx-dev-runtime`
 
 Source: `src/jsx-dev-runtime.ts`
 

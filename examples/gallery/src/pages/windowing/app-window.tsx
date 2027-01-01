@@ -7,7 +7,7 @@ import {
   tokens,
   type RefObject,
   type Signal,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   AppWindow,
   CompactOverlayPresenter,

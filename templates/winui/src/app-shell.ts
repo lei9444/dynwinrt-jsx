@@ -1,7 +1,7 @@
 import type {
   ProjectedOwnership,
   Renderer,
-} from 'dynwinrt-jsx/native'
+} from 'winui-jsx/native'
 import type {
   Window,
 } from '#winapp/bindings'

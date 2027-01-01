@@ -96,7 +96,7 @@ const bindingsImportSpecifiers = new Set([
   '#winapp/bindings',
 ])
 const jsxPackageSpecifiers = new Set([
-  'dynwinrt-jsx',
+  'winui-jsx',
 ])
 
 function walkFiles(root, predicate) {

@@ -17,12 +17,12 @@ const baselinePath = path.join(
   'public-api-baseline.json',
 )
 const entries = [
-  ['dynwinrt-jsx', 'src/index.ts'],
-  ['dynwinrt-jsx/host', 'src/host.ts'],
-  ['dynwinrt-jsx/native', 'src/native.ts'],
-  ['dynwinrt-jsx/diagnostics', 'src/diagnostics.ts'],
-  ['dynwinrt-jsx/jsx-runtime', 'src/jsx-runtime.ts'],
-  ['dynwinrt-jsx/jsx-dev-runtime', 'src/jsx-dev-runtime.ts'],
+  ['winui-jsx', 'src/index.ts'],
+  ['winui-jsx/host', 'src/host.ts'],
+  ['winui-jsx/native', 'src/native.ts'],
+  ['winui-jsx/diagnostics', 'src/diagnostics.ts'],
+  ['winui-jsx/jsx-runtime', 'src/jsx-runtime.ts'],
+  ['winui-jsx/jsx-dev-runtime', 'src/jsx-dev-runtime.ts'],
 ]
 
 function normalize(value) {

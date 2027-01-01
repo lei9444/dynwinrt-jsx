@@ -4,7 +4,7 @@ import {
   styles,
   thickness,
   tokens,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   ElementTheme,
   HorizontalAlignment,
@@ -29,7 +29,7 @@ export function MultipleWindowsPage(context: AppContext) {
   const createWindow = (cancelClose: boolean) => {
     try {
       windows.openXamlWindow({
-        title: 'dynwinrt-jsx Gallery — child window',
+        title: 'winui-jsx Gallery — child window',
         configure(window) {
           window.extendsContentIntoTitleBar = true
           window.appWindow.resizeClient({

@@ -14,7 +14,7 @@ const {
 
 function createTempDirectory(t) {
   const directory = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'dynwinrt-jsx-'),
+    path.join(os.tmpdir(), 'winui-jsx-'),
   )
   t.after(() => {
     fs.rmSync(directory, { recursive: true, force: true })
@@ -132,8 +132,8 @@ test('create scaffolds a WinUI project with pinned prebuilt bindings and zero wi
   assert.equal(manifest.name, 'my-native-app')
   assert.deepEqual(manifest.dependencies, {
     '@microsoft/dynwinrt': '0.1.0-preview.28',
-    'dynwinrt-jsx': '1.0.0',
-    'dynwinrt-jsx-winui': '1.0.0',
+    'winui-jsx': '0.1.0',
+    'winui-jsx-bindings': '0.1.0',
   })
   assert.deepEqual(manifest.devDependencies, {
     typescript: '5.9.2',
@@ -148,9 +148,9 @@ test('create scaffolds a WinUI project with pinned prebuilt bindings and zero wi
   assert.ok(fs.existsSync(path.join(target, 'src', 'app-model.ts')))
   assert.ok(fs.existsSync(path.join(target, 'src', 'app-state.ts')))
   assert.ok(fs.existsSync(path.join(target, 'dev.js')))
-  assert.equal(manifest.scripts.setup, 'dynwinrt-jsx setup')
-  assert.equal(manifest.scripts.doctor, 'dynwinrt-jsx doctor')
-  assert.equal(manifest.scripts['eject-bindings'], 'dynwinrt-jsx eject-bindings')
+  assert.equal(manifest.scripts.setup, 'winui-jsx setup')
+  assert.equal(manifest.scripts.doctor, 'winui-jsx doctor')
+  assert.equal(manifest.scripts['eject-bindings'], 'winui-jsx eject-bindings')
   assert.equal(manifest.scripts.dev, 'node dev.js')
   const devSource = fs.readFileSync(
     path.join(target, 'dev.js'),
@@ -166,11 +166,11 @@ test('create scaffolds a WinUI project with pinned prebuilt bindings and zero wi
     generatedMainSource,
     /hotReload:\s*\{\s*reloadFiles:\s*\[\]/s,
   )
-  assert.match(generatedMainSource, /dynwinrt-jsx-winui\/metadata/)
+  assert.match(generatedMainSource, /winui-jsx-bindings\/metadata/)
   assert.match(generatedMainSource, /bootstrap:\s*winAppSdk/)
   assert.equal(
     manifest.imports['#winapp/bindings'],
-    'dynwinrt-jsx-winui',
+    'winui-jsx-bindings',
   )
   const workerSource = fs.readFileSync(
     path.join(target, 'src', 'winui-worker.tsx'),
@@ -187,15 +187,15 @@ test('create scaffolds a WinUI project with pinned prebuilt bindings and zero wi
   assert.match(workerSource, /createWinUIControls/)
   assert.match(workerSource, /createWinUIWorkerRuntime/)
   assert.match(workerSource, /diagnostics,/)
-  assert.match(workerSource, /from 'dynwinrt-jsx'/)
-  assert.match(workerSource, /from 'dynwinrt-jsx\/host'/)
+  assert.match(workerSource, /from 'winui-jsx'/)
+  assert.match(workerSource, /from 'winui-jsx\/host'/)
   assert.match(
     workerSource,
-    /from 'dynwinrt-jsx\/diagnostics'/,
+    /from 'winui-jsx\/diagnostics'/,
   )
   assert.doesNotMatch(
     workerSource,
-    /from 'dynwinrt-jsx\/(core|controls|winui|worker)'/,
+    /from 'winui-jsx\/(core|controls|winui|worker)'/,
   )
   assert.doesNotMatch(
     workerSource,
@@ -217,29 +217,29 @@ test('create scaffolds a WinUI project with pinned prebuilt bindings and zero wi
   assert.match(appSource, /bindings: WinUIBindings/)
   assert.match(appSource, /showContentDialog\(\{/)
   assert.match(appSource, /createWinUIControls/)
-  assert.match(appSource, /from 'dynwinrt-jsx'/)
-  assert.doesNotMatch(appSource, /from 'dynwinrt-jsx\/native'/)
+  assert.match(appSource, /from 'winui-jsx'/)
+  assert.doesNotMatch(appSource, /from 'winui-jsx\/native'/)
   assert.doesNotMatch(
     appSource,
-    /from 'dynwinrt-jsx\/(core|controls|winui|worker)'/,
+    /from 'winui-jsx\/(core|controls|winui|worker)'/,
   )
   assert.match(
     appSource,
-    /from 'dynwinrt-jsx\/diagnostics'/,
+    /from 'winui-jsx\/diagnostics'/,
   )
   const shellSource = fs.readFileSync(
     path.join(target, 'src', 'app-shell.ts'),
     'utf8',
   )
-  assert.match(shellSource, /from 'dynwinrt-jsx\/native'/)
+  assert.match(shellSource, /from 'winui-jsx\/native'/)
   const modelSource = fs.readFileSync(
     path.join(target, 'src', 'app-model.ts'),
     'utf8',
   )
-  assert.match(modelSource, /from 'dynwinrt-jsx'/)
+  assert.match(modelSource, /from 'winui-jsx'/)
   assert.match(
     modelSource,
-    /from 'dynwinrt-jsx\/diagnostics'/,
+    /from 'winui-jsx\/diagnostics'/,
   )
   const mainSource = fs.readFileSync(
     path.join(target, 'main.js'),
@@ -263,7 +263,7 @@ test('create scaffolds a WinUI project with pinned prebuilt bindings and zero wi
   const ejectedManifest = readManifest(target)
   assert.deepEqual(ejectedManifest.dependencies, {
     '@microsoft/dynwinrt': '0.1.0-preview.28',
-    'dynwinrt-jsx': '1.0.0',
+    'winui-jsx': '0.1.0',
   })
   assert.deepEqual(ejectedManifest.devDependencies, {
     '@microsoft/dynwinrt-codegen': '0.1.0-preview.28',
@@ -283,7 +283,7 @@ test('create scaffolds a WinUI project with pinned prebuilt bindings and zero wi
   assert.equal(ejectedManifest.scripts['eject-bindings'], undefined)
   assert.ok(fs.existsSync(path.join(target, 'winapp.yaml')))
   const ejectedMain = fs.readFileSync(path.join(target, 'main.js'), 'utf8')
-  assert.doesNotMatch(ejectedMain, /dynwinrt-jsx-winui/)
+  assert.doesNotMatch(ejectedMain, /winui-jsx-bindings/)
   assert.doesNotMatch(ejectedMain, /bootstrap:\s*winAppSdk/)
   assert.equal(
     generatedClasses(ejectedManifest, 'Windows.Foundation').includes('PropertyValue'),
@@ -350,17 +350,17 @@ test('create offers a minimal Counter starter with zero winappcli and supports -
   const manifest = readManifest(target)
   assert.equal(
     manifest.description,
-    'Minimal native WinUI 3 app built with dynwinrt-jsx.',
+    'Minimal native WinUI 3 app built with winui-jsx.',
   )
   assert.deepEqual(manifest.dependencies, {
     '@microsoft/dynwinrt': '0.1.0-preview.28',
-    'dynwinrt-jsx': '1.0.0',
-    'dynwinrt-jsx-winui': '1.0.0',
+    'winui-jsx': '0.1.0',
+    'winui-jsx-bindings': '0.1.0',
   })
   assert.deepEqual(manifest.devDependencies, {
     typescript: '5.9.2',
   })
-  assert.equal(manifest.imports['#winapp/bindings'], 'dynwinrt-jsx-winui')
+  assert.equal(manifest.imports['#winapp/bindings'], 'winui-jsx-bindings')
   assert.equal(fs.existsSync(path.join(target, 'winapp.yaml')), false)
   assert.equal(
     fs.existsSync(path.join(target, 'dev.js')),
@@ -391,14 +391,14 @@ test('create offers a minimal Counter starter with zero winappcli and supports -
     'utf8',
   )
   assert.match(mainSource, /defineWinUIHost/)
-  assert.match(mainSource, /dynwinrt-jsx-winui\/metadata/)
+  assert.match(mainSource, /winui-jsx-bindings\/metadata/)
   assert.match(mainSource, /bootstrap:\s*winAppSdk/)
   assert.match(mainSource, /runtime:\s*WinUIRuntime/)
   assert.doesNotMatch(mainSource, /app-state|StateBridge|defaultState/)
   assert.match(appSource, /createWinUIControls/)
   assert.match(appSource, /runApp\(/)
   assert.match(appSource, /runtime: WinUIRuntime/)
-  assert.match(appSource, /from 'dynwinrt-jsx'/)
+  assert.match(appSource, /from 'winui-jsx'/)
   assert.doesNotMatch(appSource, /createRouter|diagnostics|native|roInitialize|StateBridge/)
 
   // --custom-bindings scaffolds directly in ejected winappcli mode.
@@ -420,7 +420,7 @@ test('create offers a minimal Counter starter with zero winappcli and supports -
     false,
   )
   assert.ok(fs.existsSync(path.join(customTarget, 'winapp.yaml')))
-  assert.equal(customManifest.dependencies['dynwinrt-jsx-winui'], undefined)
+  assert.equal(customManifest.dependencies['winui-jsx-bindings'], undefined)
 })
 
 test('dashboard and template keep lifetime teardown retry-safe', () => {
@@ -488,11 +488,11 @@ test('screen modules keep native shell context separate', () => {
   ]) {
     assert.doesNotMatch(
       fs.readFileSync(screenPath, 'utf8'),
-      /from 'dynwinrt-jsx\/native'/,
+      /from 'winui-jsx\/native'/,
     )
     assert.match(
       fs.readFileSync(shellPath, 'utf8'),
-      /from 'dynwinrt-jsx\/native'/,
+      /from 'winui-jsx\/native'/,
     )
   }
 })
@@ -503,7 +503,7 @@ test('create configures sibling repositories in local mode', (t) => {
   const target = path.join(temp, 'projects', 'local-app')
   for (const directory of [
     path.join(localRoot, 'dynwinrt', 'bindings', 'js'),
-    path.join(localRoot, 'dynwinrt-jsx'),
+    path.join(localRoot, 'winui-jsx'),
     path.join(localRoot, 'winappCli', 'src', 'winapp-npm'),
   ]) {
     fs.mkdirSync(directory, { recursive: true })
@@ -593,14 +593,14 @@ test('release validation preserves normal-mode exact packages', () => {
     '@microsoft/dynwinrt',
     '@microsoft/dynwinrt-codegen',
     '@microsoft/winappcli',
-    'dynwinrt-jsx',
+    'winui-jsx',
   ]) {
     assert.match(
       releasePack,
       new RegExp(packageName.replace('/', '\\/')),
     )
   }
-  assert.match(releasePack, /dynwinrt-jsx\.release-set/)
+  assert.match(releasePack, /winui-jsx\.release-set/)
   assert.match(releasePack, /Assert-ExactVersion/)
   assert.match(releasePack, /process\.arch/)
   assert.match(releaseSmoke, /--no-save/)
@@ -714,8 +714,8 @@ test('repository keeps the real WinUI native selftest wired', () => {
     path.join(__dirname, '..', 'examples', 'dashboard'),
   )
 
-  assert.match(mainSource, /DYNWINRT_JSX_SELFTEST/)
-  assert.match(mainSource, /DYNWINRT_JSX_NATIVE_SELFTEST/)
+  assert.match(mainSource, /WINUI_JSX_SELFTEST/)
+  assert.match(mainSource, /WINUI_JSX_NATIVE_SELFTEST/)
   assert.match(workerApplicationSource, /createNativeSelfTest/)
   assert.match(workerSelfTestSource, /nativeSelfTest\.run/)
   assert.match(workerSource, /Intentional native selftest Worker failure/)
@@ -786,7 +786,7 @@ test('repository keeps structured debug automation wired', () => {
 
   assert.ok(fs.existsSync(capturePath))
   assert.match(repeatSource, /capture-process-hang\.ps1/)
-  assert.match(smokeSource, /dynwinrt-jsx\.route-smoke/)
+  assert.match(smokeSource, /winui-jsx\.route-smoke/)
   assert.match(smokeSource, /DiagnosticsEvidencePath/)
   assert.match(smokeSource, /Assert-SingleDashboardWindow/)
 })
@@ -963,7 +963,7 @@ test('WinUI comparison benchmark keeps three variants aligned', () => {
   const workload = fs.readFileSync(
     path.join(
       benchmarkRoot,
-      'dynwinrt-jsx',
+      'winui-jsx',
       'src',
       'workload.ts',
     ),
@@ -972,7 +972,7 @@ test('WinUI comparison benchmark keeps three variants aligned', () => {
   const app = fs.readFileSync(
     path.join(
       benchmarkRoot,
-      'dynwinrt-jsx',
+      'winui-jsx',
       'src',
       'app.tsx',
     ),
@@ -988,7 +988,7 @@ test('WinUI comparison benchmark keeps three variants aligned', () => {
   const worker = fs.readFileSync(
     path.join(
       benchmarkRoot,
-      'dynwinrt-jsx',
+      'winui-jsx',
       'src',
       'winui-worker.tsx',
     ),
@@ -1003,7 +1003,7 @@ test('WinUI comparison benchmark keeps three variants aligned', () => {
   assert.match(worker, /benchmark-result/)
   assert.match(runner, /StressPerf\.Direct/)
   assert.match(runner, /StressPerf\.ReactorOptimized/)
-  assert.match(runner, /DynWinRTJsx/)
+  assert.match(runner, /WinUIJsx/)
   assert.match(runner, /Get-MeanCi/)
   assert.match(runner, /externalPeakRssMB/)
   for (const runnerName of [
@@ -1026,7 +1026,7 @@ test('WinUI comparison benchmark keeps three variants aligned', () => {
     assert.ok(
       fs.existsSync(path.join(
         benchmarkRoot,
-        'dynwinrt-jsx',
+        'winui-jsx',
         'src',
         scenarioSource,
       )),
@@ -1050,7 +1050,7 @@ test('CLI exposes create usage', () => {
     { encoding: 'utf8' },
   )
   assert.equal(result.status, 0)
-  assert.match(result.stdout, /dynwinrt-jsx create <directory>/)
+  assert.match(result.stdout, /winui-jsx create <directory>/)
   assert.match(result.stdout, /--template/)
   assert.match(result.stdout, /dashboard\|minimal/)
 })

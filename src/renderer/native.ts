@@ -255,7 +255,7 @@ interface NativeComponentMetadata<Instance> {
   readonly options: NativeComponentOptions<Instance>
 }
 
-const nativeComponentBrand = Symbol.for('dynwinrt-jsx.native-component')
+const nativeComponentBrand = Symbol.for('winui-jsx.native-component')
 
 export interface NativeComponent<
   Instance extends object,

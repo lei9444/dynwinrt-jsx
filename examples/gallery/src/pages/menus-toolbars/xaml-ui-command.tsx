@@ -1,4 +1,4 @@
-import { onCleanup, signal } from 'dynwinrt-jsx'
+import { onCleanup, signal } from 'winui-jsx'
 import {
   ICommand,
   Symbol,

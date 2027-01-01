@@ -1,9 +1,9 @@
 import {
   assertRendererIdle,
-} from 'dynwinrt-jsx/diagnostics'
+} from 'winui-jsx/diagnostics'
 import type {
   Renderer,
-} from 'dynwinrt-jsx/native'
+} from 'winui-jsx/native'
 import type {
   NativeSelfTest,
   NativeSelfTestResult,

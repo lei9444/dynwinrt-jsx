@@ -84,7 +84,7 @@ if ($package.version -notmatch "^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$") {
 $changelog = Get-Content `
     -LiteralPath (Join-Path $repoRoot "CHANGELOG.md") `
     -Raw
-if ($changelog -notmatch "(?m)^## $([regex]::Escape($package.version))$") {
+if ($changelog -notmatch "(?m)^## $([regex]::Escape($package.version))\r?$") {
     throw "CHANGELOG.md does not contain a section for $($package.version)."
 }
 if ($RequireTagMatch) {
@@ -171,7 +171,7 @@ if ($missing.Count -gt 0) {
 
 $manifestPath = Join-Path $OutputDirectory "release-manifest.json"
 $manifest = [ordered]@{
-    protocol = "dynwinrt-jsx.release"
+    protocol = "winui-jsx.release"
     version = 1
     generatedAt = [DateTime]::UtcNow.ToString("O")
     package = [ordered]@{
@@ -193,14 +193,10 @@ $manifest = [ordered]@{
     }
     source = [ordered]@{
         repository = Remove-GitRemoteCredentials (
-            (git -C $repoRoot remote get-url origin).Trim()
+            "$(git -C $repoRoot remote get-url origin)".Trim()
         )
-        branch = (
-            git -C $repoRoot branch --show-current
-        ).Trim()
-        commit = (
-            git -C $repoRoot rev-parse HEAD
-        ).Trim()
+        branch = "$(git -C $repoRoot branch --show-current)".Trim()
+        commit = "$(git -C $repoRoot rev-parse HEAD)".Trim()
         dirty = $sourceStatus.Count -gt 0
         status = $sourceStatus
     }

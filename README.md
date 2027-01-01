@@ -1,12 +1,12 @@
-# dynwinrt-jsx
+# winui-jsx
 
-`dynwinrt-jsx` 1.0 is a type-safe declarative UI runtime for building native WinUI 3 apps with standard TypeScript TSX. It wraps dynwinrt-generated classes: rendered elements are real WinUI controls, with no browser or React runtime.
+`winui-jsx` is a type-safe declarative UI runtime for building native Windows WinUI 3 apps with standard TypeScript TSX and fine-grained signals — powered by `@microsoft/dynwinrt`, with no browser, WebView, Electron, or React runtime.
 
 Components use React-like composition and Solid-style fine-grained signals. A component runs once when mounted; signals update only the affected native properties or child ranges.
 
 Documentation:
 
-- [AI Coding Agents plugin](plugins/dynwinrt-jsx/README.md) & [`llms.txt`](llms.txt)
+- [AI Coding Agents plugin](plugins/winui-jsx/README.md) & [`llms.txt`](llms.txt)
 - [Capability matrix](docs/capabilities.md)
 - [Progressive API layers](docs/api-layers.md)
 - [Task Dashboard tutorial](docs/tutorial-dashboard/README.md)
@@ -26,7 +26,7 @@ import {
   runApp,
   signal,
   thickness,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 
@@ -57,43 +57,43 @@ void runApp({
 })
 ```
 
-`dynwinrt-jsx` exposes four focused public entry points (plus `./jsx-runtime` and `./jsx-dev-runtime` for TypeScript `jsxImportSource`):
+`winui-jsx` exposes four focused public entry points (plus `./jsx-runtime` and `./jsx-dev-runtime` for TypeScript `jsxImportSource`):
 
 | Entry point | Normal use |
 |---|---|
-| `dynwinrt-jsx` | Signals, control flow, WinUI controls (`createWinUIControls`), theming/resources, router, `runApp` |
-| `dynwinrt-jsx/host` | `defineWinUIHost`, `StateBridge`, persistence, host evidence, `workerRuntimePlugin`, Worker host primitives |
-| `dynwinrt-jsx/native` | Low-level `Renderer`, `createRenderer`, `createWinUIRendererPreset`, `defineWinUIApp`, `native()`, `adapter`, standalone `create*Control` factories, secondary windows, projected ownership, Composition |
-| `dynwinrt-jsx/diagnostics` | `RendererInspector`, `inspectReactiveScopes`, structured diagnostics, heartbeat & evidence |
+| `winui-jsx` | Signals, control flow, WinUI controls (`createWinUIControls`), theming/resources, router, `runApp` |
+| `winui-jsx/host` | `defineWinUIHost`, `StateBridge`, persistence, host evidence, `workerRuntimePlugin`, Worker host primitives |
+| `winui-jsx/native` | Low-level `Renderer`, `createRenderer`, `createWinUIRendererPreset`, `defineWinUIApp`, `native()`, `adapter`, standalone `create*Control` factories, secondary windows, projected ownership, Composition |
+| `winui-jsx/diagnostics` | `RendererInspector`, `inspectReactiveScopes`, structured diagnostics, heartbeat & evidence |
 
 ## AI Coding Agents
 
-Install the shared `dynwinrt-jsx` agent skill in **GitHub Copilot CLI**, **Claude Code**, or **Codex** so your coding agent writes idiomatic signal-driven WinUI 3 TSX and avoids common React/CSS and native-lifetime pitfalls:
+Install the shared `winui-jsx` agent skill in **GitHub Copilot CLI**, **Claude Code**, or **Codex** so your coding agent writes idiomatic signal-driven WinUI 3 TSX and avoids common React/CSS and native-lifetime pitfalls:
 
 ```sh
 # GitHub Copilot CLI
-copilot plugin marketplace add lei9444/dynwinrt-jsx
-copilot plugin install dynwinrt-jsx@dynwinrt-jsx
+copilot plugin marketplace add lei9444/winui-jsx
+copilot plugin install winui-jsx@winui-jsx
 
 # Claude Code
-claude plugin marketplace add lei9444/dynwinrt-jsx
-claude plugin install dynwinrt-jsx@dynwinrt-jsx
+claude plugin marketplace add lei9444/winui-jsx
+claude plugin install winui-jsx@winui-jsx
 
 # Codex
-codex plugin marketplace add lei9444/dynwinrt-jsx
-codex plugin add dynwinrt-jsx@dynwinrt-jsx
+codex plugin marketplace add lei9444/winui-jsx
+codex plugin add winui-jsx@winui-jsx
 ```
 
-See [plugins/dynwinrt-jsx/README.md](plugins/dynwinrt-jsx/README.md) and [llms.txt](llms.txt) for details. Pair with the `microsoft/dynwinrt` plugin when generating non-WinUI WinRT, Classic COM, or Flat Win32 bindings.
+See [plugins/winui-jsx/README.md](plugins/winui-jsx/README.md) and [llms.txt](llms.txt) for details. Pair with the `microsoft/dynwinrt` plugin when generating non-WinUI WinRT, Classic COM, or Flat Win32 bindings.
 
 ## Create an app
 
 Dependencies in the generated project use exact versions; the command does not resolve npm `latest`.
 
-By default, generated projects use prebuilt lazy-loaded WinUI 3 bindings (`dynwinrt-jsx-winui`) and automatic single-DLL `Bootstrap.dll` caching (`%LOCALAPPDATA%\dynwinrt-jsx\bootstrap`) — no `@microsoft/winappcli`, local C++ SDK download, or codegen step is required:
+By default, generated projects use prebuilt lazy-loaded WinUI 3 bindings (`winui-jsx-bindings`) and automatic single-DLL `Bootstrap.dll` caching (`%LOCALAPPDATA%\winui-jsx\bootstrap`) — no `@microsoft/winappcli`, local C++ SDK download, or codegen step is required:
 
 ```powershell
-npx dynwinrt-jsx@1.0.0 create my-winui-app
+npx winui-jsx@0.1.0 create my-winui-app
 cd my-winui-app
 npm install
 npm start
@@ -103,10 +103,10 @@ The default `dashboard` starter demonstrates routing, themes, diagnostics, and
 hot reload. Start with a zero-boilerplate `runApp()` Counter:
 
 ```powershell
-npx dynwinrt-jsx@1.0.0 create my-winui-app --template minimal
+npx winui-jsx@0.1.0 create my-winui-app --template minimal
 ```
 
-Run `npm run doctor` (or `npx dynwinrt-jsx doctor`) to verify your local
+Run `npm run doctor` (or `npx winui-jsx doctor`) to verify your local
 Windows App Runtime installation, or `npm run setup` to pre-warm the shared
 `Bootstrap.dll` cache ahead of time.
 
@@ -186,8 +186,8 @@ reloading `src/app.tsx`. Changes to the Worker, model, generated bindings, or
 native runtime require a restart.
 
 The main process also persists model state atomically. By default generated apps
-write under `%LOCALAPPDATA%\dynwinrt-jsx\<project>\state.json`; override the
-location with `DYNWINRT_JSX_STATE_PATH`. Invalid JSON or schema data is renamed
+write under `%LOCALAPPDATA%\winui-jsx\<project>\state.json`; override the
+location with `WINUI_JSX_STATE_PATH`. Invalid JSON or schema data is renamed
 to a timestamped `.corrupt-*` file, the default state is restored, and the
 recovery error remains visible in Diagnostics.
 
@@ -196,14 +196,14 @@ last operation, hot-operation counts, and the recent operation tail before the
 full inspector snapshot.
 
 Main-process hosts can import bridge, persistence, and diagnostics APIs from
-`dynwinrt-jsx/host` without loading renderer or WinUI authoring modules:
+`winui-jsx/host` without loading renderer or WinUI authoring modules:
 
 ```js
 const {
   createMessageTransport,
   createStateBridge,
   createJsonStateStore,
-} = require('dynwinrt-jsx/host')
+} = require('winui-jsx/host')
 ```
 
 `defineWinUIHost()` is the preferred main-process host. It owns Windows App
@@ -211,7 +211,7 @@ SDK bootstrap, the Worker and transferred state port, atomic persistence,
 standard Worker diagnostics, optional file hot reload, and exit cleanup:
 
 ```js
-const { defineWinUIHost } = require('dynwinrt-jsx/host')
+const { defineWinUIHost } = require('winui-jsx/host')
 
 const host = defineWinUIHost({
   rootDirectory: __dirname,
@@ -261,7 +261,7 @@ handles Worker heartbeat, inspector-export, diagnostics-export, timeout, and
 final-evidence messages with atomic writes and pushes host-status updates to
 the Worker over IPC.
 
-Worker entry points launch both minimal and full multi-process apps with `runApp()` (composing `workerRuntimePlugin()`, `hotReloadPlugin()`, `stateBridgePlugin()`, or `persistencePlugin()`), while `defineWinUIApp()` remains available from `dynwinrt-jsx/native` for custom low-level renderer wiring:
+Worker entry points launch both minimal and full multi-process apps with `runApp()` (composing `workerRuntimePlugin()`, `hotReloadPlugin()`, `stateBridgePlugin()`, or `persistencePlugin()`), while `defineWinUIApp()` remains available from `winui-jsx/native` for custom low-level renderer wiring:
 
 ```ts
 import {
@@ -269,15 +269,15 @@ import {
   persistencePlugin,
   runApp,
   stateBridgePlugin,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   createHotReloadController,
   createWinUIWorkerRuntime,
   installWinUIWindowLifecycle,
   runWinUIWorkerApp,
   workerRuntimePlugin,
-} from 'dynwinrt-jsx/host'
-import { defineWinUIApp } from 'dynwinrt-jsx/native'
+} from 'winui-jsx/host'
+import { defineWinUIApp } from 'winui-jsx/native'
 ```
 
 `runApp()` is the zero-boilerplate entry point for single-file WinUI apps and minimal Workers:
@@ -288,7 +288,7 @@ import {
   signal,
   computed,
   thickness,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 
@@ -422,7 +422,7 @@ renderer and projection teardown, then closes the Window.
 For sibling source repositories under one work directory:
 
 ```powershell
-node C:\path\to\dynwinrt-jsx\bin\create.js create my-winui-app `
+node C:\path\to\winui-jsx\bin\create.js create my-winui-app `
   --local-root C:\path\to\work
 ```
 
@@ -460,7 +460,7 @@ an independently consumable framework.
 {
   "compilerOptions": {
     "jsx": "react-jsx",
-    "jsxImportSource": "dynwinrt-jsx",
+    "jsxImportSource": "winui-jsx",
     "module": "Node16",
     "moduleResolution": "Node16",
     "strict": true
@@ -795,7 +795,7 @@ const UI = createWinUIControls(WinUIBindings)
 
 Standalone factories such as `createGridControl()`, `createComboBoxControl()`,
 `createListViewControl()`, `createNavigationViewControl()`, and
-`createItemsRepeaterControl()` remain available from `dynwinrt-jsx/native` for
+`createItemsRepeaterControl()` remain available from `winui-jsx/native` for
 custom wiring.
 
 Add `RowDefinition` and `ColumnDefinition` from
@@ -1129,7 +1129,7 @@ child teardown runs after the main window's active Closing callback. The call
 is idempotent after successful shutdown and remains retryable after failure.
 
 Use `getWindowHandle(window)` and `bindWindowOwner(target, window)` from
-`dynwinrt-jsx` or `dynwinrt-jsx/native` to resolve a
+`winui-jsx` or `winui-jsx/native` to resolve a
 Win32 `HWND` via `getWindowFromWindowId()` or bind desktop interop objects via
 `initializeWithWindow()`.
 
@@ -1154,8 +1154,8 @@ else {
 
 Available values contain `value`; unavailable values always contain a
 non-empty `reason`. Optional `details` are preserved by `mapCapability()`.
-These plain values are exported from both `dynwinrt-jsx` and
-`dynwinrt-jsx/host`, so serializable values can cross a Worker boundary.
+These plain values are exported from both `winui-jsx` and
+`winui-jsx/host`, so serializable values can cross a Worker boundary.
 
 Use `createCapabilityOwner()` when an available capability also owns a local
 resource:
@@ -1924,7 +1924,7 @@ diagnostics.ownership(() => {
 })
 ```
 
-Every emitted record includes the `dynwinrt-jsx.diagnostics` protocol name,
+Every emitted record includes the `winui-jsx.diagnostics` protocol name,
 version `1`, a per-channel sequence, timestamp, source, kind, level, and typed
 payload. Categories cover lifecycle state, native ownership, route
 transitions, structured errors, and snapshots. `isEnabled(kind)` and lazy
@@ -1959,7 +1959,7 @@ const evidence = createDiagnosticEvidenceBundle({
 `assertRendererInspectionIdle()` is the strong teardown gate: it checks native
 and component counts plus inspector nodes, reactive scopes/observers/
 dependencies, subscriptions, and failed subscription cleanup. The Dashboard
-Diagnostics page exports the same `dynwinrt-jsx.evidence` format used by
+Diagnostics page exports the same `winui-jsx.evidence` format used by
 heartbeat timeouts and final process-exit evidence.
 Use `formatDiagnosticProtocolRecordSummary()` for console logs so full
 inspector snapshot payloads remain in evidence files instead of flooding
@@ -2153,5 +2153,5 @@ checkout's JSX runtime. Run `npm ci` in the Gallery and regenerate its bindings
 with `npm run setup` before launching. No sibling dynwinrt build is needed.
 
 The repository includes a project-level Copilot Agent Skill at
-`.github/skills/dynwinrt-jsx/SKILL.md`. Reload project skills with
+`.github/skills/winui-jsx/SKILL.md`. Reload project skills with
 `/skills reload` after adding the repository to a Copilot CLI session.

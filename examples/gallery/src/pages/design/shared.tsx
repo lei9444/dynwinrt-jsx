@@ -6,7 +6,7 @@ import {
   thickness,
   type Child,
   type ReadonlySignal,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   HorizontalAlignment,
   ScrollBarVisibility,

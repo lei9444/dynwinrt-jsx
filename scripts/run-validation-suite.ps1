@@ -369,7 +369,7 @@ $failed = @(
     Where-Object { $_.status -eq "failed" }
 )
 $summary = [ordered]@{
-    protocol = "dynwinrt-jsx.validation-suite"
+    protocol = "winui-jsx.validation-suite"
     version = 1
     generatedAt =
         (Get-Date).ToUniversalTime().ToString("o")

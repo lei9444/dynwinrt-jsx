@@ -3,7 +3,7 @@ import {
   computed,
   signal,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   Geopoint,
   MapControl,

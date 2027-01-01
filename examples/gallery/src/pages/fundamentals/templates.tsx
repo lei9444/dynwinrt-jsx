@@ -7,7 +7,7 @@ import {
   theme,
   thickness,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   HorizontalAlignment,
   Orientation,
@@ -124,7 +124,7 @@ export function TemplatesPage(context: AppContext) {
             'ItemsPanelTemplate defines how a collection of items is arranged.',
           ]}
         />
-        <GuidanceText text="dynwinrt-jsx expresses these structures as typed components and child composition, keeping the native controls and behavior explicit in TSX." />
+        <GuidanceText text="winui-jsx expresses these structures as typed components and child composition, keeping the native controls and behavior explicit in TSX." />
       </GuidanceSection>
 
       <SampleCard

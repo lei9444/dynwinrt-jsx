@@ -13,7 +13,7 @@ import {
   type ReadonlySignal,
   type RefObject,
   type WinUIColor,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   AutomationLiveSetting,
   DispatchingDispatcherQueuePriority as DispatcherQueuePriority,

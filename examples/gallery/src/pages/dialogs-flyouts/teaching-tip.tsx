@@ -4,7 +4,7 @@ import {
   thickness,
   type RefObject,
   type TeachingTipController,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   Image,
   Stretch,
@@ -14,7 +14,7 @@ import {
   TextBlock,
   TextWrapping,
 } from '#winapp/bindings'
-import { createTeachingTip } from 'dynwinrt-jsx'
+import { createTeachingTip } from 'winui-jsx'
 import {
   type AppContext,
   type ButtonInstance,

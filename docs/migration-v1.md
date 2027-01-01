@@ -1,15 +1,15 @@
-# Migrating to dynwinrt-jsx 1.0
+# Migrating to winui-jsx 1.0
 
 ## Progressive package entry points
 
-`dynwinrt-jsx` exposes four consolidated entry points (plus `./jsx-runtime` and
+`winui-jsx` exposes four consolidated entry points (plus `./jsx-runtime` and
 `./jsx-dev-runtime`):
 
 ```ts
-import { signal, For, createWinUIControls, runApp, thickness, styles } from 'dynwinrt-jsx'
-import { defineWinUIHost, createWinUIWorkerRuntime, workerRuntimePlugin } from 'dynwinrt-jsx/host'
-import { createRenderer, native, adapter, ownProjected, useProjected } from 'dynwinrt-jsx/native'
-import { createDiagnosticChannel, inspectReactiveScopes } from 'dynwinrt-jsx/diagnostics'
+import { signal, For, createWinUIControls, runApp, thickness, styles } from 'winui-jsx'
+import { defineWinUIHost, createWinUIWorkerRuntime, workerRuntimePlugin } from 'winui-jsx/host'
+import { createRenderer, native, adapter, ownProjected, useProjected } from 'winui-jsx/native'
+import { createDiagnosticChannel, inspectReactiveScopes } from 'winui-jsx/diagnostics'
 ```
 
 The earlier `/core`, `/controls`, `/winui`, and `/worker` subpaths were
@@ -63,7 +63,7 @@ createWinUIWorkerRuntime<AppState>({
 
 `defineWinUIHost()` uses `state.validate` for persisted JSON and
 `state.validateState` for the initialized and bridged state. The internal wire
-protocol is now `dynwinrt-jsx.state.v2`; both Host and Worker must use the same
+protocol is now `winui-jsx.state.v2`; both Host and Worker must use the same
 framework release. Applications can add typed incremental `patch`, Client to
 Host `commands`, and Host to Client `events`. Invalid synchronization rejects
 `ready`, while later invalid or conflicting messages retain or restore the
@@ -364,8 +364,8 @@ Render-handle disposal is now retryable when native child detachment throws.
 The handle remains undisposed, retains its reported roots, and rejects updates
 until a later `dispose()` succeeds.
 
-`dynwinrt-jsx/worker` now exports an optional DispatcherQueue-based renderer
-heartbeat controller, and `dynwinrt-jsx/host` exports its timeout monitor and
+`winui-jsx/worker` now exports an optional DispatcherQueue-based renderer
+heartbeat controller, and `winui-jsx/host` exports its timeout monitor and
 shared acknowledgement state. Applications decide whether to enable it and
 where timeout or inspector JSON evidence is written.
 
@@ -481,7 +481,7 @@ preserves a row scope while its key remains stable.
     to the Worker via `worker.postMessage()`. `WinUIHostWorkerContext` and
     `WinUIWorkerRuntimeData` now expose `hotReloadEnabled: boolean` instead of
     `hotStatePath`.
-  - `dynwinrt-jsx/worker` replaces `createFileHotReloadController()` (which
+  - `winui-jsx/worker` replaces `createFileHotReloadController()` (which
     polled `fs.existsSync`/`fs.readFileSync` every 250ms) with
     `createHotReloadController({ port, dispatcherQueue, ... })` driven by
     `MessagePort` push + `dispatcherQueue.tryEnqueue()`.
@@ -524,8 +524,8 @@ preserves a row scope while its key remains stable.
   `AppWindow.Closing` to `ProjectedLifetimeScope.disposeAsync()` when pending
   cancelled WinRT async operations block synchronous disposal.
 - `getWindowHandle()` and `bindWindowOwner()` expose `getWindowFromWindowId()`
-  and `initializeWithWindow()` from `dynwinrt-jsx`, `dynwinrt-jsx/winui`, and
-  `dynwinrt-jsx/worker`.
+  and `initializeWithWindow()` from `winui-jsx`, `winui-jsx/winui`, and
+  `winui-jsx/worker`.
 
 ## v2 explicit window close FSM, runtime injection & Wave 6 baseline
 
@@ -576,20 +576,20 @@ preserves a row scope while its key remains stable.
 - **10 → 4 consolidated package entrypoints**: `package.json` `exports` is
   consolidated to four clean public entrypoints (plus `./jsx-runtime` and
   `./jsx-dev-runtime`):
-  1. `dynwinrt-jsx` (`.`) — reactivity, control flow, router, WinUI controls
+  1. `winui-jsx` (`.`) — reactivity, control flow, router, WinUI controls
      (`createWinUIControls`), theming/resources/styles, `runApp`,
-     `defineWinUIApp` (replaces `dynwinrt-jsx/core`, `dynwinrt-jsx/controls`,
-     and `dynwinrt-jsx/winui`).
-  2. `dynwinrt-jsx/host` (`./host`) — `defineWinUIHost`, `StateBridge`,
+     `defineWinUIApp` (replaces `winui-jsx/core`, `winui-jsx/controls`,
+     and `winui-jsx/winui`).
+  2. `winui-jsx/host` (`./host`) — `defineWinUIHost`, `StateBridge`,
      `createJsonStateStore`, host evidence, and Worker host primitives
      (`createWinUIWorkerRuntime`, `createHotReloadController`,
      `installWinUIWindowLifecycle`, `runWinUIWorkerApp`, replacing
-     `dynwinrt-jsx/worker`).
-  3. `dynwinrt-jsx/native` (`./native`) — low-level `Renderer`,
+     `winui-jsx/worker`).
+  3. `winui-jsx/native` (`./native`) — low-level `Renderer`,
      `createRenderer`, `native()`, `adapter`, `createProjectedOwnership`,
      `ownProjected`, `useProjected`, Composition, and WinUI renderer
      customization.
-  4. `dynwinrt-jsx/diagnostics` (`./diagnostics`) — `RendererInspector`,
+  4. `winui-jsx/diagnostics` (`./diagnostics`) — `RendererInspector`,
      `inspectReactiveScopes`, diagnostic channels/buffers/evidence bundles,
      and heartbeat controller/monitor APIs.
 - **One-call `runApp()` & simplified minimal template**:
@@ -634,11 +634,11 @@ preserves a row scope while its key remains stable.
   - `src/runtime/worker-protocol.ts` provides shared Host ↔ Worker protocol
     types and `readWorkerHostStatus()` / `resetWorkerExportStatus()` /
     `parseWorkerHostStatus()` / `isWorkerHostStatusMessage()` from
-    `dynwinrt-jsx/host`.
+    `winui-jsx/host`.
   - `runApp()` accepts `theme`, `extendsContentIntoTitleBar`, `controls`, and
     `exitOnComplete`, and supports `beforeStart`, `onDispose`, and
     `handlesHostReporting` on `RunAppPlugin`.
-  - `workerRuntimePlugin()` (exported from `dynwinrt-jsx/host`) integrates
+  - `workerRuntimePlugin()` (exported from `winui-jsx/host`) integrates
     `createWinUIWorkerRuntime()` directly with `runApp()`. `templates/winui`,
     `examples/dashboard`, and `examples/gallery` now all launch via `runApp()`.
 - **Unified projected ownership & `twoWay()` echo fix**:
@@ -658,22 +658,22 @@ preserves a row scope while its key remains stable.
     `createSecondaryWindowManager`, `bindWindowOwner`, `getWindowHandle`,
     `boxNullable`, `unboxReference`, `createReferenceBoxing`, and low-level
     `Native*` / `WinUI*Props` detail types are now exported from
-    `dynwinrt-jsx/native`.
+    `winui-jsx/native`.
   - `createWinUICleanup` and `createWinUIAsyncCleanup` are exported from
-    `dynwinrt-jsx/host`.
+    `winui-jsx/host`.
   - `DynWinRTRuntime` and related runtime loader interfaces are exported from
-    `dynwinrt-jsx/host` and `dynwinrt-jsx/native`.
+    `winui-jsx/host` and `winui-jsx/native`.
 
-## Zero-`winappcli` onboarding: shared `Bootstrap.dll` cache & prebuilt `dynwinrt-jsx-winui`
+## Zero-`winappcli` onboarding: shared `Bootstrap.dll` cache & prebuilt `winui-jsx-bindings`
 
-- **4-tier `Bootstrap.dll` resolution & shared cache** (`src/runtime/bootstrap-cache.ts`, exported from `dynwinrt-jsx/host`):
-  - `defineWinUIHost()` now resolves `Microsoft.WindowsAppRuntime.Bootstrap.dll` in order: explicit `dllPath` → `WINAPPSDK_BOOTSTRAP_DLL_PATH` → project-local `.winapp/bin/<arch>/` → shared cache `%LOCALAPPDATA%\dynwinrt-jsx\bootstrap\<major>.<minor>\<pkg>-<ver>\<arch>\` → automatic single-package NuGet download (extracting only `Bootstrap.dll` with SHA-256 verification and atomic rename; disable with `autoDownload: false` or `DYNWINRT_JSX_BOOTSTRAP_AUTO_DOWNLOAD=0`).
+- **4-tier `Bootstrap.dll` resolution & shared cache** (`src/runtime/bootstrap-cache.ts`, exported from `winui-jsx/host`):
+  - `defineWinUIHost()` now resolves `Microsoft.WindowsAppRuntime.Bootstrap.dll` in order: explicit `dllPath` → `WINAPPSDK_BOOTSTRAP_DLL_PATH` → project-local `.winapp/bin/<arch>/` → shared cache `%LOCALAPPDATA%\winui-jsx\bootstrap\<major>.<minor>\<pkg>-<ver>\<arch>\` → automatic single-package NuGet download (extracting only `Bootstrap.dll` with SHA-256 verification and atomic rename; disable with `autoDownload: false` or `WINUI_JSX_BOOTSTRAP_AUTO_DOWNLOAD=0`).
   - Missing Windows App Runtime errors from `enterWinappsdk()` are formatted with exact `winget` / official installer guidance.
-- **Prebuilt WinUI 3 bindings package** (`packages/winui-bindings`, `dynwinrt-jsx-winui`):
-  - Tracks a single latest stable Windows App SDK baseline (`2.7` / `Foundation 2.7.2`), ships pure `.js`/`.d.ts` bindings (no proprietary binaries), and exposes `dynwinrt-jsx-winui/metadata` (`winAppSdk`) for main-process `defineWinUIHost({ bootstrap: winAppSdk })`.
+- **Prebuilt WinUI 3 bindings package** (`packages/winui-bindings`, `winui-jsx-bindings`):
+  - Tracks a single latest stable Windows App SDK baseline (`2.7` / `Foundation 2.7.2`), ships pure `.js`/`.d.ts` bindings (no proprietary binaries), and exposes `winui-jsx-bindings/metadata` (`winAppSdk`) for main-process `defineWinUIHost({ bootstrap: winAppSdk })`.
 - **CLI & templates**:
-  - `templates/winui` and `templates/winui-minimal` default to `dynwinrt-jsx-winui` with `#winapp/bindings` mapped directly to it — no `winappcli`, `dynwinrt-codegen`, or `winapp.yaml` required for `npm install && npm start`.
-  - Added `dynwinrt-jsx setup`, `dynwinrt-jsx doctor`, `dynwinrt-jsx eject-bindings`, and `create --custom-bindings` so applications can opt into local `winappcli` + `dynwinrt-codegen` at any time without modifying `src/`.
+  - `templates/winui` and `templates/winui-minimal` default to `winui-jsx-bindings` with `#winapp/bindings` mapped directly to it — no `winappcli`, `dynwinrt-codegen`, or `winapp.yaml` required for `npm install && npm start`.
+  - Added `winui-jsx setup`, `winui-jsx doctor`, `winui-jsx eject-bindings`, and `create --custom-bindings` so applications can opt into local `winappcli` + `dynwinrt-codegen` at any time without modifying `src/`.
 
 
 

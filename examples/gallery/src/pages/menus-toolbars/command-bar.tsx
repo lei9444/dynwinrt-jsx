@@ -3,7 +3,7 @@ import {
   signal,
   symbolIcon,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   CommandBarDefaultLabelPosition,
   Symbol,

@@ -72,7 +72,7 @@ foreach ($route in $routes) {
 }
 
 $summary = [ordered]@{
-    protocol = "dynwinrt-jsx.controlled-value-smoke"
+    protocol = "winui-jsx.controlled-value-smoke"
     version = 1
     generatedAt = [DateTime]::UtcNow.ToString("o")
     cycles = $Cycles

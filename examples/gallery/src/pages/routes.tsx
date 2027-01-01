@@ -4,13 +4,13 @@ import {
   type RouterNavigationViewGroupMetadata,
   type RouterNavigationViewRouteHandle,
   type RouterNavigationViewRouteMetadata,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   Symbol,
   SymbolIcon,
 } from '#winapp/bindings'
 import type { AppContext } from '../gallery-ui'
-import { createLazyComponent } from 'dynwinrt-jsx'
+import { createLazyComponent } from 'winui-jsx'
 import {
   findGalleryPage,
   type GalleryRoute,

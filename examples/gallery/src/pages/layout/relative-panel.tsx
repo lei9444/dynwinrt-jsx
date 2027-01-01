@@ -4,7 +4,7 @@ import {
   signal,
   styles,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   type AppContext,
   type BorderInstance,

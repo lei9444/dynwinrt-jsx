@@ -9,7 +9,7 @@ import {
   thickness,
   type ReadonlySignal,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   DispatchingDispatcherQueuePriority as DispatcherQueuePriority,
   HorizontalAlignment,

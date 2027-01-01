@@ -5,7 +5,7 @@
 ```tsx
 import {
   ErrorBoundary,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 
 <ErrorBoundary
   fallback={(error) => (
@@ -27,7 +27,7 @@ operation-owned resources:
 ```ts
 import {
   createAsyncAction,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 
 const refresh = createAsyncAction(async (_input, context) => {
   const result = await loadTasks(context.signal)
@@ -42,7 +42,7 @@ const refresh = createAsyncAction(async (_input, context) => {
 import {
   createDiagnosticChannel,
   formatRendererDiagnostics,
-} from 'dynwinrt-jsx/diagnostics'
+} from 'winui-jsx/diagnostics'
 ```
 
 Keep diagnostics privacy-safe. Inspector operation records intentionally omit

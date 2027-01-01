@@ -15,8 +15,8 @@ import {
   theme,
   thickness,
   type RefObject,
-} from 'dynwinrt-jsx'
-import { ownProjected } from 'dynwinrt-jsx/native'
+} from 'winui-jsx'
+import { ownProjected } from 'winui-jsx/native'
 import {
   PropertyType,
   typedPropertyValue,
@@ -175,7 +175,7 @@ export function Shell(context: AppContext) {
       >
         <UI.TitleBar
           ref={titleBar}
-          title="dynwinrt-jsx Gallery"
+          title="winui-jsx Gallery"
           iconSource={appIcon}
           isBackButtonVisible={computed(
             () => router.routeId.value !== 'home',

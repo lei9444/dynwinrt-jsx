@@ -1,4 +1,4 @@
-import { For, computed, signal } from 'dynwinrt-jsx'
+import { For, computed, signal } from 'winui-jsx'
 import { HorizontalAlignment } from '#winapp/bindings'
 import {
   type AppContext,

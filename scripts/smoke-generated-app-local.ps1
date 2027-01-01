@@ -24,7 +24,7 @@ if (-not $OutputDirectory) {
     $OutputDirectory = Join-Path $repoRoot ".winapp\generated-app-smoke"
 }
 if (-not $TargetRoot) {
-    $TargetRoot = Join-Path $env:TEMP "dynwinrt-jsx-generated-apps"
+    $TargetRoot = Join-Path $env:TEMP "winui-jsx-generated-apps"
 }
 
 $dynwinrtRoot = $null
@@ -321,7 +321,7 @@ try {
     $env:WINAPP_CLI_TELEMETRY_OPTOUT = "1"
     $result.sources = [ordered]@{
         dynwinrt = Get-RepoState $dynwinrtRoot
-        dynwinrtJsx = Get-RepoState $repoRoot
+        winuiJsx = Get-RepoState $repoRoot
         winappCli = Get-RepoState $winappCliRoot
     }
     $result.tools = [ordered]@{
@@ -364,7 +364,7 @@ try {
         -Recurse `
         -Force
     Set-DirectoryJunction `
-        (Join-Path $target "node_modules\dynwinrt-jsx") `
+        (Join-Path $target "node_modules\winui-jsx") `
         $repoRoot
 
     $winappWrapper = Join-Path $winappNpmRoot "dist\cli.js"
@@ -380,9 +380,9 @@ try {
         ConvertFrom-Json
     $result.winappPackages = Read-WinAppPackages (Join-Path $target "winapp.yaml")
 
-    $oldStatePath = $env:DYNWINRT_JSX_STATE_PATH
+    $oldStatePath = $env:WINUI_JSX_STATE_PATH
     try {
-        $env:DYNWINRT_JSX_STATE_PATH = Join-Path $runDirectory "state.json"
+        $env:WINUI_JSX_STATE_PATH = Join-Path $runDirectory "state.json"
         $process = Start-Process `
             -FilePath $NodePath `
             -ArgumentList ".\main.js" `
@@ -392,7 +392,7 @@ try {
             -PassThru
     }
     finally {
-        $env:DYNWINRT_JSX_STATE_PATH = $oldStatePath
+        $env:WINUI_JSX_STATE_PATH = $oldStatePath
     }
     Wait-Ready $process $stdoutPath $stderrPath
 

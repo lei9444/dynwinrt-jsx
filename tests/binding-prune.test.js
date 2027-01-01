@@ -401,7 +401,7 @@ test('binding pruner retains controls accessed via createWinUIControls aliases, 
   fs.writeFileSync(
     path.join(source, 'local-button.tsx'),
     [
-      "import { createWinUIControls } from 'dynwinrt-jsx'",
+      "import { createWinUIControls } from 'winui-jsx'",
       "import * as WinUIBindings from '#winapp/bindings'",
       'const LocalUI = createWinUIControls(WinUIBindings, {',
       '  overrides: { CustomBadge: () => null },',
@@ -419,7 +419,7 @@ test('binding pruner retains controls accessed via createWinUIControls aliases, 
   fs.writeFileSync(
     path.join(source, 'ui.ts'),
     [
-      "import { createWinUIControls } from 'dynwinrt-jsx'",
+      "import { createWinUIControls } from 'winui-jsx'",
       "import * as WinUIBindings from '#winapp/bindings'",
       'export const UI = createWinUIControls(WinUIBindings)',
       '',
@@ -429,7 +429,7 @@ test('binding pruner retains controls accessed via createWinUIControls aliases, 
   fs.writeFileSync(
     path.join(source, 'app.tsx'),
     [
-      "import { runApp } from 'dynwinrt-jsx'",
+      "import { runApp } from 'winui-jsx'",
       "import * as WinUIBindings from '#winapp/bindings'",
       "import { UI } from './ui'",
       "import { LocalButton } from './local-button'",
@@ -537,7 +537,7 @@ test('binding pruner skips manual regex pruning for native ESM bindings', (t) =>
   fs.writeFileSync(
     path.join(source, 'app.tsx'),
     [
-      "import { createWinUIControls } from 'dynwinrt-jsx'",
+      "import { createWinUIControls } from 'winui-jsx'",
       "import * as WinUIBindings from '#winapp/bindings'",
       'const UI = createWinUIControls(WinUIBindings)',
       'export const view = () => <UI.Button />',

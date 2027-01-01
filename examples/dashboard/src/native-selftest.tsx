@@ -8,9 +8,9 @@ import {
   type ReadonlySignal,
   createWinUIControls,
   type RefObject,
-} from 'dynwinrt-jsx'
-import { native, type Renderer } from 'dynwinrt-jsx/native'
-import type { RendererDiagnostics } from 'dynwinrt-jsx/diagnostics'
+} from 'winui-jsx'
+import { native, type Renderer } from 'winui-jsx/native'
+import type { RendererDiagnostics } from 'winui-jsx/diagnostics'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 import {

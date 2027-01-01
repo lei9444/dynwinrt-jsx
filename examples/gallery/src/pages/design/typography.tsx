@@ -4,7 +4,7 @@ import {
   signal,
   thickness,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   AccessibilityView,
   FontFamily,

@@ -1,14 +1,14 @@
 # Package entry points
 
-`dynwinrt-jsx` exposes four clean public entry points (plus `./jsx-runtime` and
+`winui-jsx` exposes four clean public entry points (plus `./jsx-runtime` and
 `./jsx-dev-runtime` for TypeScript `jsxImportSource`):
 
 | Entry point | Responsibility |
 |---|---|
-| `dynwinrt-jsx` | Signals, control flow, Context, routing, async work, WinUI controls (`createWinUIControls`), theming/resources/styles, `runApp` (and `hotReloadPlugin`, `stateBridgePlugin`, `persistencePlugin`) |
-| `dynwinrt-jsx/host` | `defineWinUIHost`, `StateBridge`, persistence, host evidence, `workerRuntimePlugin`, shared Worker protocol helpers (`readWorkerHostStatus`), cleanup utilities (`createWinUICleanup`, `createWinUIAsyncCleanup`), and worker host primitives (`createWinUIWorkerRuntime`, `createHotReloadController`, `installWinUIWindowLifecycle`, `runWinUIWorkerApp`) |
-| `dynwinrt-jsx/native` | Low-level `Renderer`, `createRenderer`, `createWinUIRendererPreset`, `defineWinUIApp`, `native()`, `adapter`, standalone `create*Control` factories, secondary window manager (`createSecondaryWindowManager`), Win32 HWND interop (`bindWindowOwner`, `getWindowHandle`), `IReference<T>` boxing, projected ownership (`createProjectedOwnership`, `ownProjected`, `useProjected`), Composition |
-| `dynwinrt-jsx/diagnostics` | `RendererInspector`, `inspectReactiveScopes`, diagnostic channels/buffers/evidence bundles, heartbeat controller and monitor |
+| `winui-jsx` | Signals, control flow, Context, routing, async work, WinUI controls (`createWinUIControls`), theming/resources/styles, `runApp` (and `hotReloadPlugin`, `stateBridgePlugin`, `persistencePlugin`) |
+| `winui-jsx/host` | `defineWinUIHost`, `StateBridge`, persistence, host evidence, `workerRuntimePlugin`, shared Worker protocol helpers (`readWorkerHostStatus`), cleanup utilities (`createWinUICleanup`, `createWinUIAsyncCleanup`), and worker host primitives (`createWinUIWorkerRuntime`, `createHotReloadController`, `installWinUIWindowLifecycle`, `runWinUIWorkerApp`) |
+| `winui-jsx/native` | Low-level `Renderer`, `createRenderer`, `createWinUIRendererPreset`, `defineWinUIApp`, `native()`, `adapter`, standalone `create*Control` factories, secondary window manager (`createSecondaryWindowManager`), Win32 HWND interop (`bindWindowOwner`, `getWindowHandle`), `IReference<T>` boxing, projected ownership (`createProjectedOwnership`, `ownProjected`, `useProjected`), Composition |
+| `winui-jsx/diagnostics` | `RendererInspector`, `inspectReactiveScopes`, diagnostic channels/buffers/evidence bundles, heartbeat controller and monitor |
 
 The project creator supports two starting points:
 
@@ -17,7 +17,7 @@ The project creator supports two starting points:
 
 ## Start with these APIs
 
-### App launch & reactive UI (`dynwinrt-jsx`)
+### App launch & reactive UI (`winui-jsx`)
 
 - `runApp` (plus optional `hotReloadPlugin`, `stateBridgePlugin`, `persistencePlugin`)
 - `signal`, `computed`, `effect`, `batch`
@@ -31,10 +31,10 @@ Do not study the remaining entry points before a task requires them.
 
 ## Escalation path
 
-1. Build screens and launch simple apps with `dynwinrt-jsx`.
-2. Add `dynwinrt-jsx/diagnostics` when the application needs inspector snapshots, reactive graph inspection (`inspectReactiveScopes`), heartbeat telemetry, or structured evidence.
-3. Use `dynwinrt-jsx/native` only for a custom `Renderer`, missing `native()`/`adapter` definitions, projected resource ownership (`ownProjected`, `useProjected`), or Composition work.
-4. Use `dynwinrt-jsx/host` in `main.js` and custom multi-process Worker hosts (`defineWinUIHost`, `createStateBridge`, `createWinUIWorkerRuntime`).
+1. Build screens and launch simple apps with `winui-jsx`.
+2. Add `winui-jsx/diagnostics` when the application needs inspector snapshots, reactive graph inspection (`inspectReactiveScopes`), heartbeat telemetry, or structured evidence.
+3. Use `winui-jsx/native` only for a custom `Renderer`, missing `native()`/`adapter` definitions, projected resource ownership (`ownProjected`, `useProjected`), or Composition work.
+4. Use `winui-jsx/host` in `main.js` and custom multi-process Worker hosts (`defineWinUIHost`, `createStateBridge`, `createWinUIWorkerRuntime`).
 
 ## Common import patterns
 
@@ -47,7 +47,7 @@ import {
   runApp,
   signal,
   thickness,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import * as WinUIRuntime from '@microsoft/dynwinrt'
 import * as WinUIBindings from '#winapp/bindings'
 
@@ -79,7 +79,7 @@ import {
   createRouter,
   createRouterNavigationViewShell,
   createWinUIControls,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 ```
 
 ### Diagnostics
@@ -89,7 +89,7 @@ import {
   createDiagnosticChannel,
   formatRendererDiagnostics,
   inspectReactiveScopes,
-} from 'dynwinrt-jsx/diagnostics'
+} from 'winui-jsx/diagnostics'
 ```
 
 ### A deliberate native escape hatch
@@ -101,13 +101,13 @@ import {
   native,
   ownProjected,
   useProjected,
-} from 'dynwinrt-jsx/native'
+} from 'winui-jsx/native'
 ```
 
 ### Main-process Host and Worker runtime
 
 ```js
-const { defineWinUIHost } = require('dynwinrt-jsx/host')
+const { defineWinUIHost } = require('winui-jsx/host')
 ```
 
 ## Mental model

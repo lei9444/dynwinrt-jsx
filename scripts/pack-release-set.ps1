@@ -271,10 +271,10 @@ $winuiBindingsManifest = Read-Manifest $winuiBindingsRoot
 $expected = [ordered]@{
     "@microsoft/dynwinrt" =
         $template.dependencies."@microsoft/dynwinrt"
-    "dynwinrt-jsx" =
-        $template.dependencies."dynwinrt-jsx"
-    "dynwinrt-jsx-winui" =
-        $template.dependencies."dynwinrt-jsx-winui"
+    "winui-jsx" =
+        $template.dependencies."winui-jsx"
+    "winui-jsx-bindings" =
+        $template.dependencies."winui-jsx-bindings"
     "@microsoft/dynwinrt-codegen" =
         $codegenManifest.version
     "@microsoft/winappcli" =
@@ -288,8 +288,8 @@ foreach ($entry in $expected.GetEnumerator()) {
 
 $actualVersions = [ordered]@{
     "@microsoft/dynwinrt" = $runtimeManifest.version
-    "dynwinrt-jsx" = $jsxManifest.version
-    "dynwinrt-jsx-winui" = $winuiBindingsManifest.version
+    "winui-jsx" = $jsxManifest.version
+    "winui-jsx-bindings" = $winuiBindingsManifest.version
     "@microsoft/dynwinrt-codegen" = $codegenManifest.version
     "@microsoft/winappcli" = $winappManifest.version
 }
@@ -313,7 +313,7 @@ if ($codegenManifest.version -cne $runtimeManifest.version) {
 
 $sourceRoots = [ordered]@{
     dynwinrt = $dynwinrtRoot
-    dynwinrtJsx = $repoRoot
+    winuiJsx = $repoRoot
     winappCli = $winappRoot
 }
 $sourceStates = [ordered]@{}
@@ -427,14 +427,14 @@ try {
             $expected["@microsoft/winappcli"]
         Pack-Package `
             $winuiBindingsRoot `
-            "dynwinrt-jsx-winui" `
+            "winui-jsx-bindings" `
             $winuiBindingsManifest.version `
-            $expected["dynwinrt-jsx-winui"]
+            $expected["winui-jsx-bindings"]
         Pack-Package `
             $repoRoot `
-            "dynwinrt-jsx" `
+            "winui-jsx" `
             $jsxManifest.version `
-            $expected["dynwinrt-jsx"]
+            $expected["winui-jsx"]
     )
 }
 finally {
@@ -450,7 +450,7 @@ foreach ($entry in $sourceRoots.GetEnumerator()) {
 }
 
 $manifest = [ordered]@{
-    protocol = "dynwinrt-jsx.release-set"
+    protocol = "winui-jsx.release-set"
     version = 1
     generatedAt = [DateTime]::UtcNow.ToString("o")
     architecture = "x64"

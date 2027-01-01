@@ -358,14 +358,14 @@ function Invoke-DashboardUIAProfile([string]$Name) {
     $statePath = Join-Path $directory "dashboard.state.json"
     Remove-Item $stdoutPath, $stderrPath, $statePath -Force -ErrorAction SilentlyContinue
 
-    $oldStatePath = $env:DYNWINRT_JSX_STATE_PATH
-    $oldSelfTest = $env:DYNWINRT_JSX_SELFTEST
-    $oldFailure = $env:DYNWINRT_JSX_SELFTEST_FAILURE
+    $oldStatePath = $env:WINUI_JSX_STATE_PATH
+    $oldSelfTest = $env:WINUI_JSX_SELFTEST
+    $oldFailure = $env:WINUI_JSX_SELFTEST_FAILURE
     $process = $null
     try {
-        $env:DYNWINRT_JSX_STATE_PATH = $statePath
-        Remove-Item Env:DYNWINRT_JSX_SELFTEST -ErrorAction SilentlyContinue
-        Remove-Item Env:DYNWINRT_JSX_SELFTEST_FAILURE -ErrorAction SilentlyContinue
+        $env:WINUI_JSX_STATE_PATH = $statePath
+        Remove-Item Env:WINUI_JSX_SELFTEST -ErrorAction SilentlyContinue
+        Remove-Item Env:WINUI_JSX_SELFTEST_FAILURE -ErrorAction SilentlyContinue
         $process = Start-Process `
             -FilePath $NodePath `
             -ArgumentList ".\main.js" `
@@ -434,9 +434,9 @@ function Invoke-DashboardUIAProfile([string]$Name) {
         }
     }
     finally {
-        $env:DYNWINRT_JSX_STATE_PATH = $oldStatePath
-        $env:DYNWINRT_JSX_SELFTEST = $oldSelfTest
-        $env:DYNWINRT_JSX_SELFTEST_FAILURE = $oldFailure
+        $env:WINUI_JSX_STATE_PATH = $oldStatePath
+        $env:WINUI_JSX_SELFTEST = $oldSelfTest
+        $env:WINUI_JSX_SELFTEST_FAILURE = $oldFailure
         if ($process) {
             $process.Refresh()
             if (-not $process.HasExited) {

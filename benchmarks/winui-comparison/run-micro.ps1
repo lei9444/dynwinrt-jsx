@@ -22,7 +22,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$jsxRoot = Join-Path $PSScriptRoot "dynwinrt-jsx"
+$jsxRoot = Join-Path $PSScriptRoot "winui-jsx"
 $ReactorRoot = (Resolve-Path $ReactorRoot).Path
 if (-not $OutDir) {
     $OutDir = Join-Path `
@@ -101,11 +101,11 @@ $controlRoot = Join-Path `
 $controlExe = Find-Exe `
     $controlRoot `
     "PerfBench.ControlModel"
-$variants = @("Direct", "DynWinRTJsx", "Reactor")
+$variants = @("Direct", "WinUIJsx", "Reactor")
 $orders = @(
-    @("Direct", "DynWinRTJsx", "Reactor"),
-    @("Reactor", "Direct", "DynWinRTJsx"),
-    @("DynWinRTJsx", "Reactor", "Direct")
+    @("Direct", "WinUIJsx", "Reactor"),
+    @("Reactor", "Direct", "WinUIJsx"),
+    @("WinUIJsx", "Reactor", "Direct")
 )
 $rawPath = Join-Path $OutDir "raw.jsonl"
 Remove-Item $rawPath -Force -ErrorAction SilentlyContinue
@@ -126,7 +126,7 @@ function Invoke-MicroVariant {
         $outputPath,$stdout,$stderr `
         -Force `
         -ErrorAction SilentlyContinue
-    if ($Variant -eq "DynWinRTJsx") {
+    if ($Variant -eq "WinUIJsx") {
         $process = Start-Process `
             -FilePath $nodePath `
             -ArgumentList @(
@@ -143,7 +143,7 @@ function Invoke-MicroVariant {
             -PassThru `
             -Wait
         if ($process.ExitCode -ne 0) {
-            throw "DynWinRTJsx micro exited with $($process.ExitCode)."
+            throw "WinUIJsx micro exited with $($process.ExitCode)."
         }
         $payload = Get-Content $outputPath -Raw |
             ConvertFrom-Json
@@ -188,7 +188,7 @@ function Invoke-MicroVariant {
             iterations = $row.iterations
             meanNs = $row.meanNs
             allocationPerOp = if (
-                $Variant -eq "DynWinRTJsx"
+                $Variant -eq "WinUIJsx"
             ) {
                 [double]$row.heapDeltaBytes /
                 [Math]::Max(1, [int]$row.iterations)
@@ -198,7 +198,7 @@ function Invoke-MicroVariant {
                 [Math]::Max(1, [int]$row.iterations)
             }
             allocationKind = if (
-                $Variant -eq "DynWinRTJsx"
+                $Variant -eq "WinUIJsx"
             ) {
                 "V8HeapDelta"
             }
@@ -288,7 +288,7 @@ $groups = foreach ($test in $Tests) {
     }
 }
 $summary = [ordered]@{
-    protocol = "dynwinrt-jsx.winui-control-model"
+    protocol = "winui-jsx.winui-control-model"
     version = 1
     tests = $Tests
     iterations = $Iterations

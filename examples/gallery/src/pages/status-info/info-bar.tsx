@@ -1,4 +1,4 @@
-import { computed, signal } from 'dynwinrt-jsx'
+import { computed, signal } from 'winui-jsx'
 import { InfoBarSeverity } from '#winapp/bindings'
 import {
   type AppContext,

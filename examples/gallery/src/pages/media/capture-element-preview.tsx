@@ -7,13 +7,13 @@ import {
   onCleanup,
   signal,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   capabilityAvailable,
   capabilityUnavailable,
   ownProjected,
   type Capability,
-} from 'dynwinrt-jsx/native'
+} from 'winui-jsx/native'
 import {
   BitmapImage,
   HorizontalAlignment,

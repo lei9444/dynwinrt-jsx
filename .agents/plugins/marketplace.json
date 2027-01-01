@@ -1,14 +1,14 @@
 {
-  "name": "dynwinrt-jsx",
+  "name": "winui-jsx",
   "interface": {
-    "displayName": "dynwinrt-jsx"
+    "displayName": "winui-jsx"
   },
   "plugins": [
     {
-      "name": "dynwinrt-jsx",
+      "name": "winui-jsx",
       "source": {
         "source": "local",
-        "path": "./plugins/dynwinrt-jsx"
+        "path": "./plugins/winui-jsx"
       },
       "policy": {
         "installation": "AVAILABLE",

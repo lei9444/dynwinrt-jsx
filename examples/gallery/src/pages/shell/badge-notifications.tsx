@@ -3,12 +3,12 @@ import {
   onCleanup,
   signal,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   capabilityAvailable,
   createCapabilityOwner,
   type CapabilityOwner,
-} from 'dynwinrt-jsx/native'
+} from 'winui-jsx/native'
 import {
   BadgeNotificationGlyph,
   BadgeNotificationManager,

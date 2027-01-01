@@ -3,7 +3,7 @@
 Create the application from an empty parent directory:
 
 ```powershell
-npx dynwinrt-jsx@1.0.0 create task-dashboard --template minimal
+npx winui-jsx@0.1.0 create task-dashboard --template minimal
 cd task-dashboard
 npm install
 npm run setup
@@ -30,11 +30,11 @@ As your app grows through this tutorial, you can split out:
 
 When later chapters add an application shell, keep renderer and
 projected-ownership types in a dedicated shell context file using
-`dynwinrt-jsx/native`. Ordinary screen modules stay on `dynwinrt-jsx`.
+`winui-jsx/native`. Ordinary screen modules stay on `winui-jsx`.
 
 ## Recommended imports
 
-Application screens import from `dynwinrt-jsx`:
+Application screens import from `winui-jsx`:
 
 ```ts
 import {
@@ -43,7 +43,7 @@ import {
   signal,
   styles,
   thickness,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 ```
 
 Generated native classes still come from:

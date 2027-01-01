@@ -1,8 +1,8 @@
-# dynwinrt-jsx WinUI app
+# winui-jsx WinUI app
 
 The generated application includes:
 
-- prebuilt lazy-loaded WinUI 3 bindings (`dynwinrt-jsx-winui`) and automatic
+- prebuilt lazy-loaded WinUI 3 bindings (`winui-jsx-bindings`) and automatic
   `Bootstrap.dll` caching (no `winappcli` or local C++ SDK required);
 - a Worker-owned WinUI STA and stable host state bridge;
 - a NavigationView application shell;
@@ -16,7 +16,7 @@ npm start
 ```
 
 Run `npm run doctor` to verify your Windows App Runtime, or `npm run setup` to
-pre-warm the shared `%LOCALAPPDATA%\dynwinrt-jsx\bootstrap` cache ahead of time.
+pre-warm the shared `%LOCALAPPDATA%\winui-jsx\bootstrap` cache ahead of time.
 Use development hot reload:
 
 ```powershell
@@ -39,8 +39,8 @@ Changes to `src/app-model.ts`, `src/winui-worker.tsx`, generated bindings, or
 the native runtime require a restart.
 
 The main process persists count/theme state under
-`%LOCALAPPDATA%\dynwinrt-jsx\<project>\state.json`. Override it with
-`DYNWINRT_JSX_STATE_PATH`. Invalid state is preserved as `.corrupt-*` and
+`%LOCALAPPDATA%\winui-jsx\<project>\state.json`. Override it with
+`WINUI_JSX_STATE_PATH`. Invalid state is preserved as `.corrupt-*` and
 reported in the Diagnostics page.
 
 `main.js` bootstraps the Windows App SDK before starting the UI Worker. The

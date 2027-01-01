@@ -19,7 +19,7 @@ function readJson(relativePath) {
 function collectMarkdownLinks(markdown) {
   const relative = []
   const repoCanonical = []
-  const repoPrefix = /^https:\/\/github\.com\/lei9444\/dynwinrt-jsx\/(?:tree|blob)\/main\/([^#]+)/
+  const repoPrefix = /^https:\/\/github\.com\/lei9444\/winui-jsx\/(?:tree|blob)\/main\/([^#]+)/
   const pattern = /\[[^\]]+\]\(([^)]+)\)/g
   let match
   while ((match = pattern.exec(markdown)) !== null) {
@@ -45,7 +45,7 @@ function collectMarkdownLinks(markdown) {
 function collectImportSymbols(markdown) {
   const found = []
   const pattern =
-    /import\s+(type\s+)?\{([^}]+)\}\s*from\s*['"](dynwinrt-jsx(?:\/(?:host|native|diagnostics))?)['"]/g
+    /import\s+(type\s+)?\{([^}]+)\}\s*from\s*['"](winui-jsx(?:\/(?:host|native|diagnostics))?)['"]/g
   let match
   while ((match = pattern.exec(markdown)) !== null) {
     const isTypeImport = Boolean(match[1])
@@ -61,7 +61,7 @@ function collectImportSymbols(markdown) {
     }
   }
   const requirePattern =
-    /const\s*\{([^}]+)\}\s*=\s*require\(\s*['"](dynwinrt-jsx(?:\/(?:host|native|diagnostics))?)['"]\s*\)/g
+    /const\s*\{([^}]+)\}\s*=\s*require\(\s*['"](winui-jsx(?:\/(?:host|native|diagnostics))?)['"]\s*\)/g
   while ((match = requirePattern.exec(markdown)) !== null) {
     const specifier = match[2]
     const names = match[1]
@@ -95,9 +95,9 @@ test('agent plugin and marketplace manifests stay synchronized and resolve valid
   const rootPlugin = readJson('plugin.json')
   const claudeMarketplace = readJson('.claude-plugin/marketplace.json')
   const codexMarketplace = readJson('.agents/plugins/marketplace.json')
-  const pluginRoot = readJson('plugins/dynwinrt-jsx/plugin.json')
-  const claudePlugin = readJson('plugins/dynwinrt-jsx/.claude-plugin/plugin.json')
-  const codexPlugin = readJson('plugins/dynwinrt-jsx/.codex-plugin/plugin.json')
+  const pluginRoot = readJson('plugins/winui-jsx/plugin.json')
+  const claudePlugin = readJson('plugins/winui-jsx/.claude-plugin/plugin.json')
+  const codexPlugin = readJson('plugins/winui-jsx/.codex-plugin/plugin.json')
 
   for (const manifest of [
     rootPlugin,
@@ -106,21 +106,21 @@ test('agent plugin and marketplace manifests stay synchronized and resolve valid
     claudePlugin,
     codexPlugin,
   ]) {
-    assert.equal(manifest.name, 'dynwinrt-jsx')
+    assert.equal(manifest.name, 'winui-jsx')
     assert.equal(manifest.version, rootPackage.version)
   }
 
-  assert.equal(codexMarketplace.name, 'dynwinrt-jsx')
+  assert.equal(codexMarketplace.name, 'winui-jsx')
   assert.equal(claudeMarketplace.plugins.length, 1)
   assert.equal(codexMarketplace.plugins.length, 1)
-  assert.equal(claudeMarketplace.plugins[0].name, 'dynwinrt-jsx')
+  assert.equal(claudeMarketplace.plugins[0].name, 'winui-jsx')
   assert.equal(claudeMarketplace.plugins[0].version, rootPackage.version)
-  assert.equal(codexMarketplace.plugins[0].name, 'dynwinrt-jsx')
+  assert.equal(codexMarketplace.plugins[0].name, 'winui-jsx')
 
   const claudeSource = path.resolve(repoRoot, claudeMarketplace.plugins[0].source)
   const codexSource = path.resolve(repoRoot, codexMarketplace.plugins[0].source.path)
-  assert.equal(claudeSource, path.join(repoRoot, 'plugins', 'dynwinrt-jsx'))
-  assert.equal(codexSource, path.join(repoRoot, 'plugins', 'dynwinrt-jsx'))
+  assert.equal(claudeSource, path.join(repoRoot, 'plugins', 'winui-jsx'))
+  assert.equal(codexSource, path.join(repoRoot, 'plugins', 'winui-jsx'))
 
   const rootSkillsDir = path.resolve(repoRoot, rootPlugin.skills)
   const claudeSkillsDir = path.resolve(claudeSource, claudePlugin.skills)
@@ -128,7 +128,7 @@ test('agent plugin and marketplace manifests stay synchronized and resolve valid
   assert.equal(rootSkillsDir, claudeSkillsDir)
   assert.equal(rootSkillsDir, codexSkillsDir)
   assert.ok(
-    fs.existsSync(path.join(rootSkillsDir, 'dynwinrt-jsx', 'SKILL.md')),
+    fs.existsSync(path.join(rootSkillsDir, 'winui-jsx', 'SKILL.md')),
     'Expected SKILL.md inside configured skills directory',
   )
 })
@@ -137,24 +137,24 @@ test('agent skill markdown files have valid frontmatter, links, and exported API
   const skillDir = path.join(
     repoRoot,
     'plugins',
-    'dynwinrt-jsx',
+    'winui-jsx',
     'skills',
-    'dynwinrt-jsx',
+    'winui-jsx',
   )
   const skillPath = path.join(skillDir, 'SKILL.md')
   const skillContent = fs.readFileSync(skillPath, 'utf8')
 
   const frontmatterMatch = skillContent.match(/^---\r?\n([\s\S]*?)\r?\n---/)
   assert.ok(frontmatterMatch, 'SKILL.md must begin with YAML frontmatter')
-  assert.match(frontmatterMatch[1], /^name:\s*dynwinrt-jsx\s*$/m)
+  assert.match(frontmatterMatch[1], /^name:\s*winui-jsx\s*$/m)
   assert.match(frontmatterMatch[1], /^description:\s*.{20,}/m)
 
   const markdownFiles = [
     skillPath,
-    path.join(repoRoot, 'plugins', 'dynwinrt-jsx', 'README.md'),
+    path.join(repoRoot, 'plugins', 'winui-jsx', 'README.md'),
     path.join(repoRoot, 'llms.txt'),
     path.join(repoRoot, 'README.md'),
-    path.join(repoRoot, '.github', 'skills', 'dynwinrt-jsx', 'SKILL.md'),
+    path.join(repoRoot, '.github', 'skills', 'winui-jsx', 'SKILL.md'),
     ...fs
       .readdirSync(path.join(skillDir, 'references'))
       .filter((name) => name.endsWith('.md'))
@@ -162,22 +162,22 @@ test('agent skill markdown files have valid frontmatter, links, and exported API
   ]
 
   const entrypoints = {
-    'dynwinrt-jsx': require('../dist/index.js'),
-    'dynwinrt-jsx/host': require('../dist/host.js'),
-    'dynwinrt-jsx/native': require('../dist/native.js'),
-    'dynwinrt-jsx/diagnostics': require('../dist/diagnostics.js'),
+    'winui-jsx': require('../dist/index.js'),
+    'winui-jsx/host': require('../dist/host.js'),
+    'winui-jsx/native': require('../dist/native.js'),
+    'winui-jsx/diagnostics': require('../dist/diagnostics.js'),
   }
   const dtsExports = {
-    'dynwinrt-jsx': collectExportedTypeSymbols(
+    'winui-jsx': collectExportedTypeSymbols(
       fs.readFileSync(path.join(repoRoot, 'dist', 'index.d.ts'), 'utf8'),
     ),
-    'dynwinrt-jsx/host': collectExportedTypeSymbols(
+    'winui-jsx/host': collectExportedTypeSymbols(
       fs.readFileSync(path.join(repoRoot, 'dist', 'host.d.ts'), 'utf8'),
     ),
-    'dynwinrt-jsx/native': collectExportedTypeSymbols(
+    'winui-jsx/native': collectExportedTypeSymbols(
       fs.readFileSync(path.join(repoRoot, 'dist', 'native.d.ts'), 'utf8'),
     ),
-    'dynwinrt-jsx/diagnostics': collectExportedTypeSymbols(
+    'winui-jsx/diagnostics': collectExportedTypeSymbols(
       fs.readFileSync(path.join(repoRoot, 'dist', 'diagnostics.d.ts'), 'utf8'),
     ),
   }

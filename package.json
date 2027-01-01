@@ -1,27 +1,41 @@
 {
-  "name": "dynwinrt-jsx",
-  "version": "1.0.0",
-  "description": "Type-safe declarative JSX runtime for native WinUI 3 controls projected by dynwinrt.",
+  "name": "winui-jsx",
+  "version": "0.1.0",
+  "description": "Write native Windows WinUI 3 desktop apps in TypeScript TSX with fine-grained signals — no WebView, Electron, or React runtime.",
   "license": "MIT",
   "author": "leileizhang",
+  "homepage": "https://github.com/lei9444/winui-jsx#readme",
+  "bugs": {
+    "url": "https://github.com/lei9444/winui-jsx/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/lei9444/dynwinrt-jsx.git"
+    "url": "https://github.com/lei9444/winui-jsx.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   },
   "keywords": [
-    "dynwinrt",
+    "winui",
+    "winui3",
     "jsx",
+    "tsx",
+    "windows",
+    "windows-app-sdk",
+    "winrt",
+    "dynwinrt",
+    "signals",
+    "desktop",
     "native",
     "typescript",
-    "windows",
-    "winrt",
-    "winui"
+    "nodejs"
   ],
   "os": [
     "win32"
   ],
   "bin": {
-    "dynwinrt-jsx": "./bin/create.js"
+    "winui-jsx": "./bin/create.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

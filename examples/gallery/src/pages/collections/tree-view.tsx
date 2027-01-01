@@ -3,7 +3,7 @@ import {
   signal,
   theme,
   thickness,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import { unboxObject } from '@microsoft/dynwinrt'
 import {
   HorizontalAlignment,

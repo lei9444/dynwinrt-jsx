@@ -13,8 +13,8 @@ import {
   type ThemeResourceReference,
   type WinUIBrushResource,
   type WinUIColor,
-} from 'dynwinrt-jsx'
-import { ownProjected, useProjected } from 'dynwinrt-jsx/native'
+} from 'winui-jsx'
+import { ownProjected, useProjected } from 'winui-jsx/native'
 import {
   Clipboard,
   DataPackage,

@@ -6,7 +6,7 @@ import {
   thickness,
   type RefObject,
   type Signal,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   AppWindowTitleBar,
   HorizontalAlignment,

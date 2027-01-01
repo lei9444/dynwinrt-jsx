@@ -1,14 +1,14 @@
 {
-  "name": "dynwinrt-jsx-minimal-app",
+  "name": "winui-jsx-minimal-app",
   "version": "0.1.0",
   "private": true,
-  "description": "Minimal native WinUI 3 app built with dynwinrt-jsx.",
+  "description": "Minimal native WinUI 3 app built with winui-jsx.",
   "type": "commonjs",
   "main": "main.js",
   "scripts": {
-    "setup": "dynwinrt-jsx setup",
-    "doctor": "dynwinrt-jsx doctor",
-    "eject-bindings": "dynwinrt-jsx eject-bindings",
+    "setup": "winui-jsx setup",
+    "doctor": "winui-jsx doctor",
+    "eject-bindings": "winui-jsx eject-bindings",
     "build": "tsc -p tsconfig.json",
     "dev": "npm run build && node main.js",
     "start": "npm run build && node main.js"
@@ -17,12 +17,12 @@
     "node": ">=20"
   },
   "imports": {
-    "#winapp/bindings": "dynwinrt-jsx-winui"
+    "#winapp/bindings": "winui-jsx-bindings"
   },
   "dependencies": {
     "@microsoft/dynwinrt": "0.1.0-preview.28",
-    "dynwinrt-jsx": "1.0.0",
-    "dynwinrt-jsx-winui": "1.0.0"
+    "winui-jsx": "0.1.0",
+    "winui-jsx-bindings": "0.1.0"
   },
   "devDependencies": {
     "typescript": "5.9.2"

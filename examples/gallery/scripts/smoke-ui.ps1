@@ -283,7 +283,7 @@ function Wait-ForGalleryWindow([int]$ProcessId) {
     while ([DateTime]::UtcNow -lt $deadline) {
         $json = Invoke-WinApp @(
             "ui", "list-windows",
-            "-a", "dynwinrt-jsx Gallery",
+            "-a", "winui-jsx Gallery",
             "--json"
         ) -Capture
         $window = @($json | ConvertFrom-Json) |
@@ -495,9 +495,9 @@ else {
     '{"version":1,"count":0,"darkTheme":false,"updatedAt":null,"recentPageIds":["buttons","collections","overlays","range-progress","choices-status","layout","text-input","icons"],"favoritePageIds":["buttons","collections","overlays","range-progress","choices-status","layout","text-input","icons"]}'
 }
 [IO.File]::WriteAllText($smokeStatePath, $smokeInitialState)
-$env:DYNWINRT_JSX_STATE_PATH = $smokeStatePath
-$env:DYNWINRT_JSX_HEARTBEAT_PATH = $heartbeatEvidencePath
-$env:DYNWINRT_JSX_INSPECTOR_EXPORT_PATH = $inspectorExportPath
+$env:WINUI_JSX_STATE_PATH = $smokeStatePath
+$env:WINUI_JSX_HEARTBEAT_PATH = $heartbeatEvidencePath
+$env:WINUI_JSX_INSPECTOR_EXPORT_PATH = $inspectorExportPath
 
 if (-not $SkipBuild) {
     & npm.cmd --prefix $galleryRoot run build
@@ -2130,7 +2130,7 @@ try {
             )
             $childWindow = Wait-ForProcessWindow `
                 $appProcess.Id `
-                "dynwinrt-jsx Gallery — child window" `
+                "winui-jsx Gallery — child window" `
                 $windowHandle
             $childWindowHandle = [int64]$childWindow.hwnd
             Invoke-WinApp @(
@@ -2144,7 +2144,7 @@ try {
             )
             Assert-NoProcessWindow `
                 $appProcess.Id `
-                "dynwinrt-jsx Gallery — child window" `
+                "winui-jsx Gallery — child window" `
                 $windowHandle
             Invoke-WinApp @(
                 "ui", "wait-for", "All child windows are closed.",
@@ -2158,7 +2158,7 @@ try {
             )
             $cleanupWindow = Wait-ForProcessWindow `
                 $appProcess.Id `
-                "dynwinrt-jsx Gallery — child window" `
+                "winui-jsx Gallery — child window" `
                 $windowHandle
             $cleanupWindowHandle = [int64]$cleanupWindow.hwnd
             Invoke-WinApp @(
@@ -2168,7 +2168,7 @@ try {
             Start-Sleep -Milliseconds 500
             $stillOpenWindow = Wait-ForProcessWindow `
                 $appProcess.Id `
-                "dynwinrt-jsx Gallery — child window" `
+                "winui-jsx Gallery — child window" `
                 $windowHandle
             Ensure-NavigationItem $windowHandle "GalleryHomeNavItem"
             Invoke-WinApp @(
@@ -2182,7 +2182,7 @@ try {
             )
             Assert-NoProcessWindow `
                 $appProcess.Id `
-                "dynwinrt-jsx Gallery — child window" `
+                "winui-jsx Gallery — child window" `
                 $windowHandle
         }
         if ($route.Heading -eq "TitleBarPageHeading") {
@@ -4302,7 +4302,7 @@ try {
         )
         $normalCloseChild = Wait-ForProcessWindow `
             $appProcess.Id `
-            "dynwinrt-jsx Gallery — child window" `
+            "winui-jsx Gallery — child window" `
             $windowHandle
         $normalCloseChildHandle = [int64]$normalCloseChild.hwnd
         Invoke-WinApp @(
@@ -4312,7 +4312,7 @@ try {
         Start-Sleep -Milliseconds 500
         $stillOpenWindow = Wait-ForProcessWindow `
             $appProcess.Id `
-            "dynwinrt-jsx Gallery — child window" `
+            "winui-jsx Gallery — child window" `
             $windowHandle
         Invoke-WinApp @(
             "ui", "invoke", "Close",
@@ -4323,7 +4323,7 @@ try {
         }
         Assert-NoProcessWindow `
             $appProcess.Id `
-            "dynwinrt-jsx Gallery — child window" `
+            "winui-jsx Gallery — child window" `
             $windowHandle
         $windowHandle = 0
         Write-Host "Gallery Windowing UI smoke passed. Evidence: $evidenceRoot"
@@ -4474,7 +4474,7 @@ try {
     )
     $heartbeatDeadline = [DateTime]::UtcNow.AddMilliseconds($TimeoutMilliseconds)
     $expectedHeartbeatStatus =
-        if ($env:DYNWINRT_JSX_HEARTBEAT -eq "0") {
+        if ($env:WINUI_JSX_HEARTBEAT -eq "0") {
             "disabled"
         }
         else {
@@ -4595,7 +4595,7 @@ try {
     )
     $normalCloseChild = Wait-ForProcessWindow `
         $appProcess.Id `
-        "dynwinrt-jsx Gallery — child window" `
+        "winui-jsx Gallery — child window" `
         $windowHandle
     $normalCloseChildHandle = [int64]$normalCloseChild.hwnd
     Invoke-WinApp @(
@@ -4605,7 +4605,7 @@ try {
     Start-Sleep -Milliseconds 500
     $stillOpenWindow = Wait-ForProcessWindow `
         $appProcess.Id `
-        "dynwinrt-jsx Gallery — child window" `
+        "winui-jsx Gallery — child window" `
         $windowHandle
     Invoke-WinApp @(
         "ui", "invoke", "Close",
@@ -4616,7 +4616,7 @@ try {
     }
     Assert-NoProcessWindow `
         $appProcess.Id `
-        "dynwinrt-jsx Gallery — child window" `
+        "winui-jsx Gallery — child window" `
         $windowHandle
     $windowHandle = 0
     Write-Host "Gallery UI smoke passed. Evidence: $evidenceRoot"
@@ -4630,7 +4630,7 @@ finally {
             Stop-Process -Id $appProcess.Id -Force
         }
     }
-    Remove-Item Env:DYNWINRT_JSX_STATE_PATH -ErrorAction SilentlyContinue
-    Remove-Item Env:DYNWINRT_JSX_HEARTBEAT_PATH -ErrorAction SilentlyContinue
-    Remove-Item Env:DYNWINRT_JSX_INSPECTOR_EXPORT_PATH -ErrorAction SilentlyContinue
+    Remove-Item Env:WINUI_JSX_STATE_PATH -ErrorAction SilentlyContinue
+    Remove-Item Env:WINUI_JSX_HEARTBEAT_PATH -ErrorAction SilentlyContinue
+    Remove-Item Env:WINUI_JSX_INSPECTOR_EXPORT_PATH -ErrorAction SilentlyContinue
 }

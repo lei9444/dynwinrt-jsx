@@ -1,40 +1,48 @@
-# Preparing a release
+# Releasing `winui-jsx` and `winui-jsx-bindings`
 
-The repository prepares release artifacts without publishing them:
+## Local verification before tagging
+
+Prepare and verify the `winui-jsx` tarball and manifest locally without
+publishing:
 
 ```powershell
 npm run release:prepare
 ```
 
-The command:
+The script:
 
-1. runs type, runtime, documentation, and public-API baseline checks;
-2. verifies that `CHANGELOG.md` contains the package version;
-3. creates the npm tarball without rerunning lifecycle scripts;
-4. verifies required package entry points, templates, and documentation;
-5. records the tarball SHA-256, API-baseline SHA-256, source commit, dirty
-   state, and tool versions in `release-manifest.json`.
+1. runs `npm run check` (`typecheck`, full test suite, documentation & public API baseline);
+2. verifies that `CHANGELOG.md` contains a `## <version>` section for `package.json`;
+3. packs `winui-jsx-<version>.tgz` and checks required entry points, templates, and docs;
+4. writes SHA-256 digests and commit metadata to `release-manifest.json`.
 
-Use a clean tagged checkout for a release candidate:
+## Automated npm + GitHub Release workflow
+
+`.github/workflows/release.yml` coordinates both packages in dependency order:
+
+1. **`build-bindings`**: installs pinned `@microsoft/winappcli` + `@microsoft/dynwinrt-codegen`, generates & verifies pure-JS `winui-jsx-bindings-<version>.tgz` (zero native binaries).
+2. **`prepare-core`**: runs `scripts/prepare-release.ps1` and packs `winui-jsx-<version>.tgz` + `release-manifest.json`.
+3. **`publish`**: publishes `winui-jsx-bindings` first and `winui-jsx` second to `https://registry.npmjs.org` with `--provenance --access public`, then creates the GitHub Release attaching both tarballs and `release-manifest.json`.
+
+### Authentication (OIDC Trusted Publishing or `NPM_TOKEN`)
+
+The workflow supports both authentication methods automatically:
+
+- **Recommended — npm Trusted Publishing (OIDC, no long-lived secret)**:
+  - For first-time package creation on npmjs.com (packages that do not exist yet), either publish `0.1.0` once using a granular `NPM_TOKEN` Secret and then configure Trusted Publishers on npmjs.com for `winui-jsx` and `winui-jsx-bindings` pointing to `lei9444/winui-jsx` / `release.yml`, and delete `NPM_TOKEN` afterward.
+- **Classic token — `NPM_TOKEN` Repository Secret**:
+  - Add a granular npm publish token as repository secret `NPM_TOKEN`; the workflow uses it automatically when present.
+
+### Triggering a dry-run or live release
+
+- **Dry-run (no npm publish)**: GitHub Actions → **Release packages** → **Run workflow** with `publish_npm: false`.
+- **Live release**: push a matching tag (for example `v0.1.0`):
 
 ```powershell
-.\scripts\prepare-release.ps1 `
-  -OutputDirectory .winapp\release-artifact `
-  -RequireCleanSources `
-  -RequireTagMatch
+git tag v0.1.0
+git push origin v0.1.0
 ```
 
-`.github/workflows/release.yml` runs the same preparation for `v*` tags and
-uploads the verified tarball and manifest. Actual npm publication, coordinated
-publication of dynwinrt/codegen/winappCli, trusted MSIX signing, and Store
-submission require external credentials and remain explicit release-owner
-steps.
+For updating only `winui-jsx-bindings` (e.g. a new Windows App SDK baseline without changing `winui-jsx`), use `.github/workflows/winui-bindings.yml` (`winui-bindings-v*` tag or manual dispatch).
 
-For the complete pinned tool set, run:
-
-```powershell
-npm run validate:release
-```
-
-For x64/ARM64 Dashboard packages and the multi-architecture bundle, use the
-commands documented in `docs/sea-packaging.md`.
+For x64/ARM64 Dashboard MSIX packages and multi-architecture bundles, see `docs/sea-packaging.md`.

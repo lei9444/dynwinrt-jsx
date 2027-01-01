@@ -10,8 +10,8 @@ import {
   type RefObject,
   type ReadonlySignal,
   type WinUIColor,
-} from 'dynwinrt-jsx'
-import { createCompositionOwner, ownProjected } from 'dynwinrt-jsx/native'
+} from 'winui-jsx'
+import { createCompositionOwner, ownProjected } from 'winui-jsx/native'
 import {
   XamlMediaCompositionTarget as CompositionTarget,
   ElementCompositionPreview,

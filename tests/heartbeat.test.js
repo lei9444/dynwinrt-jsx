@@ -9,7 +9,7 @@ const {
   getRendererHeartbeatSharedState,
   rendererHeartbeatSharedStateIndex,
   summarizeRendererHeartbeatTimeout,
-} = require('dynwinrt-jsx/host')
+} = require('winui-jsx/host')
 
 function heartbeat(sequence, sentAt = sequence * 10) {
   return {

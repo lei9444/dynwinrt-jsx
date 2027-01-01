@@ -8,7 +8,7 @@ import {
   theme,
   thickness,
   type RefObject,
-} from 'dynwinrt-jsx'
+} from 'winui-jsx'
 import {
   Border,
   BrushTransition,

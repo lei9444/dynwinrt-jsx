@@ -1,4 +1,4 @@
-import { onCleanup } from 'dynwinrt-jsx'
+import { onCleanup } from 'winui-jsx'
 import type { AppContext } from '../../gallery-ui'
 
 export function formatNativeError(error: unknown): string {
