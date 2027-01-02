@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.1.1
+
+- Validate and activate passwordless npm Trusted Publishing (OIDC) for
+  `winui-jsx` and `winui-jsx-bindings`.
+- Fix PowerShell 7 hashtable splatting in `.github/workflows/release.yml` when
+  invoking `scripts/prepare-release.ps1`.
+
 ## 0.1.0
 
 Initial public release of `winui-jsx` and `winui-jsx-bindings` for building

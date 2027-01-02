@@ -3,7 +3,7 @@
 Create the application from an empty parent directory:
 
 ```powershell
-npx winui-jsx@0.1.0 create task-dashboard --template minimal
+npx winui-jsx@0.1.1 create task-dashboard --template minimal
 cd task-dashboard
 npm install
 npm run setup

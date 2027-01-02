@@ -1,6 +1,6 @@
 {
   "name": "winui-jsx",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Write native Windows WinUI 3 desktop apps in TypeScript TSX with fine-grained signals — no WebView, Electron, or React runtime.",
   "license": "MIT",
   "author": "leileizhang",

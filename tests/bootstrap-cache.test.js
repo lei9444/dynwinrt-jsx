@@ -799,8 +799,8 @@ test('ejectBindings handles Prettier-formatted main.js with semicolons and trail
       name: 'fmt-app',
       dependencies: {
         '@microsoft/dynwinrt': '0.1.0-preview.28',
-        'winui-jsx': '0.1.0',
-        'winui-jsx-bindings': '0.1.0',
+        'winui-jsx': '0.1.1',
+        'winui-jsx-bindings': '0.1.1',
       },
       devDependencies: { typescript: '5.9.2' },
       imports: { '#winapp/bindings': 'winui-jsx-bindings' },

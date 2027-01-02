@@ -1,6 +1,6 @@
 {
   "name": "winui-jsx-bindings",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Prebuilt lazy-loaded WinUI 3 bindings for winui-jsx targeting Windows App SDK 2.7 (pure JS & TypeScript declarations, zero native binaries).",
   "license": "MIT",
   "author": "leileizhang",

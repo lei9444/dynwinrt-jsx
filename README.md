@@ -93,7 +93,7 @@ Dependencies in the generated project use exact versions; the command does not r
 By default, generated projects use prebuilt lazy-loaded WinUI 3 bindings (`winui-jsx-bindings`) and automatic single-DLL `Bootstrap.dll` caching (`%LOCALAPPDATA%\winui-jsx\bootstrap`) — no `@microsoft/winappcli`, local C++ SDK download, or codegen step is required:
 
 ```powershell
-npx winui-jsx@0.1.0 create my-winui-app
+npx winui-jsx@0.1.1 create my-winui-app
 cd my-winui-app
 npm install
 npm start
@@ -103,7 +103,7 @@ The default `dashboard` starter demonstrates routing, themes, diagnostics, and
 hot reload. Start with a zero-boilerplate `runApp()` Counter:
 
 ```powershell
-npx winui-jsx@0.1.0 create my-winui-app --template minimal
+npx winui-jsx@0.1.1 create my-winui-app --template minimal
 ```
 
 Run `npm run doctor` (or `npx winui-jsx doctor`) to verify your local
