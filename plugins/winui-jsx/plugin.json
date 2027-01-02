@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "winui-jsx",
   "description": "Build, style, debug, and test native WinUI 3 desktop apps in TypeScript TSX with fine-grained signals and winui-jsx.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": {
     "name": "leileizhang",
     "url": "https://github.com/lei9444/winui-jsx"

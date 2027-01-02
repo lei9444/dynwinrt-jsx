@@ -39,8 +39,8 @@ The validated 0.1 release set uses exact versions:
 | Package | Version |
 |---|---|
 | `@microsoft/dynwinrt` | `0.1.0-preview.28` |
-| `winui-jsx` | `0.1.0` |
-| `winui-jsx-bindings` | `0.1.0` |
+| `winui-jsx` | `0.1.1` |
+| `winui-jsx-bindings` | `0.1.1` |
 | `typescript` | `5.9.2` |
 | `@microsoft/dynwinrt-codegen` *(optional / ejected)* | `0.1.0-preview.28` |
 | `@microsoft/winappcli` *(optional / ejected)* | `0.9.0` |

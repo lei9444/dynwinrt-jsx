@@ -132,8 +132,8 @@ test('create scaffolds a WinUI project with pinned prebuilt bindings and zero wi
   assert.equal(manifest.name, 'my-native-app')
   assert.deepEqual(manifest.dependencies, {
     '@microsoft/dynwinrt': '0.1.0-preview.28',
-    'winui-jsx': '0.1.0',
-    'winui-jsx-bindings': '0.1.0',
+    'winui-jsx': '0.1.1',
+    'winui-jsx-bindings': '0.1.1',
   })
   assert.deepEqual(manifest.devDependencies, {
     typescript: '5.9.2',
@@ -263,7 +263,7 @@ test('create scaffolds a WinUI project with pinned prebuilt bindings and zero wi
   const ejectedManifest = readManifest(target)
   assert.deepEqual(ejectedManifest.dependencies, {
     '@microsoft/dynwinrt': '0.1.0-preview.28',
-    'winui-jsx': '0.1.0',
+    'winui-jsx': '0.1.1',
   })
   assert.deepEqual(ejectedManifest.devDependencies, {
     '@microsoft/dynwinrt-codegen': '0.1.0-preview.28',
@@ -354,8 +354,8 @@ test('create offers a minimal Counter starter with zero winappcli and supports -
   )
   assert.deepEqual(manifest.dependencies, {
     '@microsoft/dynwinrt': '0.1.0-preview.28',
-    'winui-jsx': '0.1.0',
-    'winui-jsx-bindings': '0.1.0',
+    'winui-jsx': '0.1.1',
+    'winui-jsx-bindings': '0.1.1',
   })
   assert.deepEqual(manifest.devDependencies, {
     typescript: '5.9.2',

@@ -311,7 +311,7 @@ service over adding another unrelated responsibility to it.
 7. Update `docs/migration-v1.md` for a breaking or behavior-changing API.
 8. Update the template and dashboard when they should demonstrate the new
    preferred path.
-9. Rebuild the package and regenerate `winui-jsx-0.1.0.tgz`.
+9. Rebuild the package and regenerate `winui-jsx-0.1.1.tgz`.
 
 ## Changing the project creator or template
 

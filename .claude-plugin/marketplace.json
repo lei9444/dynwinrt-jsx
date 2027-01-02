@@ -5,12 +5,12 @@
     "url": "https://github.com/lei9444/winui-jsx"
   },
   "description": "Skills for building native WinUI 3 desktop apps in TypeScript TSX with winui-jsx.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "plugins": [
     {
       "name": "winui-jsx",
       "description": "Build, style, debug, and test native WinUI 3 desktop apps in TypeScript TSX with fine-grained signals and winui-jsx.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source": "./plugins/winui-jsx",
       "category": "windows-development",
       "tags": [
