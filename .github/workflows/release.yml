@@ -138,14 +138,14 @@ jobs:
         run: |
           $rootPkg = Get-Content -Raw package.json | ConvertFrom-Json
           "version=$($rootPkg.version)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          $arguments = @(
-            "-OutputDirectory", ".winapp\release-artifact",
-            "-RequireCleanSources"
-          )
-          if ($env:REF_TYPE -eq "tag") {
-            $arguments += "-RequireTagMatch"
+          $params = @{
+            OutputDirectory = ".winapp\release-artifact"
+            RequireCleanSources = $true
           }
-          .\scripts\prepare-release.ps1 @arguments
+          if ($env:REF_TYPE -eq "tag") {
+            $params.RequireTagMatch = $true
+          }
+          .\scripts\prepare-release.ps1 @params
 
       - name: Upload winui-jsx artifact
         uses: actions/upload-artifact@v4
